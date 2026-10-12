@@ -1,0 +1,294 @@
+{
+  "schema_version": 1,
+  "bank_id": "g3_en3vwk_i1_high_frequency",
+  "title": "Grade 3 High-Frequency Words (EN3VWK-I-1)",
+  "source_document": "pre-proposal-mobile.wps - 'Technological / Pedagogical Innovation Content', Interactive High-Frequency Words Game for Grade 3 English, Days 1-5 (Day 4 included for the choose-correct-word items)",
+  "competency_code": "EN3VWK-I-1",
+  "competency_text": "Identify high-frequency words accurately.",
+  "provenance": {
+    "verbatim_from_source": [
+      "word",
+      "definition",
+      "example_sentence",
+      "prompt_sentence",
+      "correct_answer",
+      "learning_objective",
+      "competency_code",
+      "source_day"
+    ],
+    "derived_fields": [
+      "part_of_speech",
+      "difficulty_tier",
+      "distractors for source_day 5 challenges"
+    ],
+    "derived_fields_note": "part_of_speech and difficulty_tier are NOT stated in the source document. They are engineering classifications applied during implementation and must be reviewed by the teacher before classroom use.",
+    "day5_distractors_note": "For Day 5 the source supplies one shared bank ('Word Bank: friends | found | their | cheap | bought') instead of per-item options. Two distractors per item were selected from that bank. The prompts and correct answers are verbatim; the distractor pairing is an engineering choice.",
+    "excluded_and_why": {
+      "day6_ccvc_and_asking_sentences": "Listed in the source (frog, glad, plan, clap, grip, brag, blot, clam, drop, crab, glow; clusters bl, br, cl, cr, dr, fl, fr, gl, gr, pl; asking sentences with Who/What). These are decoding and grammar targets with no definitions, so they do not fit the vocabulary model and are not given invented meanings. A separate decoding-target model is required.",
+      "day7_story": "The source names the story \"Bill's Smart Decision Continues\" (EN3CAT-I-2) and fully specifies the activities and evaluation items, but the story TEXT ITSELF IS NOT INCLUDED. The document states event cards must be prepared from the approved classroom story. No story content was invented here.",
+      "day8_possessive_pronouns": "my, your, his, her, its, our, their. Listed in the source; belongs to a grammar/ownership model rather than this vocabulary bank.",
+      "day8_ccvc": "plan, plum, play, prop, skin, slim, snap, spin, stem, plug, skip, sled, stop, swim with blends pl, pr, sc, sk, sl, sm, sn, sp, st, sw. Decoding targets.",
+      "day8_sight_words": "NOT AVAILABLE. The source references 'Grade 3 sight words' (EN3PWS-I-1) and defines sight words generally, but it NEVER enumerates an actual list. No list has been substituted."
+    }
+  },
+  "words": [
+    {
+      "id": "g3_w_dam",
+      "word": "dam",
+      "part_of_speech": "noun",
+      "definition": "a structure that holds back water",
+      "example_sentence": "The villagers visited the dam.",
+      "difficulty_tier": 1,
+      "competency_code": "EN3VWK-I-1",
+      "source_day": 1
+    },
+    {
+      "id": "g3_w_guardians",
+      "word": "guardians",
+      "part_of_speech": "noun",
+      "definition": "people who protect something",
+      "example_sentence": "The guardians worked to preserve it.",
+      "difficulty_tier": 1,
+      "competency_code": "EN3VWK-I-1",
+      "source_day": 1
+    },
+    {
+      "id": "g3_w_villagers",
+      "word": "villagers",
+      "part_of_speech": "noun",
+      "definition": "people who live in a village",
+      "example_sentence": "The villagers visited the dam.",
+      "difficulty_tier": 1,
+      "competency_code": "EN3VWK-I-1",
+      "source_day": 1
+    },
+    {
+      "id": "g3_w_preserve",
+      "word": "preserve",
+      "part_of_speech": "verb",
+      "definition": "to keep something safe or in good condition",
+      "example_sentence": "The guardians worked to preserve it.",
+      "difficulty_tier": 1,
+      "competency_code": "EN3VWK-I-1",
+      "source_day": 1
+    },
+    {
+      "id": "g3_w_mythical",
+      "word": "mythical",
+      "part_of_speech": "adjective",
+      "definition": "related to a legend or an imaginary story",
+      "example_sentence": "In a mythical story, the guardians protected the place.",
+      "difficulty_tier": 1,
+      "competency_code": "EN3VWK-I-1",
+      "source_day": 1
+    },
+    {
+      "id": "g3_w_friends",
+      "word": "friends",
+      "part_of_speech": "noun",
+      "definition": "people who care about or help one another",
+      "example_sentence": "Bill asked his friends for advice.",
+      "difficulty_tier": 2,
+      "competency_code": "EN3VWK-I-1",
+      "source_day": 5
+    },
+    {
+      "id": "g3_w_found",
+      "word": "found",
+      "part_of_speech": "verb",
+      "definition": "discovered something",
+      "example_sentence": "Bill found a shiny gold coin in the forest.",
+      "difficulty_tier": 2,
+      "competency_code": "EN3VWK-I-1",
+      "source_day": 5
+    },
+    {
+      "id": "g3_w_their",
+      "word": "their",
+      "part_of_speech": "pronoun",
+      "definition": "belonging to or associated with them",
+      "example_sentence": "Their advice helped Bill make a smart decision.",
+      "difficulty_tier": 2,
+      "competency_code": "EN3VWK-I-1",
+      "source_day": 5
+    },
+    {
+      "id": "g3_w_cheap",
+      "word": "cheap",
+      "part_of_speech": "adjective",
+      "definition": "low in price",
+      "example_sentence": "Bill bought cheap bananas at the market.",
+      "difficulty_tier": 2,
+      "competency_code": "EN3VWK-I-1",
+      "source_day": 5
+    },
+    {
+      "id": "g3_w_bought",
+      "word": "bought",
+      "part_of_speech": "verb",
+      "definition": "purchased something",
+      "example_sentence": "Bill bought cheap bananas at the market.",
+      "difficulty_tier": 2,
+      "competency_code": "EN3VWK-I-1",
+      "source_day": 5
+    }
+  ],
+  "challenges": [
+    {
+      "id": "g3_d1_fill_01",
+      "type": "fill_in_the_blank",
+      "prompt_sentence": "The ______ visited the dam.",
+      "missing_token": "______",
+      "correct_answer": "villagers",
+      "distractors": ["mythical", "preserve"],
+      "learning_objective": "Identify and read the words dam, guardians, villagers, preserve, and mythical accurately in word cards and sentences, and use a target word in a simple sentence.",
+      "competency_code": "EN3VWK-I-1",
+      "difficulty_tier": 1,
+      "source_day": 1
+    },
+    {
+      "id": "g3_d1_fill_02",
+      "type": "fill_in_the_blank",
+      "prompt_sentence": "The ______ protected the place.",
+      "missing_token": "______",
+      "correct_answer": "guardians",
+      "distractors": ["dam", "villagers"],
+      "learning_objective": "Identify and read the words dam, guardians, villagers, preserve, and mythical accurately in word cards and sentences, and use a target word in a simple sentence.",
+      "competency_code": "EN3VWK-I-1",
+      "difficulty_tier": 1,
+      "source_day": 1
+    },
+    {
+      "id": "g3_d1_fill_03",
+      "type": "fill_in_the_blank",
+      "prompt_sentence": "We should ______ the dam.",
+      "missing_token": "______",
+      "correct_answer": "preserve",
+      "distractors": ["mythical", "guardians"],
+      "learning_objective": "Identify and read the words dam, guardians, villagers, preserve, and mythical accurately in word cards and sentences, and use a target word in a simple sentence.",
+      "competency_code": "EN3VWK-I-1",
+      "difficulty_tier": 1,
+      "source_day": 1
+    },
+    {
+      "id": "g3_d1_fill_04",
+      "type": "fill_in_the_blank",
+      "prompt_sentence": "The ______ held back the water.",
+      "missing_token": "______",
+      "correct_answer": "dam",
+      "distractors": ["villagers", "preserve"],
+      "learning_objective": "Identify and read the words dam, guardians, villagers, preserve, and mythical accurately in word cards and sentences, and use a target word in a simple sentence.",
+      "competency_code": "EN3VWK-I-1",
+      "difficulty_tier": 1,
+      "source_day": 1
+    },
+    {
+      "id": "g3_d1_fill_05",
+      "type": "fill_in_the_blank",
+      "prompt_sentence": "The ______ story told of magical protectors.",
+      "missing_token": "______",
+      "correct_answer": "mythical",
+      "distractors": ["dam", "villagers"],
+      "learning_objective": "Identify and read the words dam, guardians, villagers, preserve, and mythical accurately in word cards and sentences, and use a target word in a simple sentence.",
+      "competency_code": "EN3VWK-I-1",
+      "difficulty_tier": 1,
+      "source_day": 1
+    },
+    {
+      "id": "g3_d4_choose_01",
+      "type": "choose_correct_word",
+      "prompt_sentence": "The ______ worked together in the village.",
+      "missing_token": "______",
+      "correct_answer": "villagers",
+      "distractors": ["mythical"],
+      "learning_objective": "Select a focus word that makes sense in a sentence.",
+      "competency_code": "EN3VWK-I-1",
+      "difficulty_tier": 1,
+      "source_day": 4
+    },
+    {
+      "id": "g3_d4_choose_02",
+      "type": "choose_correct_word",
+      "prompt_sentence": "We should ______ the school garden.",
+      "missing_token": "______",
+      "correct_answer": "preserve",
+      "distractors": ["dam"],
+      "learning_objective": "Select a focus word that makes sense in a sentence.",
+      "competency_code": "EN3VWK-I-1",
+      "difficulty_tier": 1,
+      "source_day": 4
+    },
+    {
+      "id": "g3_d4_choose_03",
+      "type": "choose_correct_word",
+      "prompt_sentence": "The ______ protected the place.",
+      "missing_token": "______",
+      "correct_answer": "guardians",
+      "distractors": ["villagers"],
+      "learning_objective": "Select a focus word that makes sense in a sentence.",
+      "competency_code": "EN3VWK-I-1",
+      "difficulty_tier": 1,
+      "source_day": 4
+    },
+    {
+      "id": "g3_d5_context_01",
+      "type": "fill_in_the_blank",
+      "prompt_sentence": "Bill ______ a gold coin in the forest.",
+      "missing_token": "______",
+      "correct_answer": "found",
+      "distractors": ["bought", "friends"],
+      "learning_objective": "Identify and read the five focus words accurately, connect each focus word with its meaning or use in context, and use at least one focus word in a meaningful oral or written sentence.",
+      "competency_code": "EN3VWK-I-1",
+      "difficulty_tier": 2,
+      "source_day": 5
+    },
+    {
+      "id": "g3_d5_context_02",
+      "type": "fill_in_the_blank",
+      "prompt_sentence": "Bill asked his ______ for advice.",
+      "missing_token": "______",
+      "correct_answer": "friends",
+      "distractors": ["their", "cheap"],
+      "learning_objective": "Identify and read the five focus words accurately, connect each focus word with its meaning or use in context, and use at least one focus word in a meaningful oral or written sentence.",
+      "competency_code": "EN3VWK-I-1",
+      "difficulty_tier": 2,
+      "source_day": 5
+    },
+    {
+      "id": "g3_d5_context_03",
+      "type": "fill_in_the_blank",
+      "prompt_sentence": "The bananas were ______, so Bill could save money.",
+      "missing_token": "______",
+      "correct_answer": "cheap",
+      "distractors": ["bought", "found"],
+      "learning_objective": "Identify and read the five focus words accurately, connect each focus word with its meaning or use in context, and use at least one focus word in a meaningful oral or written sentence.",
+      "competency_code": "EN3VWK-I-1",
+      "difficulty_tier": 2,
+      "source_day": 5
+    },
+    {
+      "id": "g3_d5_context_04",
+      "type": "fill_in_the_blank",
+      "prompt_sentence": "Bill ______ bananas at the market.",
+      "missing_token": "______",
+      "correct_answer": "bought",
+      "distractors": ["found", "cheap"],
+      "learning_objective": "Identify and read the five focus words accurately, connect each focus word with its meaning or use in context, and use at least one focus word in a meaningful oral or written sentence.",
+      "competency_code": "EN3VWK-I-1",
+      "difficulty_tier": 2,
+      "source_day": 5
+    },
+    {
+      "id": "g3_d5_context_05",
+      "type": "fill_in_the_blank",
+      "prompt_sentence": "The children put ______ books on the table.",
+      "missing_token": "______",
+      "correct_answer": "their",
+      "distractors": ["friends", "cheap"],
+      "learning_objective": "Identify and read the five focus words accurately, connect each focus word with its meaning or use in context, and use at least one focus word in a meaningful oral or written sentence.",
+      "competency_code": "EN3VWK-I-1",
+      "difficulty_tier": 2,
+      "source_day": 5
+    }
+  ]
+}
