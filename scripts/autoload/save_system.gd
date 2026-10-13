@@ -2,12 +2,22 @@ extends Node
 ## Lowest-level persistence service for WORD QUEST.
 ## Owns the save file on disk and nothing else. Depends on no other autoload;
 ## every other system that needs persistence goes through this.
+##
+## Versioning
+## ---------
+## Version 2 is the current schema. Version 1 saves are **accepted and migrated**,
+## never discarded: an earlier build rejected any save whose version differed from
+## the constant, which would have silently wiped real player progress the moment the
+## version was bumped. Structural migration (shape only) happens here; semantic
+## reconciliation (which locations are legitimately unlocked) belongs to GameState,
+## which is the only layer that knows the location set.
 
 signal save_written(success: bool)
 signal save_loaded(success: bool)
 
 const SAVE_PATH: String = "user://word_quest_save.json"
-const SAVE_VERSION: int = 1
+const SAVE_VERSION: int = 2
+const MIN_SUPPORTED_VERSION: int = 1
 
 
 func has_save() -> bool:
@@ -50,8 +60,9 @@ func read_save() -> Dictionary:
 
 	var wrapped: Dictionary = parsed
 	var version: int = int(wrapped.get("version", 0))
-	if version != SAVE_VERSION:
-		push_warning("[SaveSystem] Save version %d does not match expected %d. Ignoring it." % [version, SAVE_VERSION])
+	if version < MIN_SUPPORTED_VERSION or version > SAVE_VERSION:
+		# Newer than this build, or malformed: fall back safely instead of crashing.
+		push_warning("[SaveSystem] Save version %d is outside the supported range %d-%d. Ignoring it." % [version, MIN_SUPPORTED_VERSION, SAVE_VERSION])
 		save_loaded.emit(false)
 		return {}
 
@@ -61,8 +72,58 @@ func read_save() -> Dictionary:
 		save_loaded.emit(false)
 		return {}
 
+	var migrated: Dictionary = payload
+	if version < SAVE_VERSION:
+		migrated = migrate_payload(payload, version)
+		save_loaded.emit(true)
+		return migrated
+
 	save_loaded.emit(true)
-	return payload
+	return migrated
+
+
+## Structural upgrade only. Preserves every field it recognises and adds the v2
+## fields, so no valid player information is thrown away. Fields it does not
+## recognise are carried through untouched rather than dropped.
+static func migrate_payload(payload: Dictionary, from_version: int) -> Dictionary:
+	var migrated: Dictionary = payload.duplicate(true)
+	if from_version >= 2:
+		return migrated
+
+	var results: Dictionary = {}
+	var legacy_completed: Dictionary = payload.get("completed_missions", {})
+	if typeof(legacy_completed) == TYPE_DICTIONARY:
+		for key: Variant in legacy_completed:
+			var location_id: String = str(key)
+			if location_id.is_empty():
+				continue
+			var was_completed: bool = bool(legacy_completed[key])
+			# v1 stored no score data. Zeros are the honest value; fabricating a
+			# historical percentage here would misrepresent the learner.
+			results[location_id] = {
+				"completed": was_completed,
+				"best_correct": 0,
+				"best_total": 0,
+				"best_stars": 0,
+				"best_percent": 0,
+				"attempts": 0,
+			}
+
+	migrated["session_results"] = results
+	migrated["completed_missions"] = _completed_flags(results)
+	migrated["active_session_id"] = ""
+	# Journey completion cannot be decided here: this layer deliberately does not know
+	# which location is final. GameState recomputes it from the real location set.
+	migrated["journey_complete"] = false
+	return migrated
+
+
+## Flat boolean map kept only for backward compatibility with older readers.
+static func _completed_flags(results: Dictionary) -> Dictionary:
+	var flags: Dictionary = {}
+	for key: Variant in results:
+		flags[str(key)] = bool((results[key] as Dictionary).get("completed", false))
+	return flags
 
 
 func delete_save() -> bool:

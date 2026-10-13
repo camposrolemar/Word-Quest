@@ -20,6 +20,25 @@ extends Resource
 @export var difficulty_tier: int = 1
 @export var source_day: int = 0
 
+## Which village location this challenge belongs to. Optional on purpose: existing
+## schema_version 1 banks ship without it, so the loader must keep accepting them.
+## Once Phase 5 assigns sessions it becomes required for playable content.
+@export var location_id: String = ""
+
+## Provenance. `content_source` records where the wording came from and
+## `review_status` records whether a teacher has signed it off. Placeholder copy must
+## never carry REVIEW_VERIFIED.
+@export var content_source: String = CONTENT_SOURCE_PREPROPOSAL
+@export var review_status: String = REVIEW_VERIFIED
+@export var source_activity: String = ""
+
+const CONTENT_SOURCE_PREPROPOSAL: String = "preproposal"
+const CONTENT_SOURCE_PLACEHOLDER: String = "placeholder"
+const VALID_CONTENT_SOURCES: PackedStringArray = [CONTENT_SOURCE_PREPROPOSAL, CONTENT_SOURCE_PLACEHOLDER]
+const REVIEW_VERIFIED: String = "verified"
+const REVIEW_NEEDED: String = "needs_teacher_review"
+const VALID_REVIEW_STATUSES: PackedStringArray = [REVIEW_VERIFIED, REVIEW_NEEDED]
+
 ## `arrange_words` is deliberately NOT listed here. The source lesson (Day 4)
 ## includes token-arrangement sets, but those need a token-set challenge shape
 ## rather than a single missing word. Supporting them honestly requires a
@@ -56,6 +75,17 @@ static func from_dictionary(raw: Variant, index: int, errors: PackedStringArray)
 	entry.competency_code = str(data.get("competency_code", "")).strip_edges()
 	entry.difficulty_tier = int(data.get("difficulty_tier", 1))
 	entry.source_day = int(data.get("source_day", 0))
+	entry.location_id = str(data.get("location_id", "")).strip_edges()
+	entry.content_source = str(data.get("content_source", CONTENT_SOURCE_PREPROPOSAL)).strip_edges()
+	entry.review_status = str(data.get("review_status", REVIEW_VERIFIED)).strip_edges()
+	entry.source_activity = str(data.get("source_activity", "")).strip_edges()
+
+	if not VALID_CONTENT_SOURCES.has(entry.content_source):
+		local.append("%s: 'content_source' must be one of %s, found '%s'." % [label, str(VALID_CONTENT_SOURCES), entry.content_source])
+	if not VALID_REVIEW_STATUSES.has(entry.review_status):
+		local.append("%s: 'review_status' must be one of %s, found '%s'." % [label, str(VALID_REVIEW_STATUSES), entry.review_status])
+	if entry.content_source == CONTENT_SOURCE_PLACEHOLDER and entry.review_status == REVIEW_VERIFIED:
+		local.append("%s: placeholder content cannot be marked '%s'." % [label, REVIEW_VERIFIED])
 
 	var raw_distractors: Variant = data.get("distractors", [])
 	if typeof(raw_distractors) != TYPE_ARRAY:
@@ -181,4 +211,8 @@ func to_dictionary() -> Dictionary:
 		"competency_code": competency_code,
 		"difficulty_tier": difficulty_tier,
 		"source_day": source_day,
+		"location_id": location_id,
+		"content_source": content_source,
+		"review_status": review_status,
+		"source_activity": source_activity,
 	}
