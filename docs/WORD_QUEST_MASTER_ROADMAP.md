@@ -218,7 +218,8 @@ verified definitions.
 
 #### Church
 Use **only** existing validated challenge data. Known inventory:
-`g3_d1_context_01` – `g3_d1_context_05`, `g3_d4_choose_01` – `g3_d4_choose_03`.
+`g3_d1_fill_01` – `g3_d1_fill_05`, `g3_d4_choose_01` – `g3_d4_choose_03`,
+`g3_d5_context_01` – `g3_d5_context_05`.
 
 **Inspect the actual data files** to determine the complete 13-item inventory. Do not fabricate
 missing items or duplicate challenges to fill a quota.
