@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Word Quest: Secret Sentence Mission"
 config/description="An educational adventure for Grade 3 learners building English vocabulary through secret sentences."
-run/main_scene="res://scenes/Main.tscn"
+run/main_scene="res://scenes/ui/TitleScreen.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 

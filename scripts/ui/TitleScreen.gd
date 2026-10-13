@@ -11,12 +11,22 @@ extends Control
 @onready var credits_button: Button = $ButtonContainer/CreditsButton
 
 const CHARACTER_SELECT_SCENE: String = "res://scenes/ui/CharacterSelect.tscn"
+const SETTINGS_SCENE: String = "res://scenes/ui/SettingsScreen.tscn"
+const CREDITS_SCENE: String = "res://scenes/ui/CreditsScreen.tscn"
 
 
 func _ready() -> void:
 	play_button.pressed.connect(_on_play_pressed)
 	settings_button.pressed.connect(_on_settings_pressed)
 	credits_button.pressed.connect(_on_credits_pressed)
+	# Restore a previous profile so CONTINUE is honest rather than decorative.
+	refresh_continue_label()
+
+
+func refresh_continue_label() -> void:
+	if GameState.has_profile():
+		play_button.text = "CONTINUE"
+		play_button.tooltip_text = "Continue as %s" % GameState.player_name
 
 
 func _on_play_pressed() -> void:
@@ -24,8 +34,8 @@ func _on_play_pressed() -> void:
 
 
 func _on_settings_pressed() -> void:
-	print("[TitleScreen] SETTINGS pressed (stub, Step 2 or later)")
+	SceneRouter.goto_scene(SETTINGS_SCENE)
 
 
 func _on_credits_pressed() -> void:
-	print("[TitleScreen] CREDITS pressed (stub, Step 2 or later)")
+	SceneRouter.goto_scene(CREDITS_SCENE)

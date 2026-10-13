@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "session_id": "session_8_school",
+  "location_id": "school",
+  "day_index": 8,
+  "title": "Day 8 - School: Final Review",
+  "activity_type": "mixed_review",
+  "instructions": "The final review! Show everything you learned to finish your journey.",
+  "provenance_note": "The seven possessive pronouns, the fourteen Day 8 CCVC words and the five ownership cards are all verbatim from the Day 8 section of the pre-proposal (lines 613, 632, 634, 703-707). DELIBERATE OMISSION: the source references 'Grade 3 sight words' (EN3PWS-I-1) fourteen times but never enumerates a list, so no sight-word item is included here and none has been invented. Distractor pairing is an engineering choice.",
+  "items": [
+    {
+      "id": "school_own_01",
+      "kind": "mixed_review",
+      "prompt_sentence": "I have a pencil. This is ______ pencil.",
+      "correct_answer": "my",
+      "distractors": ["your", "his", "her"],
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "Build Your Adventure Kit - ownership card 1 (line 703)",
+      "competency_code": "EN3VWK-I-4",
+      "derived_fields": ["distractors"]
+    },
+    {
+      "id": "school_own_02",
+      "kind": "mixed_review",
+      "prompt_sentence": "Ana has a storybook. This is ______ storybook.",
+      "correct_answer": "her",
+      "distractors": ["my", "his", "their"],
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "Build Your Adventure Kit - ownership card 2 (line 704)",
+      "competency_code": "EN3VWK-I-4",
+      "derived_fields": ["distractors"]
+    },
+    {
+      "id": "school_own_03",
+      "kind": "mixed_review",
+      "prompt_sentence": "The pupils have bags. These are ______ bags.",
+      "correct_answer": "their",
+      "distractors": ["my", "our", "his"],
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "Build Your Adventure Kit - ownership card 3 (line 705)",
+      "competency_code": "EN3VWK-I-4",
+      "derived_fields": ["distractors"]
+    },
+    {
+      "id": "school_own_04",
+      "kind": "mixed_review",
+      "prompt_sentence": "We have a classroom. This is ______ classroom.",
+      "correct_answer": "our",
+      "distractors": ["your", "their", "its"],
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "Build Your Adventure Kit - ownership card 4 (line 706)",
+      "competency_code": "EN3VWK-I-4",
+      "derived_fields": ["distractors"]
+    },
+    {
+      "id": "school_own_05",
+      "kind": "mixed_review",
+      "prompt_sentence": "Ben has a cap. This is ______ cap.",
+      "correct_answer": "his",
+      "distractors": ["her", "my", "our"],
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "Build Your Adventure Kit - ownership card 5 (line 707)",
+      "competency_code": "EN3VWK-I-4",
+      "derived_fields": ["distractors"]
+    },
+    {
+      "id": "school_ccvc_01",
+      "kind": "mixed_review",
+      "prompt_sentence": "Read the word aloud, then pick it: pl",
+      "correct_answer": "plan",
+      "distractors": ["plum", "play", "plug"],
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "Adventure Word Stations - Day 8 CCVC list (line 632)",
+      "competency_code": "EN3PWS-I-2",
+      "derived_fields": ["distractors", "prompt_sentence"]
+    },
+    {
+      "id": "school_ccvc_02",
+      "kind": "mixed_review",
+      "prompt_sentence": "Read the word aloud, then pick it: sm",
+      "correct_answer": "snap",
+      "distractors": ["skip", "slim", "swim"],
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "Adventure Word Stations - Day 8 CCVC list (line 632)",
+      "competency_code": "EN3PWS-I-2",
+      "derived_fields": ["distractors", "prompt_sentence"]
+    },
+    {
+      "id": "school_ccvc_03",
+      "kind": "mixed_review",
+      "prompt_sentence": "Read the word aloud, then pick it: st",
+      "correct_answer": "stem",
+      "distractors": ["stop", "sled", "spin"],
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "Adventure Word Stations - Day 8 CCVC list (line 632)",
+      "competency_code": "EN3PWS-I-2",
+      "derived_fields": ["distractors", "prompt_sentence"]
+    },
+    {
+      "id": "school_final_01",
+      "kind": "mixed_review",
+      "prompt_sentence": "Choose the missing word: The ______ visited the dam.",
+      "correct_answer": "villagers",
+      "distractors": ["mythical", "preserve"],
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "Day 1 fill-in-the-blank set (line 140)",
+      "competency_code": "EN3VWK-I-1",
+      "derived_fields": ["distractors"]
+    },
+    {
+      "id": "school_final_02",
+      "kind": "mixed_review",
+      "prompt_sentence": "Choose the missing word: We should ______ our surroundings.",
+      "correct_answer": "preserve",
+      "distractors": ["dam", "guardians"],
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "Sentence Puzzle Builder Set C (line 201)",
+      "competency_code": "EN3VWK-I-1",
+      "derived_fields": ["distractors"]
+    }
+  ]
+}

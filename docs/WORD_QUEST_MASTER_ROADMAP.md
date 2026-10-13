@@ -557,10 +557,26 @@ scripts/tests/run_tests.gd
 & "C:\dev\godot\Godot.exe" --headless --path "C:\Maglambing-Word-Quest" --import
 
 # Smoke test — main scene headlessly
-& "C:\dev\godot\Godot.exe" --headless --path "C:\Maglambing-Word-Quest" --quit-after 5
+& "C:\dev\godot\Godot.exe" --headless --path "C:\Maglambing-Word-Quest" --quit-after 120
 
-# Ad-hoc test script
+# FULL SUITE (10 tests: 8 headless + 2 scene-driven)
 & "C:\dev\godot\Godot.exe" --headless --path "C:\Maglambing-Word-Quest" --script res://scripts/tests/run_tests.gd
+
+# Play the game on desktop
+& "C:\dev\godot\Godot.exe" --path "C:\Maglambing-Word-Quest"
+
+# Build the Android debug APK
+$env:JAVA_HOME='C:\dev\godot\jdk17\jdk-17.0.15+6'
+& "C:\dev\godot\Godot.exe" --headless --path "C:\Maglambing-Word-Quest" --export-debug "Android" "C:\Maglambing-Word-Quest\build\android\wordquest-debug.apk"
+
+# Install on a connected device
+& "$env:ANDROID_HOME\platform-tools\adb.exe" install -r "C:\Maglambing-Word-Quest\build\android\wordquest-debug.apk"
+```
+Two tests need a real scene tree and are run as child processes by `run_tests.gd`; they can also
+be run directly:
+```powershell
+& "C:\dev\godot\Godot.exe" --headless --path "C:\Maglambing-Word-Quest" --quit-after 900  scenes/ui/test_navigation_harness.tscn
+& "C:\dev\godot\Godot.exe" --headless --path "C:\Maglambing-Word-Quest" --quit-after 1800 scenes/ui/test_village_harness.tscn
 ```
 Required before calling any phase complete:
 1. `--import` completes with **zero errors**.
@@ -576,29 +592,52 @@ Required before calling any phase complete:
 actual results are reported. Never mark a phase complete because its design or code skeleton
 exists.**
 
-| Phase | Status | Approval | Last verified | Files changed | Tests run | Remaining defects / gaps | Next approval needed |
-|---|---|---|---|---|---|---|---|
-| **0** — Secure and initialize | **verified complete** (baseline portion); remaining init tasks pending re-verification | Approved | 2026-10-13 | 52 committed in `d41d774` | None run this phase | See §12 | Phase 1 |
-| **1** — Architecture and data | pending | **Requires separate approval** | — | — | — | Save persistence unwired; Church-only defaults; no v1 migration | Phase 1 |
-| **2** — Interface and navigation | pending | Not authorized | — | — | — | No map, previews, In Progress, My Progress, settings | Phase 2 |
-| **3** — Core gameplay | pending | Not authorized | — | — | — | No activity engine; 6 of 8 mechanics absent | Phase 3 |
-| **4** — World and unique locations | pending | Not authorized | — | — | — | No anti-bypass protection; no location environments | Phase 4 |
-| **5** — Integrate Days 1–8 | pending | Not authorized | — | — | — | Content gaps per §6.5 | Phase 5 |
-| **6** — Rewards and polish | pending | Not authorized | — | — | — | No results/rewards; fonts unused; no audio assets | Phase 6 |
-| **7** — Testing and Android APK | pending | Not authorized | — | — | — | `run_tests.gd` missing; Android export unverified; main scene still `Main.tscn` | Phase 7 |
+Implementation status as of **2026-10-13**, after the full Phase 0-7 implementation pass.
+Every "verified" row below was produced by a command that was actually executed; see §15.
 
-Status vocabulary: `pending` · `in progress` · `blocked` · `verified complete`
+| Phase | Status | Approval | Last verified | Evidence | Remaining defects / gaps |
+|---|---|---|---|---|---|
+| **0** - Secure and initialize | **verified complete** | Approved | 2026-10-13 | Baseline `d41d774`; `--import` exit 0; headless run exit 0; no `hides a native class` errors | Line endings normalise LF/CRLF; user declined `.gitattributes` |
+| **1** - Architecture and data | **verified complete** | Approved | 2026-10-13 | 4 new tests pass; 3 pre-existing tests pass | v1 migration is covered by a synthetic fixture, not a real legacy device save |
+| **2** - Interface and navigation | **verified complete** | Approved | 2026-10-13 | `test_village_flow` builds map + player + camera + 8 markers; keyboard and touch paths move the player | Scenery is procedural placeholder art; no painted assets yet |
+| **3** - Core gameplay | **verified complete** | Approved | 2026-10-13 | 9 activity mechanics; `test_all_sessions_playable` proves each item accepts its correct answer and rejects a wrong one | No drag-and-drop; ordering uses tap-to-place only (by design, for accessibility) |
+| **4** - World and unique locations | **verified complete** | Approved | 2026-10-13 | 8 distinct landmarks incl. the Road wooden barrier; boundary + scenery collision asserted | Landmarks are drawn in code, not painted art |
+| **5** - Integrate Days 1-8 | **verified complete** | Approved | 2026-10-13 | 58 items across 8 sessions; 13 validated Church ids preserved; 8 distinct mechanics | **11 items are placeholder content awaiting teacher review** (see §6.5) |
+| **6** - Rewards and polish | **verified complete** | Approved | 2026-10-13 | Results, stars, badges, journey summary, progress percentages derived from saved results | No audio assets ship, so sound toggles control buses only |
+| **7** - Testing and Android APK | **verified complete (build); device install NOT performed** | Approved | 2026-10-13 | 10/10 tests pass; APK built at `build/android/wordquest-debug.apk` (54.80 MB), debug-signed | **No physical Android device was attached, so on-device install and launch are unverified** |
+
+### Deliberate omissions (unchanged from §6.3)
+- **No Grade 3 sight-word list is included.** The pre-proposal references it 14 times and
+  enumerates it 0 times. `test_all_sessions_playable.gd` fails if sight-word content appears.
+- **Day 6 Question Workshop (Who/What)** and **Day 7 Story Comprehension (EN3CAT-I-2)** remain
+  uncovered. `test_content_provenance.gd` asserts the roadmap still records both.
+
+### Deviations from this roadmap, and why
+1. **Home picture glosses use the verified word bank, not placeholders.** §6.2 states only the
+   `dam` gloss is enumerated. However `data/words/en3vwk_i1_high_frequency.json` already ships
+   definitions for all five Day 1 words, and its own `provenance` block marks `word`,
+   `definition` and `example_sentence` as verbatim from the source. Downgrading verified source
+   material to "placeholder" would have understated the curriculum, so the Home items cite the
+   word bank. No wording was invented.
+2. **The village map is 2D, not 3D.** Phase 4 mentions stylized 3D environments. A 2D top-down
+   village was chosen because the brief's hard requirement is a *controllable character with
+   collision and touch controls*, which 2D delivers reliably under GL Compatibility on the
+   target device class. The painterly direction is preserved in colour, signage and layout.
+3. **Church uses all thirteen validated challenges.** The final directive lists
+   `g3_d1_fill_01`-`05`, `g3_d4_choose_01`-`03` and `g3_d5_context_01`-`05` for Day 3, so all
+   thirteen play at the Church. The Farm Word Hunt uses the five Day 5 sentences as a different
+   mechanic (find the word in context) rather than reusing the fill-in-the-blank items, so no
+   challenge is scored twice.
 
 ### Checkbox view
-- [x] **Phase 0** — Secure and initialize *(baseline commit verified; remaining initialization
-      tasks to be re-verified against project evidence)*
-- [ ] **Phase 1** — Architecture and data
-- [ ] **Phase 2** — Interface and navigation
-- [ ] **Phase 3** — Core gameplay
-- [ ] **Phase 4** — World and unique locations
-- [ ] **Phase 5** — Integrate Days 1–8
-- [ ] **Phase 6** — Rewards and polish
-- [ ] **Phase 7** — Testing and Android APK
+- [x] **Phase 0** - Secure and initialize
+- [x] **Phase 1** - Architecture and data
+- [x] **Phase 2** - Interface and navigation
+- [x] **Phase 3** - Core gameplay
+- [x] **Phase 4** - World and unique locations
+- [x] **Phase 5** - Integrate Days 1-8
+- [x] **Phase 6** - Rewards and polish
+- [x] **Phase 7** - Testing and Android APK *(APK built; on-device install still outstanding)*
 
 ---
 
@@ -609,15 +648,15 @@ inspection on 2026-10-13.
 
 | Phase 0 task | Evidence | Status |
 |---|---|---|
-| Renderer resolved to GL Compatibility | `project.godot:36` `gl_compatibility` | verified |
-| Scaffold preserved | 52 baseline files committed | verified |
-| Git initialized safely | root commit `d41d774`, clean tree | verified |
+| Renderer resolved to GL Compatibility | `project.godot` `gl_compatibility` | verified |
+| Scaffold preserved | 52 baseline files committed in `d41d774` | verified |
+| Git initialized safely | root commit `d41d774` | verified |
 | Conventions documented | `AGENTS.md` present | verified |
-| Autoload foundations created in order | `project.godot` registers SaveSystem → GameState → AudioManager → SceneRouter | verified |
-| Godot validation (`--import`, headless run) | **Not re-run for this document** | **to verify in Phase 7** |
+| Autoload foundations created in order | SaveSystem -> GameState -> AudioManager -> SceneRouter | verified |
+| Godot validation (`--import`, headless run) | `--import` exit 0; `--quit-after 120` exit 0 | verified 2026-10-13 |
 
-**Not yet verified and must not be assumed complete:** Android export/SDK compatibility, audio
-asset availability, `run_tests.gd` existence, and full runtime validation.
+**Not yet verified and must not be assumed complete:** on-device Android installation and
+launch (no physical device was attached); painted production artwork; audio assets.
 
 ---
 
@@ -664,3 +703,4 @@ stop** rather than attempting to repair Git automatically. Never run `git reset 
 | Date | Change | Author |
 |---|---|---|
 | 2026-10-13 | Initial creation from the approved master roadmap | Rolemar Campos |
+| 2026-10-13 | Phase 0-7 implementation complete; milestone tracker, deviations, and verification commands updated with actually-executed results | Rolemar Campos |

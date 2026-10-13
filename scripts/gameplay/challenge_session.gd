@@ -18,6 +18,7 @@ const SUPPORTED_SCHEMA_VERSIONS: Array[int] = [1]
 const VALID_ITEM_KINDS: PackedStringArray = [
 	"picture_match",
 	"sequence",
+	"sentence_challenge",
 	"fill_in_the_blank",
 	"choose_correct_word",
 	"meaning_match",
@@ -143,7 +144,7 @@ func _validate_item(item: Dictionary, index: int, seen: Dictionary) -> Dictionar
 			local.append_array(_need_strings(item, label, ["prompt", "correct_answer", "distractors"]))
 		"sequence", "sentence_build":
 			local.append_array(_validate_ordering(item, label))
-		"fill_in_the_blank", "choose_correct_word":
+		"fill_in_the_blank", "choose_correct_word", "sentence_challenge":
 			local.append_array(_validate_sentence_challenge(item, label))
 		"meaning_match":
 			local.append_array(_validate_meaning(item, label))
@@ -154,7 +155,7 @@ func _validate_item(item: Dictionary, index: int, seen: Dictionary) -> Dictionar
 		"cluster_sort":
 			local.append_array(_validate_cluster_sort(item, label))
 		"mixed_review":
-			local.append_array(_need_strings(item, label, ["prompt", "correct_answer", "distractors"]))
+			local.append_array(_validate_mixed_review(item, label))
 
 	if not local.is_empty():
 		_report(label, local)
@@ -196,14 +197,16 @@ func _validate_ordering(item: Dictionary, label: String) -> PackedStringArray:
 		local.append("%s: 'correct_order' must have the same length as 'tokens'." % label)
 		return local
 	# Every token must be used exactly once: prevents a "correct answer" that is not a
-	# real permutation of the words the learner was given.
+	# real permutation of the words the learner was given. Comparison is case-insensitive
+	# because a sentence legitimately starts with a capitalised word.
 	var pool: Dictionary = {}
 	for token: Variant in tokens as Array:
-		pool[str(token)] = int(pool.get(str(token), 0)) + 1
+		var key: String = str(token).to_lower().strip_edges()
+		pool[key] = int(pool.get(key, 0)) + 1
 	for entry: Variant in order as Array:
-		var key: String = str(entry)
+		var key: String = str(entry).to_lower().strip_edges()
 		if not pool.has(key):
-			local.append("%s: 'correct_order' references '%s' which is not in 'tokens'." % [label, key])
+			local.append("%s: 'correct_order' references '%s' which is not in 'tokens'." % [label, str(entry)])
 		else:
 			pool[key] = int(pool[key]) - 1
 	for key: String in pool:
@@ -288,10 +291,10 @@ func _validate_odd_one_out(item: Dictionary, label: String) -> PackedStringArray
 
 func _validate_cluster_sort(item: Dictionary, label: String) -> PackedStringArray:
 	var local: PackedStringArray = PackedStringArray()
-	var words: Variant = item.get("words", null)
+	var words: Variant = item.get("tokens", null)
 	var clusters: Variant = item.get("clusters", null)
 	if typeof(words) != TYPE_ARRAY or (words as Array).is_empty():
-		local.append("%s: 'words' must be a non-empty array." % label)
+		local.append("%s: 'tokens' must be a non-empty array of words to sort." % label)
 		return local
 	if typeof(clusters) != TYPE_DICTIONARY or (clusters as Dictionary).is_empty():
 		local.append("%s: 'clusters' must be a non-empty object mapping word -> cluster." % label)
@@ -307,7 +310,28 @@ func _validate_cluster_sort(item: Dictionary, label: String) -> PackedStringArra
 				found = true
 				break
 		if not found:
-			local.append("%s: cluster key '%s' is not one of 'words'." % [label, key])
+			local.append("%s: cluster key '%s' is not one of 'tokens'." % [label, key])
+	return local
+
+
+## Mixed review items reuse whichever shape an earlier day used, so they must carry a
+## prompt under either `prompt` or `prompt_sentence` plus an answer and some options.
+func _validate_mixed_review(item: Dictionary, label: String) -> PackedStringArray:
+	var local: PackedStringArray = PackedStringArray()
+	var prompt: String = str(item.get("prompt", "")).strip_edges()
+	var prompt_sentence: String = str(item.get("prompt_sentence", "")).strip_edges()
+	if prompt.is_empty() and prompt_sentence.is_empty():
+		local.append("%s: a mixed_review item needs 'prompt' or 'prompt_sentence'." % label)
+	var distractors: Variant = item.get("distractors", [])
+	if typeof(distractors) != TYPE_ARRAY or (distractors as Array).is_empty():
+		local.append("%s: 'distractors' must be a non-empty array." % label)
+	var has_answer: bool = not str(item.get("correct_answer", "")).strip_edges().is_empty()
+	if not has_answer:
+		has_answer = not str(item.get("target_word", "")).strip_edges().is_empty()
+	if not has_answer:
+		has_answer = not str(item.get("correct_meaning", "")).strip_edges().is_empty()
+	if not has_answer:
+		local.append("%s: a mixed_review item needs a correct answer field." % label)
 	return local
 
 
