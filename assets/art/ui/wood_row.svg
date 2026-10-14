@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: horizontal wooden plank used for the hub menu rows. 9-slice safe (56px border). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="128" viewBox="0 0 512 128">
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EFCB92"/>
+      <stop offset="0.42" stop-color="#E0B571"/>
+      <stop offset="1" stop-color="#C48F4A"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="0.62" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="14" y="22" width="484" height="92" rx="30" fill="#2A1A0C" opacity="0.26"/>
+  <rect x="12" y="12" width="488" height="92" rx="30" fill="url(#face)" stroke="#3A2314" stroke-width="9"/>
+  <path d="M46 18 H466 A24 24 0 0 1 490 42 V56 C 320 40, 160 66, 22 52 V42 A24 24 0 0 1 46 18 Z"
+        fill="url(#gloss)"/>
+  <g stroke="#A97433" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.45">
+    <path d="M70 78 C 180 70, 300 86, 440 76"/>
+    <path d="M70 92 C 190 86, 310 98, 440 90"/>
+  </g>
+</svg>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: the hero PLAY button. A warm wooden plank with rounded corners, a lit top edge
+     and a drop shadow, as in the reference. Authored 360x160 and used as a 9-slice
+     (54px border), so a 300x120 button and a 420x150 one share this one piece of art.
+
+     The word is a live Label so it can be fitted, not baked in. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="160" viewBox="0 0 360 160">
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D69B58"/>
+      <stop offset="0.28" stop-color="#C07F3C"/>
+      <stop offset="0.72" stop-color="#9E6329"/>
+      <stop offset="1" stop-color="#7E4B1D"/>
+    </linearGradient>
+    <linearGradient id="lip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F3C88A"/>
+      <stop offset="1" stop-color="#B57A34"/>
+    </linearGradient>
+  </defs>
+
+  <!-- cast shadow -->
+  <rect x="30" y="34" width="300" height="112" rx="44" fill="#2A1A0C" opacity="0.32"/>
+  <!-- lower lip for thickness -->
+  <rect x="20" y="22" width="320" height="118" rx="44" fill="#8A5220" stroke="#2A1A0C" stroke-width="7"/>
+  <!-- top face -->
+  <rect x="20" y="12" width="320" height="112" rx="44" fill="url(#face)" stroke="#3A2314" stroke-width="8"/>
+  <!-- lit top edge -->
+  <path d="M58 20 H302 A34 34 0 0 1 334 46 V58 C 240 42, 120 64, 26 52 V46 A34 34 0 0 1 58 20 Z"
+        fill="url(#lip)" opacity="0.75"/>
+  <!-- grain -->
+  <g stroke="#7A471C" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.45">
+    <path d="M62 44 C 130 36, 230 54, 298 44"/>
+    <path d="M62 96 C 130 106, 230 88, 298 98"/>
+  </g>
+  <g stroke="#E0A85C" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.35">
+    <path d="M62 60 C 130 52, 230 70, 298 60"/>
+    <path d="M62 84 C 130 92, 230 78, 298 86"/>
+  </g>
+</svg>

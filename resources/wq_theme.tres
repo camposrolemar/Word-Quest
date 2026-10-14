@@ -1,0 +1,215 @@
+[gd_resource type="Theme" load_steps=22 format=3]
+
+; WORD QUEST shared theme.
+;
+; One place for every surface, so panels and buttons cannot drift apart between screens.
+; All shapes are StyleBoxTexture over the hand-authored SVGs in assets/art/ui, 9-sliced so
+; a 128px button and a 640px banner share the same art. Hover and pressed states reuse the
+; same texture with modulate_color rather than a second file each.
+;
+; Colours are the reference palette: thick #3A2314 contours, warm wood, cream parchment,
+; green primary action, gold for rewards.
+
+[ext_resource type="Texture2D" path="res://assets/art/ui/btn_green.svg" id="1_green"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/btn_cream.svg" id="2_cream"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/btn_tan.svg" id="3_tan"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/parchment_panel.svg" id="4_parchment"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/wood_row.svg" id="5_row"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/wood_sign.svg" id="6_sign"]
+[ext_resource type="FontFile" path="res://assets/fonts/Fredoka-Variable.ttf" id="7_fredoka"]
+[ext_resource type="FontFile" path="res://assets/fonts/Nunito-Variable.ttf" id="8_nunito"]
+
+[sub_resource type="StyleBoxTexture" id="btn_green_normal"]
+texture = ExtResource("1_green")
+texture_margin_left = 58.0
+texture_margin_top = 58.0
+texture_margin_right = 58.0
+texture_margin_bottom = 58.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="btn_green_hover"]
+texture = ExtResource("1_green")
+modulate_color = Color(1, 1, 1, 1)
+texture_margin_left = 58.0
+texture_margin_top = 58.0
+texture_margin_right = 58.0
+texture_margin_bottom = 58.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="btn_green_pressed"]
+texture = ExtResource("1_green")
+modulate_color = Color(0.82, 0.88, 0.82, 1)
+texture_margin_left = 58.0
+texture_margin_top = 62.0
+texture_margin_right = 58.0
+texture_margin_bottom = 62.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="btn_cream_normal"]
+texture = ExtResource("2_cream")
+texture_margin_left = 58.0
+texture_margin_top = 58.0
+texture_margin_right = 58.0
+texture_margin_bottom = 58.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="btn_cream_hover"]
+texture = ExtResource("2_cream")
+modulate_color = Color(1, 1, 1, 1)
+texture_margin_left = 58.0
+texture_margin_top = 58.0
+texture_margin_right = 58.0
+texture_margin_bottom = 58.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="btn_cream_pressed"]
+texture = ExtResource("2_cream")
+modulate_color = Color(0.86, 0.84, 0.78, 1)
+texture_margin_left = 58.0
+texture_margin_top = 62.0
+texture_margin_right = 58.0
+texture_margin_bottom = 62.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="btn_tan_normal"]
+texture = ExtResource("3_tan")
+texture_margin_left = 58.0
+texture_margin_top = 58.0
+texture_margin_right = 58.0
+texture_margin_bottom = 58.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="btn_tan_hover"]
+texture = ExtResource("3_tan")
+modulate_color = Color(1, 1, 1, 1)
+texture_margin_left = 58.0
+texture_margin_top = 58.0
+texture_margin_right = 58.0
+texture_margin_bottom = 58.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="btn_tan_pressed"]
+texture = ExtResource("3_tan")
+modulate_color = Color(0.86, 0.84, 0.78, 1)
+texture_margin_left = 58.0
+texture_margin_top = 62.0
+texture_margin_right = 58.0
+texture_margin_bottom = 62.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxEmpty" id="btn_empty"]
+
+[sub_resource type="StyleBoxTexture" id="panel_card"]
+texture = ExtResource("4_parchment")
+texture_margin_left = 46.0
+texture_margin_top = 46.0
+texture_margin_right = 46.0
+texture_margin_bottom = 46.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="panel_wood"]
+texture = ExtResource("6_sign")
+texture_margin_left = 90.0
+texture_margin_top = 90.0
+texture_margin_right = 90.0
+texture_margin_bottom = 90.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="panel_row"]
+texture = ExtResource("5_row")
+texture_margin_left = 72.0
+texture_margin_top = 60.0
+texture_margin_right = 72.0
+texture_margin_bottom = 60.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxFlat" id="field_normal"]
+bg_color = Color(0.996078, 0.984314, 0.945098, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.227451, 0.137255, 0.0784314, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+content_margin_left = 22.0
+content_margin_top = 12.0
+content_margin_right = 22.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="field_focus"]
+bg_color = Color(1, 1, 0.964706, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.172549, 0.478431, 0.239216, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+content_margin_left = 22.0
+content_margin_top = 12.0
+content_margin_right = 22.0
+content_margin_bottom = 12.0
+
+[resource]
+default_font = ExtResource("8_nunito")
+default_font_size = 24
+Button/colors/font_color = Color(0.227451, 0.137255, 0.0784314, 1)
+Button/colors/font_disabled_color = Color(0.54902, 0.521569, 0.478431, 0.75)
+Button/colors/font_focus_color = Color(0.172549, 0.0980392, 0.0470588, 1)
+Button/colors/font_hover_color = Color(0.156863, 0.0901961, 0.0392157, 1)
+Button/colors/font_pressed_color = Color(0.156863, 0.0901961, 0.0392157, 1)
+Button/constants/outline_size = 0
+Button/font_sizes/font_size = 22
+Button/fonts/font = ExtResource("7_fredoka")
+Button/styles/disabled = SubResource("btn_empty")
+Button/styles/focus = SubResource("btn_empty")
+Button/styles/hover = SubResource("btn_cream_hover")
+Button/styles/normal = SubResource("btn_cream_normal")
+Button/styles/pressed = SubResource("btn_cream_pressed")
+CheckBox/colors/font_color = Color(0.227451, 0.137255, 0.0784314, 1)
+CheckBox/colors/font_disabled_color = Color(0.54902, 0.521569, 0.478431, 0.75)
+CheckBox/colors/font_focus_color = Color(0.172549, 0.0980392, 0.0470588, 1)
+CheckBox/colors/font_hover_color = Color(0.156863, 0.0901961, 0.0392157, 1)
+CheckBox/constants/h_separation = 18
+CheckBox/font_sizes/font_size = 21
+CheckBox/fonts/font = ExtResource("8_nunito")
+CheckBox/styles/disabled = SubResource("btn_empty")
+CheckBox/styles/focus = SubResource("btn_empty")
+CheckBox/styles/hover = SubResource("btn_empty")
+CheckBox/styles/normal = SubResource("btn_empty")
+CheckBox/styles/pressed = SubResource("btn_empty")
+HSlider/styles/grabber_area = SubResource("btn_empty")
+HSlider/styles/grabber_area_highlight = SubResource("btn_empty")
+HSlider/styles/slider = SubResource("btn_empty")
+Label/colors/font_color = Color(0.227451, 0.137255, 0.0784314, 1)
+Label/colors/font_outline_color = Color(0.996078, 0.960784, 0.909804, 1)
+Label/constants/outline_size = 0
+Label/font_sizes/font_size = 20
+Label/fonts/font = ExtResource("8_nunito")
+LineEdit/colors/font_color = Color(0.227451, 0.137255, 0.0784314, 1)
+LineEdit/colors/font_placeholder_color = Color(0.470588, 0.427451, 0.352941, 1)
+LineEdit/colors/font_selected_color = Color(0.156863, 0.0901961, 0.0392157, 1)
+LineEdit/font_sizes/font_size = 22
+LineEdit/fonts/font = ExtResource("8_nunito")
+LineEdit/styles/focus = SubResource("field_focus")
+LineEdit/styles/normal = SubResource("field_normal")
+PanelContainer/styles/panel = SubResource("panel_card")
+ProgressBar/styles/background = SubResource("btn_empty")
+ProgressBar/styles/fill = SubResource("btn_empty")

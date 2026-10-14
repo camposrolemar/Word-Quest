@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ title background character: the girl, as in the reference.
+     Straw sun hat, white school blouse, pink backpack, long brown hair, skirt.
+     Authored 320x520 with a transparent background.
+
+     Built on the same construction as title_boy.svg so the pair read as two characters
+     from one illustrated world: identical head size, outline weight and shading style. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="520" viewBox="0 0 320 520">
+  <defs>
+    <linearGradient id="skin" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FCD9B4"/>
+      <stop offset="1" stop-color="#E5B68A"/>
+    </linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#8A5A32"/>
+      <stop offset="0.5" stop-color="#5E3A1C"/>
+      <stop offset="1" stop-color="#3E2411"/>
+    </linearGradient>
+    <linearGradient id="blouse" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.6" stop-color="#FBF7F0"/>
+      <stop offset="1" stop-color="#E2DCCF"/>
+    </linearGradient>
+    <linearGradient id="skirt" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#E87C9A"/>
+      <stop offset="1" stop-color="#C24E74"/>
+    </linearGradient>
+    <linearGradient id="hat" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#F2DC9C"/>
+      <stop offset="0.55" stop-color="#DEBB70"/>
+      <stop offset="1" stop-color="#B98F45"/>
+    </linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#F2708A"/>
+      <stop offset="1" stop-color="#C24E74"/>
+    </linearGradient>
+    <linearGradient id="bag" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#FF9DB4"/>
+      <stop offset="1" stop-color="#D64E74"/>
+    </linearGradient>
+  </defs>
+
+  <!-- grounding shadow -->
+  <ellipse cx="158" cy="500" rx="94" ry="20" fill="#2A1A0C" opacity="0.20"/>
+
+  <!-- ============ legs ============ -->
+  <g stroke="#3A2314" stroke-width="7" stroke-linecap="round">
+    <path d="M130 376 L124 446" stroke="#EFC79E" stroke-width="28"/>
+    <path d="M188 376 L194 446" stroke="#EFC79E" stroke-width="28"/>
+  </g>
+  <g fill="#FFFFFF" stroke="#3A2314" stroke-width="7" stroke-linejoin="round">
+    <rect x="104" y="438" width="40" height="30" rx="12"/>
+    <rect x="176" y="438" width="40" height="30" rx="12"/>
+  </g>
+  <!-- Mary Jane shoes -->
+  <g stroke="#3A2314" stroke-width="7" stroke-linejoin="round">
+    <path d="M98 464 h54 a10 10 0 0 1 10 10 v12 a8 8 0 0 1 -8 8 h-56 a10 10 0 0 1 -10 -10 v-10 a10 10 0 0 1 10 -10 z" fill="#4A2E3E"/>
+    <path d="M170 464 h54 a10 10 0 0 1 10 10 v12 a8 8 0 0 1 -8 8 h-56 a10 10 0 0 1 -10 -10 v-10 a10 10 0 0 1 10 -10 z" fill="#4A2E3E"/>
+  </g>
+  <g stroke="#FFF3D6" stroke-width="5" fill="none">
+    <path d="M108 458 h34 M180 458 h34"/>
+  </g>
+
+  <!-- ============ backpack behind ============ -->
+  <g stroke="#3A2314" stroke-width="8" stroke-linejoin="round">
+    <rect x="196" y="252" width="80" height="126" rx="32" fill="url(#bag)"/>
+    <rect x="208" y="290" width="56" height="50" rx="16" fill="#FFC2D0"/>
+  </g>
+  <g stroke="#3A2314" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M200 266 C 178 290, 178 338, 198 360"/>
+  </g>
+  <circle cx="236" cy="268" r="9" fill="#FFC61A" stroke="#3A2314" stroke-width="5"/>
+
+  <!-- ============ skirt ============ -->
+  <path d="M112 316 H206 L224 392 H94 Z" fill="url(#skirt)" stroke="#3A2314"
+        stroke-width="8" stroke-linejoin="round"/>
+  <g stroke="#A83B60" stroke-width="5" opacity="0.7">
+    <path d="M128 322 L120 390 M158 322 V390 M188 322 L196 390"/>
+  </g>
+
+  <!-- ============ arms ============ -->
+  <g stroke-linecap="round" fill="none">
+    <path d="M118 238 C 92 262, 84 302, 90 332" stroke="#FBF7F0" stroke-width="25"/>
+    <path d="M202 238 C 228 262, 236 302, 230 332" stroke="#FBF7F0" stroke-width="25"/>
+  </g>
+  <g stroke="#3A2314" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M118 238 C 92 262, 84 302, 90 332"/>
+    <path d="M202 238 C 228 262, 236 302, 230 332"/>
+  </g>
+  <g fill="url(#skin)" stroke="#3A2314" stroke-width="7">
+    <circle cx="90" cy="346" r="17"/>
+    <circle cx="230" cy="346" r="17"/>
+  </g>
+  <g stroke="#CE9E6E" stroke-width="4" stroke-linecap="round" opacity="0.7">
+    <path d="M82 350 v10 M90 350 v10 M98 350 v10"/>
+    <path d="M222 350 v10 M230 350 v10 M238 350 v10"/>
+  </g>
+
+  <!-- ============ blouse ============ -->
+  <path d="M114 216 C 114 202, 206 202, 206 216 L212 322 C 212 334, 108 334, 108 322 Z"
+        fill="url(#blouse)" stroke="#3A2314" stroke-width="8" stroke-linejoin="round"/>
+  <!-- sailor collar -->
+  <path d="M138 208 L160 250 L182 208 L196 214 L160 274 L124 214 Z"
+        fill="#F2ECE0" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M146 216 L160 240 L174 216" fill="none" stroke="#C24E74" stroke-width="5"/>
+  <!-- placket -->
+  <path d="M160 268 V328" stroke="#D8D1C0" stroke-width="5"/>
+  <g fill="#8FA4C4" stroke="#3A2314" stroke-width="3">
+    <circle cx="160" cy="288" r="5"/>
+    <circle cx="160" cy="312" r="5"/>
+  </g>
+  <!-- ribbon -->
+  <g stroke="#3A2314" stroke-width="5" stroke-linejoin="round">
+    <path d="M146 250 L160 244 L174 250 L166 264 L160 256 L154 264 Z" fill="#C24E74"/>
+  </g>
+
+  <!-- ============ neck ============ -->
+  <rect x="142" y="178" width="36" height="34" rx="10" fill="#EFC79E" stroke="#3A2314" stroke-width="7"/>
+
+  <!-- ============ hair behind the head ============ -->
+  <path d="M84 132 C 84 40, 236 40, 236 132 L236 236 C 236 252, 214 252, 212 232
+           L206 150 L114 150 L108 232 C 106 252, 84 252, 84 236 Z"
+        fill="url(#hair)" stroke="#3A2314" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M104 96 C 128 68, 192 68, 216 96" fill="none" stroke="#A87344" stroke-width="9"
+        stroke-linecap="round" opacity="0.5"/>
+
+  <!-- ============ head ============ -->
+  <ellipse cx="160" cy="132" rx="68" ry="66" fill="url(#skin)" stroke="#3A2314" stroke-width="8"/>
+  <!-- ears -->
+  <g fill="#EFC79E" stroke="#3A2314" stroke-width="7">
+    <ellipse cx="94" cy="138" rx="12" ry="16"/>
+    <ellipse cx="226" cy="138" rx="12" ry="16"/>
+  </g>
+  <g stroke="#CE9E6E" stroke-width="4" stroke-linecap="round" opacity="0.7">
+    <path d="M94 132 v12 M226 132 v12"/>
+  </g>
+  <!-- fringe -->
+  <path d="M94 112 C 104 62, 216 62, 226 112 C 196 88, 124 88, 94 112 Z"
+        fill="url(#hair)" stroke="#3A2314" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M112 84 C 136 70, 184 70, 208 84" fill="none" stroke="#A87344" stroke-width="8"
+        stroke-linecap="round" opacity="0.45"/>
+
+  <!-- ============ sun hat ============ -->
+  <g stroke="#3A2314" stroke-width="8" stroke-linejoin="round">
+    <ellipse cx="160" cy="104" rx="124" ry="30" fill="url(#hat)"/>
+    <path d="M104 104 C 104 40, 216 40, 216 104 Z" fill="url(#hat)"/>
+    <path d="M104 104 H216 L212 88 H108 Z" fill="url(#band)"/>
+  </g>
+  <path d="M118 84 C 140 62, 182 62, 204 84" fill="none" stroke="#FFF0C4" stroke-width="9"
+        stroke-linecap="round" opacity="0.55"/>
+  <path d="M56 106 C 76 92, 100 96, 112 106" fill="none" stroke="#3A2314" stroke-width="6" opacity="0.35"/>
+
+  <!-- ============ face ============ -->
+  <g stroke="#3A2314" stroke-width="7" stroke-linecap="round" fill="none" opacity="0.85">
+    <path d="M118 122 C 128 114, 146 114, 156 119"/>
+    <path d="M202 122 C 192 114, 174 114, 164 119"/>
+  </g>
+  <g>
+    <ellipse cx="138" cy="144" rx="19" ry="21" fill="#FFFFFF" stroke="#3A2314" stroke-width="6"/>
+    <ellipse cx="184" cy="144" rx="19" ry="21" fill="#FFFFFF" stroke="#3A2314" stroke-width="6"/>
+    <circle cx="141" cy="147" r="10" fill="#5A3A24" stroke="#3A2314" stroke-width="4"/>
+    <circle cx="181" cy="147" r="10" fill="#5A3A24" stroke="#3A2314" stroke-width="4"/>
+    <circle cx="141" cy="147" r="5" fill="#140D08"/>
+    <circle cx="181" cy="147" r="5" fill="#140D08"/>
+    <circle cx="137" cy="140" r="4.5" fill="#FFFFFF"/>
+    <circle cx="177" cy="140" r="4.5" fill="#FFFFFF"/>
+  </g>
+  <g fill="#F2708A" opacity="0.45">
+    <ellipse cx="112" cy="170" rx="15" ry="10"/>
+    <ellipse cx="208" cy="170" rx="15" ry="10"/>
+  </g>
+  <path d="M134 172 C 144 196, 178 196, 190 172 Z" fill="#8E3B3B" stroke="#3A2314"
+        stroke-width="7" stroke-linejoin="round"/>
+  <path d="M140 174 H184 L180 182 H144 Z" fill="#FFFFFF"/>
+  <path d="M160 160 v10 M153 170 h14" stroke="#CE9E6E" stroke-width="5" stroke-linecap="round" fill="none"/>
+</svg>

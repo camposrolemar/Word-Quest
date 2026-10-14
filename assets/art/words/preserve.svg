@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ Day 1 word art: "preserve" - hands keeping a young tree safe. 480x360. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6FCBF0"/><stop offset="1" stop-color="#C8EEFB"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#8FD96A"/><stop offset="1" stop-color="#2F7A24"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="360" fill="url(#sky)"/>
+  <circle cx="400" cy="56" r="30" fill="#FFF8D8"/>
+  <g fill="#FFFFFF" opacity="0.9">
+    <ellipse cx="100" cy="66" rx="48" ry="24"/><ellipse cx="134" cy="58" rx="32" ry="20"/>
+  </g>
+
+  <path d="M0 232 C 160 218, 320 242, 480 228 V360 H0 Z" fill="#5FBF4A"/>
+  <path d="M0 274 C 160 262, 320 282, 480 270 V360 H0 Z" fill="#4CAF3D"/>
+
+  <!-- sapling -->
+  <path d="M240 274 V158" stroke="#8A5220" stroke-width="18" stroke-linecap="round"/>
+  <g fill="url(#leaf)" stroke="#2A5E1C" stroke-width="7" stroke-linejoin="round">
+    <path d="M240 176 C 190 168, 168 196, 178 226 C 202 220, 226 202, 240 176 Z"/>
+    <path d="M240 176 C 290 168, 312 196, 302 226 C 278 220, 254 202, 240 176 Z"/>
+    <path d="M240 150 C 206 118, 226 92, 254 96 C 256 122, 248 140, 240 150 Z"/>
+  </g>
+  <!-- mound -->
+  <ellipse cx="240" cy="278" rx="86" ry="20" fill="#3E9430"/>
+
+  <!-- two caring hands cupping the sapling -->
+  <g>
+    <path d="M120 214 C 96 236, 96 274, 126 292 C 158 310, 190 300, 200 276
+             L182 264 C 176 280, 156 284, 140 274 C 126 264, 128 244, 142 232 Z"
+          fill="#F2C9A0" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M360 214 C 384 236, 384 274, 354 292 C 322 310, 290 300, 280 276
+             L298 264 C 304 280, 324 284, 340 274 C 354 264, 352 244, 338 232 Z"
+          fill="#F2C9A0" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+  </g>
+
+  <!-- protective sparkles -->
+  <g fill="#FFC61A" stroke="#B0801A" stroke-width="4">
+    <path d="M96 176 L102 190 L116 196 L102 202 L96 216 L90 202 L76 196 L90 190 Z"/>
+    <path d="M388 150 L393 162 L405 167 L393 172 L388 184 L383 172 L371 167 L383 162 Z"/>
+  </g>
+</svg>

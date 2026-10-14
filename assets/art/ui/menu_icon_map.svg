@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ hub icons. Each is a chunky cartoon badge on a coloured disc so the menu rows
+     read at a glance on a phone. Icons are 128x128 and scale cleanly. -->
+
+<!-- Adventure Map: folded green map with a route -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs><linearGradient id="disc" x1="0" y1="0" x2="0.3" y2="1">
+    <stop offset="0" stop-color="#7ED96E"/><stop offset="1" stop-color="#3B8F2E"/>
+  </linearGradient></defs>
+  <circle cx="64" cy="64" r="58" fill="url(#disc)" stroke="#3A2314" stroke-width="8"/>
+  <path d="M20 40 L46 30 L82 40 L108 30 V88 L82 98 L46 88 L20 98 Z"
+        fill="#FFF3D6" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M46 30 V88 M82 40 V98" stroke="#C0A87C" stroke-width="5"/>
+  <circle cx="36" cy="58" r="8" fill="#FF5C7A" stroke="#3A2314" stroke-width="5"/>
+  <circle cx="92" cy="76" r="8" fill="#2E7BD6" stroke="#3A2314" stroke-width="5"/>
+  <path d="M36 58 C 54 46, 70 84, 92 76" fill="none" stroke="#E0483A" stroke-width="6"
+        stroke-dasharray="10 9" stroke-linecap="round"/>
+</svg>

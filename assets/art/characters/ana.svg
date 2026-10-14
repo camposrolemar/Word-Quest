@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ character: Ana. Brown bob, rose shirt, denim skirt. Transparent background.
+     Every WORD QUEST character shares this construction so silhouettes stay distinct
+     while the art style is identical. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="320" viewBox="0 0 256 320">
+  <defs>
+    <linearGradient id="shirt" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#F2708A"/><stop offset="1" stop-color="#D6435F"/>
+    </linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#5C3A22"/><stop offset="1" stop-color="#3A2314"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#F2C9A0"/><stop offset="1" stop-color="#DBA97C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- grounding shadow -->
+  <ellipse cx="128" cy="296" rx="74" ry="16" fill="#2A1A0C" opacity="0.18"/>
+
+  <!-- legs -->
+  <g stroke="#3A2314" stroke-width="7" stroke-linecap="round">
+    <path d="M108 232 L104 278" stroke="#E8B98C" stroke-width="19"/>
+    <path d="M148 232 L152 278" stroke="#E8B98C" stroke-width="19"/>
+  </g>
+  <!-- shoes -->
+  <g fill="#3A2314">
+    <rect x="84" y="272" width="44" height="20" rx="9"/>
+    <rect x="128" y="272" width="44" height="20" rx="9"/>
+  </g>
+  <g fill="#5C7FB8" opacity="0.85">
+    <rect x="88" y="274" width="36" height="8" rx="4"/>
+    <rect x="132" y="274" width="36" height="8" rx="4"/>
+  </g>
+
+  <!-- skirt -->
+  <path d="M92 214 H164 L176 250 H80 Z" fill="#4A6FA5" stroke="#3A2314"
+        stroke-width="7" stroke-linejoin="round"/>
+
+  <!-- torso / shirt -->
+  <path d="M100 154 C 100 144, 156 144, 156 154 L160 216 C 160 226, 96 226, 96 216 Z"
+        fill="url(#shirt)" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+
+  <!-- arms -->
+  <g stroke-linecap="round" fill="none">
+    <path d="M100 164 C 84 176, 78 198, 82 218" stroke="#D6435F" stroke-width="17"/>
+    <path d="M156 164 C 172 176, 178 198, 174 218" stroke="#D6435F" stroke-width="17"/>
+  </g>
+  <g stroke="#3A2314" stroke-width="6" stroke-linecap="round" fill="none">
+    <path d="M100 164 C 84 176, 78 198, 82 218"/>
+    <path d="M156 164 C 172 176, 178 198, 174 218"/>
+  </g>
+  <circle cx="82" cy="222" r="12" fill="url(#skin)" stroke="#3A2314" stroke-width="6"/>
+  <circle cx="174" cy="222" r="12" fill="url(#skin)" stroke="#3A2314" stroke-width="6"/>
+
+  <!-- head -->
+  <circle cx="128" cy="96" r="54" fill="url(#skin)" stroke="#3A2314" stroke-width="7"/>
+  <!-- hair: bob with side falls -->
+  <path d="M74 96 C 74 42, 182 42, 182 96 L182 128 C 182 150, 166 158, 160 140
+           L160 104 C 160 86, 96 86, 96 104 L96 140 C 90 158, 74 150, 74 128 Z"
+        fill="url(#hair)" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+  <!-- hair gloss -->
+  <path d="M92 68 C 108 52, 148 52, 164 68" fill="none" stroke="#7A5334"
+        stroke-width="9" stroke-linecap="round" opacity="0.55"/>
+
+  <!-- fringe -->
+  <path d="M78 88 C 96 62, 160 62, 178 88 C 160 76, 96 76, 78 88 Z" fill="url(#hair)"/>
+
+  <!-- eyes -->
+  <g fill="#2A1A0C">
+    <ellipse cx="108" cy="98" rx="7" ry="9"/>
+    <ellipse cx="148" cy="98" rx="7" ry="9"/>
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="110" cy="95" r="2.6"/>
+    <circle cx="150" cy="95" r="2.6"/>
+  </g>
+  <!-- brows -->
+  <g stroke="#3A2314" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.7">
+    <path d="M98 82 C 104 77, 114 77, 120 81"/>
+    <path d="M158 82 C 152 77, 142 77, 136 81"/>
+  </g>
+  <!-- smile -->
+  <path d="M114 118 C 122 130, 134 130, 142 118" fill="none" stroke="#3A2314"
+        stroke-width="6" stroke-linecap="round"/>
+  <!-- cheeks -->
+  <g fill="#F2708A" opacity="0.4">
+    <ellipse cx="96" cy="116" rx="11" ry="7"/>
+    <ellipse cx="160" cy="116" rx="11" ry="7"/>
+  </g>
+</svg>

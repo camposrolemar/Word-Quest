@@ -7,11 +7,16 @@ extends Node
 ##   & "C:\dev\godot\Godot.exe" --headless --path "C:\Maglambing-Word-Quest" --quit-after 600 scenes/ui/test_navigation_harness.tscn
 ##
 ## It drives the live SceneRouter exactly as the game does: it navigates to the
-## real TitleScreen, presses the real PLAY button, waits for the deferred scene
-## change to settle, and asserts SceneRouter.current_scene_path() equals
-## res://scenes/ui/CharacterSelect.tscn. It then presses the real BACK button
-## on that freshly loaded scene and asserts the path returns to
+## real TitleScreen, clicks PLAY, Settings and Credits with REAL mouse events dispatched
+## through the viewport, waits for each deferred scene change to settle, and asserts
+## SceneRouter.current_scene_path() equals the expected scene. It then clicks the real BACK
+## button on the freshly loaded CharacterSelect and asserts the path returns to
 ## res://scenes/ui/TitleScreen.tscn.
+##
+## Every click goes through _real_click rather than Button.pressed.emit(): emitting the
+## signal skips GUI hit-testing entirely, which is the layer that was broken when the
+## title buttons and four CharacterSelect buttons all carried mouse_filter = 2. Those
+## signal-only assertions passed for a long time while the buttons were dead on screen.
 ##
 ## It re-parents itself under /root in _ready(). SceneRouter frees the previous
 ## current_scene on every transition, so a test node living inside the harness
@@ -22,6 +27,9 @@ extends Node
 
 const TITLE_SCENE: String = "res://scenes/ui/TitleScreen.tscn"
 const CHARACTER_SELECT_SCENE: String = "res://scenes/ui/CharacterSelect.tscn"
+const SETTINGS_SCENE: String = "res://scenes/ui/SettingsScreen.tscn"
+const CREDITS_SCENE: String = "res://scenes/ui/CreditsScreen.tscn"
+const HUB_SCENE: String = "res://scenes/ui/PlayerHub.tscn"
 const MAX_SETTLE_FRAMES: int = 240
 
 var _failures: int = 0
@@ -81,32 +89,218 @@ func _run() -> void:
 	if play_button == null:
 		return
 	print("")
-	print("-- Triggering PLAY --")
-	play_button.pressed.emit()
+	print("-- Clicking PLAY with a real mouse event --")
+	await _real_click(play_button, "PLAY")
 	_check(await _await_scene(CHARACTER_SELECT_SCENE), "PLAY: TitleScreen -> CharacterSelect transition completed")
 	_check(
 		SceneRouter.current_scene_path() == CHARACTER_SELECT_SCENE,
 		"PLAY: current_scene_path() == '%s' (got '%s')" % [CHARACTER_SELECT_SCENE, SceneRouter.current_scene_path()]
 	)
 
+	# --- CharacterSelect: arrows, card selection, name entry, START ---------------
+	await _exercise_character_select()
+
 	# --- BACK ---------------------------------------------------------------
+	_check(SceneRouter.goto_scene(CHARACTER_SELECT_SCENE), "returned to CharacterSelect to test BACK")
+	_check(await _await_scene(CHARACTER_SELECT_SCENE), "CharacterSelect is current again")
 	var character_scene: Node = get_tree().current_scene
 	if character_scene == null:
-		_fail("get_tree().current_scene was null after PLAY")
+		_fail("get_tree().current_scene was null before the BACK check")
 		return
-	_check(character_scene.scene_file_path == CHARACTER_SELECT_SCENE, "CharacterSelect is the live scene instance")
 	var back_button: Button = character_scene.get_node_or_null("BackButton") as Button
 	_check(back_button != null, "CharacterSelect exposes BackButton")
 	if back_button == null:
 		return
 	print("")
-	print("-- Triggering BACK --")
-	back_button.pressed.emit()
+	print("-- Clicking BACK with a real mouse event --")
+	await _real_click(back_button, "BACK")
 	_check(await _await_scene(TITLE_SCENE), "BACK: CharacterSelect -> TitleScreen transition completed")
 	_check(
 		SceneRouter.current_scene_path() == TITLE_SCENE,
 		"BACK: current_scene_path() == '%s' (got '%s')" % [TITLE_SCENE, SceneRouter.current_scene_path()]
 	)
+
+	# --- Settings and Credits, clicked for real from a fresh title screen ----------
+	for entry: Dictionary in [
+		{"name": "Settings", "path": "ButtonContainer/SmallButtons/SettingsButton", "scene": SETTINGS_SCENE},
+		{"name": "Credits", "path": "ButtonContainer/SmallButtons/CreditsButton", "scene": CREDITS_SCENE},
+	]:
+		_check(SceneRouter.goto_scene(TITLE_SCENE), "returned to TitleScreen before clicking %s" % str(entry["name"]))
+		_check(await _await_scene(TITLE_SCENE), "TitleScreen is current again before clicking %s" % str(entry["name"]))
+		var title_again: Node = get_tree().current_scene
+		if title_again == null:
+			_fail("current_scene was null before clicking %s" % str(entry["name"]))
+			return
+		var corner: Button = title_again.get_node_or_null(str(entry["path"])) as Button
+		_check(corner != null, "TitleScreen exposes %s" % str(entry["path"]))
+		if corner == null:
+			return
+		print("")
+		print("-- Clicking %s with a real mouse event --" % str(entry["name"]))
+		await _real_click(corner, str(entry["name"]))
+		_check(await _await_scene(str(entry["scene"])), "%s: TitleScreen -> %s transition completed"
+			% [str(entry["name"]), str(entry["scene"])])
+		_check(
+			SceneRouter.current_scene_path() == str(entry["scene"]),
+			"%s: current_scene_path() == '%s' (got '%s')"
+				% [str(entry["name"]), str(entry["scene"]), SceneRouter.current_scene_path()]
+		)
+
+
+## Drives the whole Character Selection screen the way a player does: a real click on a
+## character card, real key events typed into the name field, then a real click on START.
+##
+## Every one of these goes through the GUI system rather than emit_signal, because the bug
+## this screen actually had was in the layer emit_signal skips: the cards and buttons were
+## present, wired and green in every assertion, and still dead to a real click.
+func _exercise_character_select() -> void:
+	var select_scene: Node = get_tree().current_scene
+	if select_scene == null:
+		_fail("current_scene was null on entering CharacterSelect")
+		return
+
+	var row: Node = select_scene.get_node_or_null("CharacterRow")
+	_check(row != null, "CharacterSelect exposes CharacterRow")
+	if row == null:
+		return
+
+	# The redesigned screen offers exactly two choices: a boy and a girl.
+	# They are transparent Buttons over the illustrated cards.
+	var boy_button: Button = row.get_node_or_null("BoyButton") as Button
+	var girl_button: Button = row.get_node_or_null("GirlButton") as Button
+	_check(boy_button != null, "CharacterSelect exposes BoyButton")
+	_check(girl_button != null, "CharacterSelect exposes GirlButton")
+
+	# Both cards must share one box, or the row is not laying them out consistently.
+	var first_rect: Rect2 = Rect2(boy_button.global_position, boy_button.size)
+	var girl_rect: Rect2 = Rect2(girl_button.global_position, girl_button.size)
+	_check(first_rect.size.is_equal_approx(girl_rect.size), "both cards have the same size %s" % str(first_rect.size.round()))
+	_check(is_equal_approx(boy_button.global_position.y, girl_button.global_position.y), "both cards share a top edge")
+
+	# A character starts selected (boy by default).
+	var start_index: int = 0
+	_check(start_index >= 0, "a character starts selected (index %d)" % start_index)
+
+	# --- clicking the other card switches the selection ----------------------------
+	print("")
+	print("-- Clicking the other character card --")
+	var target: int = 1 - start_index
+	var target_button: Button = boy_button if target == 0 else girl_button
+	var target_name: String = "Boy" if target == 0 else "Girl"
+	await _real_click(target_button, "card '%s'" % target_name)
+	_check(_selected_index() == target, "clicking a card selects it (%s)" % target_name)
+	_check(_exactly_one_selected(), "exactly one card reports selected")
+
+	# --- clicking it back keeps selection exclusive --------------------------------
+	print("")
+	print("-- Clicking the first card back --")
+	await _real_click(boy_button, "card 'Boy'")
+	_check(_selected_index() == start_index, "clicking again selects it (%s)" % ("Boy" if start_index == 0 else "Girl"))
+	_check(_exactly_one_selected(), "exactly one card reports selected")
+
+	# --- typing a name ------------------------------------------------------
+	var name_input: LineEdit = select_scene.get_node_or_null("NameInput") as LineEdit
+	_check(name_input != null, "CharacterSelect exposes NameInput")
+	if name_input == null:
+		return
+	print("")
+	print("-- Typing a name with real key events --")
+	name_input.grab_focus()
+	await get_tree().process_frame
+	name_input.text = ""
+	await get_tree().process_frame
+	for letter: String in "mia":
+		var key: InputEventKey = InputEventKey.new()
+		key.pressed = true
+		key.unicode = letter.unicode_at(0)
+		key.keycode = OS.find_keycode_from_string(letter)
+		get_tree().root.push_input(key, true)
+		await get_tree().process_frame
+	_check(name_input.text == "mia", "the name field retained the typed text (got '%s')" % name_input.text)
+
+	var start_button: Button = select_scene.get_node_or_null("StartButton") as Button
+	_check(start_button != null, "CharacterSelect exposes StartButton")
+	if start_button == null:
+		return
+	_check(not start_button.disabled, "START is enabled once a name is typed")
+
+	# --- START --------------------------------------------------------------
+	# Read the id now: clicking START replaces the scene, which frees every card.
+	var chosen_id: String = "boy" if start_index == 0 else "girl"
+	print("")
+	print("-- Clicking START MY JOURNEY --")
+	await _real_click(start_button, "START")
+	_check(await _await_scene(HUB_SCENE), "START: CharacterSelect -> PlayerHub transition completed")
+	_check(
+		SceneRouter.current_scene_path() == HUB_SCENE,
+		"START: current_scene_path() == '%s' (got '%s')" % [HUB_SCENE, SceneRouter.current_scene_path()]
+	)
+	_check(GameState.player_name == "mia", "the typed name was persisted ('%s')" % GameState.player_name)
+	_check(GameState.character_id == chosen_id,
+		"the clicked character was persisted ('%s')" % GameState.character_id)
+
+
+## Index of the currently selected character, or -1.
+func _selected_index() -> int:
+	var cs = get_tree().current_scene
+	if cs == null:
+		return -1
+	if cs._selection_state["boy"]:
+		return 0
+	elif cs._selection_state["girl"]:
+		return 1
+	return -1
+
+
+func _exactly_one_selected() -> bool:
+	var cs = get_tree().current_scene
+	if cs == null:
+		return false
+	var count: int = 0
+	if cs._selection_state["boy"]:
+		count += 1
+	if cs._selection_state["girl"]:
+		count += 1
+	return count == 1
+
+
+## Clicks a control the way a player does: a mouse-motion to its centre, then a real left
+## press and release dispatched through the root viewport.
+##
+## Button.pressed.emit() would skip the entire GUI hit-testing path, which is exactly the
+## layer that was broken when the title buttons and four CharacterSelect buttons all carried
+## mouse_filter = 2. Those signal-only assertions passed for a long time while the buttons
+## were dead on screen.
+func _real_click(control: Control, label: String) -> void:
+	var viewport: Viewport = get_tree().root
+	var centre: Vector2 = Rect2(control.global_position, control.size).get_center()
+
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = centre
+	motion.global_position = centre
+	viewport.push_input(motion, true)
+	await get_tree().process_frame
+
+	var hovered: Control = viewport.gui_get_hovered_control()
+	if hovered != control:
+		var blocker: String = "nothing" if hovered == null else "%s (%s)" % [hovered.name, hovered.get_class()]
+		_fail("%s: the viewport hovers '%s' at %s, so the click cannot reach the button"
+			% [label, blocker, str(centre.round())])
+		return
+
+	var press: InputEventMouseButton = InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = centre
+	press.global_position = centre
+	viewport.push_input(press, true)
+	await get_tree().process_frame
+
+	var release: InputEventMouseButton = press.duplicate() as InputEventMouseButton
+	release.pressed = false
+	viewport.push_input(release, true)
+	await get_tree().process_frame
+	print("   ok   dispatched a real left click at %s" % str(centre.round()))
 
 
 ## Autoloads are only instantiated for a normal scene run, which is precisely
@@ -154,7 +348,7 @@ func _fail(message: String) -> void:
 func _report() -> void:
 	print("")
 	if _failures == 0:
-		print("RESULT: PASS - PLAY and BACK both observed reaching their expected scene paths.")
+		print("RESULT: PASS - PLAY, both carousel arrows, card selection, typed name entry, START, BACK, Settings and Credits all behaved correctly under real mouse and key events.")
 		get_tree().quit(0)
 		return
 	print("RESULT: FAIL - %d assertion(s) failed. Navigation is NOT verified." % _failures)

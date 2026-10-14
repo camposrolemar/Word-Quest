@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ hub home badge: a little cottage on a warm amber disc. Same chunky badge language
+     and dark-brown contour as the other menu icons. 128x128. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs><linearGradient id="disc" x1="0" y1="0" x2="0.3" y2="1">
+    <stop offset="0" stop-color="#F5C065"/><stop offset="1" stop-color="#C4841F"/>
+  </linearGradient></defs>
+  <circle cx="64" cy="64" r="58" fill="url(#disc)" stroke="#3A2314" stroke-width="8"/>
+  <path d="M64 30 L100 58 V96 A6 6 0 0 1 94 102 H34 A6 6 0 0 1 28 96 V58 Z"
+        fill="#FFF3D6" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+  <rect x="54" y="70" width="21" height="32" rx="5" fill="#E0A63C" stroke="#3A2314" stroke-width="6"/>
+  <circle cx="69" cy="86" r="2.8" fill="#3A2314"/>
+</svg>

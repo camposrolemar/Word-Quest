@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ landmark: School. Long classroom block with a flagpole, matching the reference
+     title-screen backdrop. Transparent background. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FBEFC8"/><stop offset="1" stop-color="#E7D3A4"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#4FA8D8"/><stop offset="1" stop-color="#2A6E9E"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="128" cy="240" rx="120" ry="16" fill="#2A1A0C" opacity="0.15"/>
+
+  <!-- main block -->
+  <rect x="14" y="106" width="228" height="132" rx="10" fill="url(#wall)"
+        stroke="#3A2314" stroke-width="8"/>
+  <path d="M8 112 L128 58 L248 112 Z" fill="url(#roof)" stroke="#3A2314"
+        stroke-width="8" stroke-linejoin="round"/>
+  <path d="M36 112 L128 74 L220 112 Z" fill="#7CC6EE" opacity="0.5"/>
+
+  <!-- banner on the facade -->
+  <rect x="44" y="126" width="168" height="24" rx="8" fill="#2F7A24" stroke="#3A2314" stroke-width="6"/>
+  <path d="M70 138 H186" stroke="#FFF3D6" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
+
+  <!-- windows -->
+  <g fill="#8FD8F7" stroke="#3A2314" stroke-width="6">
+    <rect x="34" y="164" width="40" height="32" rx="4"/>
+    <rect x="90" y="164" width="40" height="32" rx="4"/>
+    <rect x="146" y="164" width="40" height="32" rx="4"/>
+    <rect x="196" y="164" width="34" height="32" rx="4"/>
+  </g>
+  <g stroke="#3A2314" stroke-width="4">
+    <path d="M54 164 V196 M110 164 V196 M166 164 V196 M213 164 V196"/>
+  </g>
+
+  <!-- door -->
+  <rect x="108" y="206" width="40" height="32" rx="5" fill="#8A5220" stroke="#3A2314" stroke-width="7"/>
+
+  <!-- flagpole -->
+  <path d="M232 214 V96" stroke="#8A5220" stroke-width="8" stroke-linecap="round"/>
+  <path d="M232 98 L268 112 L232 128 Z" fill="#FFC61A" stroke="#3A2314"
+        stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="232" cy="90" r="7" fill="#FFC61A" stroke="#3A2314" stroke-width="4"/>
+</svg>

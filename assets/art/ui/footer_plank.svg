@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: the activity footer's action plank.
+
+     Written for this job rather than reusing a taller sign. wood_sign.svg is 1006x250
+     (4:1) and the footer is roughly 1240x120 (10:1), so 9-slicing it squashed the middle
+     band to 0.48x vertically while stretching it 1.2x horizontally at the same time: the
+     grain came out flattened and smeared instead of reading as a plank.
+
+     Authored at 1024x144 (7.1:1) instead, so a 120px-tall footer is only squashed to
+     ~0.83x and the grain keeps its proportions. Same carved language as sign_board.svg --
+     dark silhouette, lighter face, inner rim, four corner bolts -- so the header and footer
+     still read as one matched pair, and silhouette-first so every slice lands on painted
+     pixels.
+
+     Slice at 34. Minimum drawn size 100x100. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="144" viewBox="0 0 1024 144">
+  <defs>
+    <linearGradient id="footBoard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#CF9750"/>
+      <stop offset="0.22" stop-color="#BA7A34"/>
+      <stop offset="0.64" stop-color="#94561D"/>
+      <stop offset="1" stop-color="#784516"/>
+    </linearGradient>
+    <linearGradient id="footRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EDBE86"/>
+      <stop offset="1" stop-color="#8C541E"/>
+    </linearGradient>
+    <linearGradient id="footBolt" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#F6DA93"/>
+      <stop offset="0.5" stop-color="#CEA140"/>
+      <stop offset="1" stop-color="#8A641E"/>
+    </linearGradient>
+  </defs>
+
+  <!-- edge-to-edge silhouette, face centred at 16px above and below -->
+  <rect x="0" y="0" width="1024" height="144" rx="36" fill="#33200F"/>
+  <rect x="9" y="16" width="1006" height="112" rx="28" fill="url(#footBoard)"/>
+  <!-- inner carved rim, the face the HINT/CHECK labels and feedback sit inside -->
+  <rect x="28" y="32" width="968" height="80" rx="18" fill="none" stroke="url(#footRim)" stroke-width="7"/>
+
+  <!-- plank grain, kept clear of the corner bolts -->
+  <g stroke="#7A471C" stroke-width="3.5" stroke-linecap="round" fill="none" opacity="0.4">
+    <path d="M70 56 C 280 44, 460 66, 640 54 S 900 42, 954 52"/>
+    <path d="M70 92 C 290 104, 470 84, 650 96 S 900 106, 954 96"/>
+  </g>
+  <g stroke="#D89B55" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.28">
+    <path d="M78 74 C 290 64, 470 82, 650 72 S 900 62, 948 70"/>
+  </g>
+
+  <!-- corner bolts, symmetric about the canvas centre (72) -->
+  <g>
+    <circle cx="52" cy="42" r="12" fill="url(#footBolt)" stroke="#3A2314" stroke-width="5"/>
+    <circle cx="972" cy="42" r="12" fill="url(#footBolt)" stroke="#3A2314" stroke-width="5"/>
+    <circle cx="52" cy="102" r="12" fill="url(#footBolt)" stroke="#3A2314" stroke-width="5"/>
+    <circle cx="972" cy="102" r="12" fill="url(#footBolt)" stroke="#3A2314" stroke-width="5"/>
+    <g fill="#FFF3CC" opacity="0.55">
+      <circle cx="48" cy="38" r="4"/>
+      <circle cx="968" cy="38" r="4"/>
+      <circle cx="48" cy="98" r="4"/>
+      <circle cx="968" cy="98" r="4"/>
+    </g>
+  </g>
+</svg>

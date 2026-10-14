@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: the carved wooden signboard that carries the game logo and screen titles.
+     Authored wide (1006x250) so the logo keeps its carved letterforms when scaled.
+
+     SILHOUETTE-FIRST, deliberately. The viewBox is cropped to the plank's own bounds so
+     the art fills its canvas edge to edge. The previous 1024x320 viewBox left 40px of
+     transparent padding above and below the plank, and since a 9-slice's texture margin
+     samples whatever is inside it, a 48px slice swallowed almost all of that padding: the
+     plank rendered as a thin bar with its own title spilling out over the sky. Every
+     other 9-slice asset in assets/art/ui is authored this way for the same reason. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1006" height="250" viewBox="9 35 1006 250">
+  <defs>
+    <linearGradient id="board" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C98B45"/>
+      <stop offset="0.22" stop-color="#B0722F"/>
+      <stop offset="0.62" stop-color="#8E5522"/>
+      <stop offset="1" stop-color="#6E3F18"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E7B46F"/>
+      <stop offset="1" stop-color="#8A5220"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#F2D07A"/>
+      <stop offset="0.5" stop-color="#C69A3C"/>
+      <stop offset="1" stop-color="#8A6520"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Carved outer plank, reaching every edge of the canvas -->
+  <path d="M40 40 H984 A26 26 0 0 1 1010 66 V254 A26 26 0 0 1 984 280 H40 A26 26 0 0 1 14 254 V66 A26 26 0 0 1 40 40 Z"
+        fill="url(#board)" stroke="#3A2314" stroke-width="10" stroke-linejoin="round"/>
+
+  <!-- Inner carved rim -->
+  <path d="M62 66 H962 A16 16 0 0 1 978 82 V238 A16 16 0 0 1 962 254 H62 A16 16 0 0 1 46 238 V82 A16 16 0 0 1 62 66 Z"
+        fill="none" stroke="url(#rim)" stroke-width="6" stroke-linejoin="round" opacity="0.85"/>
+
+  <!-- Plank grain -->
+  <g stroke="#6B3E17" stroke-width="3.5" stroke-linecap="round" fill="none" opacity="0.45">
+    <path d="M70 108 C 240 94, 420 118, 600 104 S 880 92, 954 102"/>
+    <path d="M70 196 C 250 210, 430 188, 610 202 S 880 214, 954 204"/>
+    <path d="M70 240 C 260 230, 440 250, 620 238 S 880 228, 954 236"/>
+  </g>
+  <g stroke="#D89B55" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.3">
+    <path d="M80 128 C 250 116, 420 138, 600 126 S 880 116, 944 124"/>
+    <path d="M80 174 C 250 186, 420 166, 600 178 S 880 188, 944 180"/>
+  </g>
+
+  <!-- Corner bolts -->
+  <g>
+    <circle cx="96" cy="102" r="17" fill="url(#bolt)" stroke="#3A2314" stroke-width="6"/>
+    <circle cx="928" cy="102" r="17" fill="url(#bolt)" stroke="#3A2314" stroke-width="6"/>
+    <circle cx="96" cy="218" r="17" fill="url(#bolt)" stroke="#3A2314" stroke-width="6"/>
+    <circle cx="928" cy="218" r="17" fill="url(#bolt)" stroke="#3A2314" stroke-width="6"/>
+    <g fill="#FFF3CC" opacity="0.5">
+      <circle cx="90" cy="96" r="5"/>
+      <circle cx="922" cy="96" r="5"/>
+      <circle cx="90" cy="212" r="5"/>
+      <circle cx="922" cy="212" r="5"/>
+    </g>
+  </g>
+</svg>

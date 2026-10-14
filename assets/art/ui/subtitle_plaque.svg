@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ subtitle plaque: the lighter cream board that hangs below the logo sign carrying
+     "A Journey Around Our Community". Authored 640x140 so the two pieces read as one
+     assembled logo, as in the reference.
+
+     The wording is a live Godot Label, not baked text, for the same reason as the
+     wordmark: it has to fit at 854x480 as well as 1280x720. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="140" viewBox="0 0 640 140">
+  <defs>
+    <linearGradient id="plaque" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF8E4"/>
+      <stop offset="0.5" stop-color="#FBEBC6"/>
+      <stop offset="1" stop-color="#EBD5A4"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E8C082"/>
+      <stop offset="1" stop-color="#A2682F"/>
+    </linearGradient>
+    <linearGradient id="peg" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#FFE7A8"/>
+      <stop offset="1" stop-color="#96712A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Cast shadow. The plaque deliberately overlaps the school's left shoulder and the
+       logo's lower rim, and without a shadow those overlaps read as accidental clipping.
+       The offset shadow makes it read as a banner hung in front of the scene. -->
+  <rect x="24" y="38" width="612" height="104" rx="40" fill="#241408" opacity="0.30"/>
+
+  <!-- hanging pegs -->
+  <rect x="118" y="2" width="16" height="34" rx="7" fill="url(#peg)" stroke="#3A2314" stroke-width="6"/>
+  <rect x="506" y="2" width="16" height="34" rx="7" fill="url(#peg)" stroke="#3A2314" stroke-width="6"/>
+
+  <!-- board -->
+  <rect x="14" y="26" width="612" height="104" rx="40" fill="url(#plaque)" stroke="#3A2314" stroke-width="9"/>
+  <rect x="34" y="44" width="572" height="68" rx="26" fill="none" stroke="url(#rim)" stroke-width="6" opacity="0.8"/>
+
+  <!-- grain -->
+  <g stroke="#E2C89A" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.7">
+    <path d="M56 62 H584"/>
+    <path d="M56 96 H584"/>
+  </g>
+</svg>

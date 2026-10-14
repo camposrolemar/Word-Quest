@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ character: Carlo. Short brown hair, green shirt, trousers. Transparent background. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="320" viewBox="0 0 256 320">
+  <defs>
+    <linearGradient id="shirt" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#6FCB6B"/><stop offset="1" stop-color="#3B8F2E"/>
+    </linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#6B4526"/><stop offset="1" stop-color="#422814"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#F2C9A0"/><stop offset="1" stop-color="#D9A87A"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="128" cy="296" rx="74" ry="16" fill="#2A1A0C" opacity="0.18"/>
+
+  <g fill="url(#skin)" stroke="#3A2314" stroke-width="7" stroke-linecap="round">
+    <path d="M108 238 L104 278" stroke-width="19"/>
+    <path d="M148 238 L152 278" stroke-width="19"/>
+  </g>
+  <g fill="#2A1A0C">
+    <rect x="84" y="272" width="44" height="20" rx="9"/>
+    <rect x="128" y="272" width="44" height="20" rx="9"/>
+  </g>
+  <g fill="#C8B79A" opacity="0.8">
+    <rect x="88" y="274" width="36" height="8" rx="4"/>
+    <rect x="132" y="274" width="36" height="8" rx="4"/>
+  </g>
+
+  <!-- trousers -->
+  <path d="M96 204 H160 L164 246 H124 L128 226 L132 246 H92 Z"
+        fill="#6B5636" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+
+  <!-- torso -->
+  <path d="M100 154 C 100 144, 156 144, 156 154 L160 212 C 160 222, 96 222, 96 212 Z"
+        fill="url(#shirt)" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M100 158 C 116 168, 140 168, 156 158" fill="none" stroke="#2F7A24"
+        stroke-width="6" opacity="0.5"/>
+
+  <!-- arms -->
+  <g stroke-linecap="round" fill="none">
+    <path d="M100 164 C 84 178, 78 200, 84 220" stroke="#3B8F2E" stroke-width="17"/>
+    <path d="M156 164 C 172 178, 178 200, 172 220" stroke="#3B8F2E" stroke-width="17"/>
+  </g>
+  <g stroke="#3A2314" stroke-width="6" stroke-linecap="round" fill="none">
+    <path d="M100 164 C 84 178, 78 200, 84 220"/>
+    <path d="M156 164 C 172 178, 178 200, 172 220"/>
+  </g>
+  <circle cx="84" cy="224" r="12" fill="url(#skin)" stroke="#3A2314" stroke-width="6"/>
+  <circle cx="172" cy="224" r="12" fill="url(#skin)" stroke="#3A2314" stroke-width="6"/>
+
+  <!-- head -->
+  <circle cx="128" cy="96" r="54" fill="url(#skin)" stroke="#3A2314" stroke-width="7"/>
+  <path d="M74 92 C 74 40, 182 40, 182 92 C 172 72, 152 64, 128 64 C 104 64, 84 72, 74 92 Z"
+        fill="url(#hair)" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M78 86 C 92 68, 112 60, 130 62" fill="none" stroke="#8A5E36"
+        stroke-width="8" stroke-linecap="round" opacity="0.5"/>
+
+  <g fill="#2A1A0C">
+    <ellipse cx="108" cy="100" rx="7" ry="9"/>
+    <ellipse cx="148" cy="100" rx="7" ry="9"/>
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="110" cy="97" r="2.6"/>
+    <circle cx="150" cy="97" r="2.6"/>
+  </g>
+  <g stroke="#3A2314" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.7">
+    <path d="M98 84 C 104 79, 114 79, 120 83"/>
+    <path d="M158 84 C 152 79, 142 79, 136 83"/>
+  </g>
+  <path d="M114 120 C 122 131, 134 131, 142 120" fill="none" stroke="#3A2314"
+        stroke-width="6" stroke-linecap="round"/>
+  <g fill="#F2708A" opacity="0.35">
+    <ellipse cx="96" cy="118" rx="11" ry="7"/>
+    <ellipse cx="160" cy="118" rx="11" ry="7"/>
+  </g>
+</svg>

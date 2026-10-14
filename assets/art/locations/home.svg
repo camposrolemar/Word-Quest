@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ landmark: Home. Transparent background. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FBE3B8"/><stop offset="1" stop-color="#E8C489"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#E0705A"/><stop offset="1" stop-color="#B8432F"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="128" cy="232" rx="104" ry="18" fill="#2A1A0C" opacity="0.16"/>
+
+  <!-- body -->
+  <rect x="42" y="112" width="172" height="118" rx="10" fill="url(#wall)"
+        stroke="#3A2314" stroke-width="8"/>
+  <!-- roof -->
+  <path d="M26 118 L128 44 L230 118 Z" fill="url(#roof)" stroke="#3A2314"
+        stroke-width="8" stroke-linejoin="round"/>
+  <path d="M50 118 L128 62 L206 118 Z" fill="#F08E74" opacity="0.55"/>
+  <!-- door -->
+  <rect x="104" y="158" width="48" height="72" rx="6" fill="#8A5220" stroke="#3A2314" stroke-width="7"/>
+  <circle cx="142" cy="196" r="5" fill="#FFC61A" stroke="#3A2314" stroke-width="3"/>
+  <!-- windows -->
+  <g>
+    <rect x="58" y="146" width="38" height="34" rx="5" fill="#8FD8F7" stroke="#3A2314" stroke-width="7"/>
+    <path d="M77 146 V180 M58 163 H96" stroke="#3A2314" stroke-width="5"/>
+    <rect x="160" y="146" width="38" height="34" rx="5" fill="#8FD8F7" stroke="#3A2314" stroke-width="7"/>
+    <path d="M179 146 V180 M160 163 H198" stroke="#3A2314" stroke-width="5"/>
+  </g>
+  <!-- flower box -->
+  <rect x="54" y="182" width="46" height="18" rx="5" fill="#8A5220" stroke="#3A2314" stroke-width="6"/>
+  <g fill="#F2708A" stroke="#3A2314" stroke-width="3">
+    <circle cx="66" cy="180" r="7"/><circle cx="82" cy="178" r="7"/><circle cx="94" cy="181" r="6"/>
+  </g>
+  <!-- chimney -->
+  <rect x="176" y="62" width="26" height="34" rx="4" fill="#C0705A" stroke="#3A2314" stroke-width="7"/>
+</svg>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: unselected character card. A tall rounded parchment panel with the same
+     silhouette-first construction as the compact buttons: the dark carved outline and drop
+     shadow fill the whole 256x360 canvas, so a 44px slice can never copy a transparent
+     notch onto the card's corners.
+
+     Slice at 44. Minimum drawn size 88x88; the screen lays the row out at ~209x250. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="360" viewBox="0 0 256 360">
+  <defs>
+    <linearGradient id="cardCream" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#FFFBF0"/>
+      <stop offset="0.5" stop-color="#FDF0D4"/>
+      <stop offset="1" stop-color="#F0DDB4"/>
+    </linearGradient>
+    <linearGradient id="cardSheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.75"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="256" height="360" rx="42" fill="#33200F"/>
+  <rect x="9" y="9" width="238" height="332" rx="32" fill="url(#cardCream)"/>
+  <!-- inner parchment bevel, so the face does not read as flat paper -->
+  <rect x="20" y="20" width="216" height="310" rx="24" fill="none" stroke="#E2C79A" stroke-width="4" opacity="0.9"/>
+  <path d="M28 20 H228 A18 18 0 0 1 246 30 V150 C 170 128, 86 164, 10 148 V30 A18 18 0 0 1 28 20 Z"
+        fill="url(#cardSheen)"/>
+  <!-- faint grounding shadow under where the portrait stands -->
+  <ellipse cx="128" cy="258" rx="74" ry="16" fill="#C9A97A" opacity="0.35"/>
+</svg>

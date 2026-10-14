@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: screen-header signboard, for banners like "CHOOSE YOUR CHARACTER".
+
+     wood_sign.svg is authored 1024x320 with 40px of transparent padding above and below the
+     plank, so slicing it at 18px copied that padding onto the panel and the board rendered
+     as a thin stretched smear. This file is authored at a 4:1-ish aspect to suit a screen
+     header, and like the compact buttons the dark silhouette fills the whole canvas so the
+     9-slice corners always land on painted pixels.
+
+     Slice at 50. Minimum drawn size 100x100. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="256" viewBox="0 0 1024 256">
+  <defs>
+    <linearGradient id="hdrBoard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D19A55"/>
+      <stop offset="0.2" stop-color="#BC7C36"/>
+      <stop offset="0.62" stop-color="#96581F"/>
+      <stop offset="1" stop-color="#7A4718"/>
+    </linearGradient>
+    <linearGradient id="hdrRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EFC089"/>
+      <stop offset="1" stop-color="#8E5620"/>
+    </linearGradient>
+    <linearGradient id="hdrBolt" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#F7DC96"/>
+      <stop offset="0.5" stop-color="#CFA343"/>
+      <stop offset="1" stop-color="#8C6620"/>
+    </linearGradient>
+  </defs>
+
+  <!-- carved outline as one edge-to-edge silhouette -->
+  <rect x="0" y="0" width="1024" height="256" rx="58" fill="#33200F"/>
+  <!-- Face centred with 14px of dark above and below. Two things were wrong here: the face
+       used to sit 10px from the top and 34px from the bottom, and the dark band was wide
+       enough to fill most of a 30px top corner slice while the bottom slice was mostly
+       face. Either one showed as a heavy dark cap along one edge of the short banner. A
+       narrow, equal band on both sides keeps the carved outline and lets the face carry
+       the corners. Everything below is placed relative to the 14..242 face. -->
+  <rect x="9" y="14" width="1006" height="228" rx="44" fill="url(#hdrBoard)"/>
+  <!-- inner carved rim: the face the lettering has to stay inside -->
+  <rect x="34" y="40" width="956" height="176" rx="32" fill="none" stroke="url(#hdrRim)" stroke-width="8"/>
+
+  <!-- plank grain -->
+  <g stroke="#7A471C" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.4">
+    <path d="M60 96 C 250 78, 430 108, 610 92 S 900 76, 964 90"/>
+    <path d="M60 172 C 260 190, 440 164, 620 182 S 900 196, 964 182"/>
+  </g>
+  <g stroke="#D89B55" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.28">
+    <path d="M70 122 C 260 106, 440 132, 620 118 S 900 106, 954 114"/>
+    <path d="M70 150 C 270 162, 450 140, 630 154 S 900 164, 954 152"/>
+  </g>
+
+  <!-- corner bolts, clear of the rim's inner edge so the lettering can pass between them.
+       Kept at cy 62/194, which is symmetric about the canvas centre (128). -->
+  <g>
+    <circle cx="62" cy="62" r="16" fill="url(#hdrBolt)" stroke="#3A2314" stroke-width="6"/>
+    <circle cx="962" cy="62" r="16" fill="url(#hdrBolt)" stroke="#3A2314" stroke-width="6"/>
+    <circle cx="62" cy="194" r="16" fill="url(#hdrBolt)" stroke="#3A2314" stroke-width="6"/>
+    <circle cx="962" cy="194" r="16" fill="url(#hdrBolt)" stroke="#3A2314" stroke-width="6"/>
+    <g fill="#FFF3CC" opacity="0.55">
+      <circle cx="57" cy="57" r="5"/>
+      <circle cx="957" cy="57" r="5"/>
+      <circle cx="57" cy="189" r="5"/>
+      <circle cx="957" cy="189" r="5"/>
+    </g>
+  </g>
+</svg>

@@ -4,6 +4,14 @@ extends Control
 ## Presentation layer only. It renders whatever control set the mechanic declares and
 ## reports the outcome; progression, scoring and saving are GameState's job. Arriving
 ## here with a locked or unknown session is rejected before any item is shown.
+##
+## Layout is a fixed three-band frame so no mechanic can push another off screen:
+##   header   - place, day, progress dots, running score, quit
+##   body     - the mechanic's own stage (picture + clue for Day 1)
+##   footer   - feedback strip with HINT and CHECK side by side
+## The footer keeps a constant height, so feedback appearing never reflows the controls
+## above it. Every size goes through UIKit's viewport scale, so the same frame holds at
+## 1280x720 and at 854x480.
 
 const MAP_SCENE: String = "res://scenes/ui/VillageMap.tscn"
 const COMPLETE_SCENE: String = "res://scenes/ui/LevelComplete.tscn"
@@ -31,27 +39,39 @@ var _correct: int = 0
 var _hint_used: Dictionary = {}
 
 var _answered_current: bool = false
+## The word the learner has tapped but not yet checked. Empty means nothing is picked.
+var _selected: String = ""
 var _chosen: PackedStringArray = PackedStringArray()
 var _tray: PackedStringArray = PackedStringArray()
 var _assignments: Array[Dictionary] = []
+## Cluster sort only: the tray word currently picked up, waiting for a basket tap.
+var _picked_word: String = ""
 
+## Design width available inside the activity body card, used to size cluster tiles.
+const CLUSTER_BODY_WIDTH: float = 1204.0
+
+var _title_label: Label = null
+var _subtitle_label: Label = null
 var _prompt_label: Label = null
-var _instruction_label: Label = null
+var _body: VBoxContainer = null
 var _stage: VBoxContainer = null
-var _progress_label: Label = null
+var _dots_row: HBoxContainer = null
+var _count_label: Label = null
+var _score_label: Label = null
 var _feedback: Label = null
 var _submit_button: Button = null
 var _hint_button: Button = null
 var _next_button: Button = null
+var _answer_buttons: Dictionary = {}
 
 
 func _ready() -> void:
 	var progression: ProgressionService = GameState.progression()
 	_entry = progression.find(GameState.active_session_id)
 
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(UIKit.rect(Color(0.26, 0.44, 0.32)))
-	add_child(UIKit.rect(Color(0.16, 0.24, 0.34, 0.30)))
+	UIKit.fill(self)
+	UIKit.begin_for(self)
+	add_child(UIKit.sky_backdrop())
 	_build_chrome()
 
 	# Authoritative gate: a direct scene launch cannot start a locked session.
@@ -69,104 +89,250 @@ func _ready() -> void:
 		_fail_out("This mission's content could not be loaded.")
 		return
 
-	_instruction_label.text = _session.instructions
 	_render_item()
 
+
+# --- frame --------------------------------------------------------------------
 
 func _build_chrome() -> void:
 	var margin: MarginContainer = MarginContainer.new()
 	UIKit.full_rect(margin)
-	margin.add_theme_constant_override("margin_left", 36)
-	margin.add_theme_constant_override("margin_right", 36)
-	margin.add_theme_constant_override("margin_top", 18)
-	margin.add_theme_constant_override("margin_bottom", 18)
+	margin.add_theme_constant_override("margin_left", int(UIKit.px(20)))
+	margin.add_theme_constant_override("margin_right", int(UIKit.px(20)))
+	margin.add_theme_constant_override("margin_top", int(UIKit.px(12)))
+	# Deeper at the bottom: HINT and CHECK sit in the footer board, and with only 12px they
+	# ran to the very edge of the window.
+	margin.add_theme_constant_override("margin_bottom", int(UIKit.px(18)))
 	add_child(margin)
 
-	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
-	margin.add_child(column)
+	var frame: VBoxContainer = VBoxContainer.new()
+	frame.add_theme_constant_override("separation", int(UIKit.px(8)))
+	margin.add_child(frame)
 
-	var header: HBoxContainer = HBoxContainer.new()
-	column.add_child(header)
-	var title: Label = UIKit.title_label("MISSION", 38)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	header.add_child(title)
-	_progress_label = UIKit.body_label("", 24)
-	header.add_child(_progress_label)
-	var quit: Button = UIKit.button("QUIT", false, Vector2(150, 88))
-	quit.pressed.connect(_on_quit)
-	header.add_child(quit)
+	_build_header(frame)
 
-	_instruction_label = UIKit.body_label("", 21)
-	_instruction_label.custom_minimum_size = Vector2(0, 60)
-	column.add_child(_instruction_label)
-
-	var card: PanelContainer = UIKit.panel(true)
+	# padded_card, not card(): card()'s 14px vertical padding sits inside the border line the
+	# parchment art draws about 28.5px in, which put the sentence prompt, the clue line and
+	# the answer grid straight onto the contour. 30px now clears it, which is what stopped the
+	# answer cards from riding across the panel's own lower border.
+	var card: PanelContainer = UIKit.padded_card(30.0, 30.0)
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(card)
+	frame.add_child(card)
 
-	var stack: VBoxContainer = VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 10)
-	card.add_child(stack)
+	# Deliberately NOT a ScrollContainer. The eight mechanics are sized to fit the body at
+	# both 1280x720 and 854x480, and a scroll view here previously hid the answer cards
+	# below the fold and clipped the illustration. Only the cluster-sort mechanic, which
+	# genuinely stacks many buckets, wraps its own scroller around its own rows.
+	_body = VBoxContainer.new()
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# Centre the mechanic vertically. Several sessions have far less content than the card
+	# is tall and used to sit against the top edge, leaving a large blank parchment half
+	# below. Children that expand (the picture, the answer grid) absorb the slack first,
+	# so this only moves the genuinely short ones.
+	_body.alignment = BoxContainer.ALIGNMENT_CENTER
+	_body.add_theme_constant_override("separation", int(UIKit.px(10)))
+	card.add_child(_body)
 
-	_prompt_label = UIKit.title_label("", 30)
-	stack.add_child(_prompt_label)
+	_build_footer(frame)
 
-	_stage = VBoxContainer.new()
-	_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_stage.alignment = BoxContainer.ALIGNMENT_CENTER
-	_stage.add_theme_constant_override("separation", 10)
-	stack.add_child(_stage)
 
-	var feedback_row: HBoxContainer = HBoxContainer.new()
-	feedback_row.add_theme_constant_override("separation", 16)
-	stack.add_child(feedback_row)
-	_feedback = UIKit.body_label("", 22, true)
+## Compact header, sized by its content so it can never grow to fill the screen. Every
+## label is single-line: wrapping here is what previously stacked "QUESTION 1 of 5"
+## one letter per line and inflated the header to ~330px.
+func _build_header(frame: VBoxContainer) -> void:
+	var board: PanelContainer = PanelContainer.new()
+	# header_sign_box(), NOT UIKit.panel(false). sign_board.svg is authored 4:1 for exactly
+	# this banner, whereas wood_sign.svg is also 4:1 but carries a carved rim and corner
+	# bolts that a 1240x125 panel stretches into a smeared bar with the bolts pulled apart.
+	board.add_theme_stylebox_override("panel", ArtLibrary.banner_sign_box())
+	frame.add_child(board)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(UIKit.px(14)))
+	board.add_child(row)
+
+	var names: VBoxContainer = VBoxContainer.new()
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	names.add_theme_constant_override("separation", int(UIKit.px(2)))
+	row.add_child(names)
+	# The bold display face, not UIKit.title_label(). title_label uses theme.font_title,
+	# which Godot opens as "Fredoka Light" and then adds a 3px dark outline at this size --
+	# on a brown plank the outline swallowed the letterforms and the text read as a dark
+	# smear. Board text wants the pinned-to-700 display face, a light fill and only a hair
+	# of contour to separate it from the grain.
+	_title_label = _board_label("", 28, UIKit.font_display_face())
+	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	names.add_child(_title_label)
+
+	_subtitle_label = _board_label("", 17, UIKit.font_body_medium())
+	_subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	names.add_child(_subtitle_label)
+
+	var progress_group: VBoxContainer = VBoxContainer.new()
+	progress_group.add_theme_constant_override("separation", int(UIKit.px(6)))
+	progress_group.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(progress_group)
+
+	_dots_row = HBoxContainer.new()
+	_dots_row.alignment = BoxContainer.ALIGNMENT_END
+	_dots_row.add_theme_constant_override("separation", int(UIKit.px(5)))
+	progress_group.add_child(_dots_row)
+
+	var meta: HBoxContainer = HBoxContainer.new()
+	meta.alignment = BoxContainer.ALIGNMENT_END
+	meta.add_theme_constant_override("separation", int(UIKit.px(14)))
+	progress_group.add_child(meta)
+	# 19, not 16. At 854x480 a 16pt readout scales to about 11px and the body face's
+	# ExtraLight weight made it all but disappear against the plank. The medium weight
+	# keeps it legible without enlarging the header or taking width from the question area.
+	_count_label = _board_label("", 19, UIKit.font_body_medium())
+	meta.add_child(_count_label)
+	_score_label = _board_label("", 19, UIKit.font_body_medium())
+	meta.add_child(_score_label)
+
+	var quit: Button = UIKit.button("QUIT", false, Vector2(120, 68), 18)
+	quit.pressed.connect(_on_quit)
+	quit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(quit)
+
+
+## A label for text sitting on a wooden board.
+##
+## The font is passed in rather than chosen here: headings use the bold display face and
+## supporting text the medium body face. Both get a light fill with a thin dark contour,
+## which is the readable combination on wood; the 3px outline the shared title_label
+## applies is too heavy at these sizes and turns light text into a dark blob.
+func _board_label(text: String, size: int, font: Font) -> Label:
+	var label: Label = Label.new()
+	label.text = text
+	label.add_theme_font_override("font", font)
+	label.add_theme_font_size_override("font_size", UIKit.sfont(size))
+	label.add_theme_color_override("font_color", UITheme.COLOR_TEXT_LIGHT)
+	label.add_theme_color_override("font_outline_color", UITheme.COLOR_WOOD_DARKEST)
+	label.add_theme_constant_override("outline_size", 2)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+
+## The footer owns a constant height so showing feedback never reflows the activity above
+## it, and HINT and CHECK sit together as a single control pair.
+func _build_footer(frame: VBoxContainer) -> void:
+	var board: PanelContainer = PanelContainer.new()
+	# sign_box(34), not UIKit.panel(false)'s 48 and not the tileable plank. The plank tiles,
+	# so its grain never stretches, but it carries no carved rim or corner bolts and the
+	# footer ended up looking like a flat board unrelated to the rest of the game. wood_sign
+	# is now full-bleed (its old transparent padding is what used to smear it), and 34 is
+	# wide enough to keep the rim and bolts inside the corner slices while still leaving a
+	# middle band to stretch across a full-width footer.
+	# Its own asset. A 4:1 sign 9-sliced into a ~10:1 footer squashes the middle band
+	# vertically and stretches it horizontally at the same time, which flattened the grain;
+	# the tileable plank fixed the grain but has no carved rim or bolts. footer_plank.svg is
+	# authored at 7:1 with the same silhouette, rim and bolts as the header, so the two bands
+	# still read as a matched pair.
+	board.add_theme_stylebox_override("panel", ArtLibrary.footer_plank_box(30.0, 10.0))
+	frame.add_child(board)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(UIKit.px(12)))
+	# 84, not 96. The footer's height is a floor the whole column is budgeted against, and
+	# 96 here was a large part of the total minimum that pushed HINT and CHECK off-screen.
+	# The buttons themselves are 80 tall, so 84 still clears their own painted faces.
+	row.custom_minimum_size = Vector2(0, UIKit.px(84.0))
+	board.add_child(row)
+
+	_feedback = UIKit.body_label("", 19, true)
+	_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_feedback.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # wrapped on purpose; has an explicit minimum width below
+	_feedback.clip_text = false
 	_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	feedback_row.add_child(_feedback)
-	_hint_button = UIKit.button("HINT", false, Vector2(160, 88))
+	_feedback.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_feedback)
+
+	_hint_button = UIKit.button("HINT", false, Vector2(170, 80), 20)
 	_hint_button.pressed.connect(_on_hint)
-	feedback_row.add_child(_hint_button)
-	_submit_button = UIKit.button("CHECK", true, Vector2(200, 88))
+	row.add_child(_hint_button)
+
+	_submit_button = UIKit.button("CHECK", true, Vector2(200, 80), 22)
 	_submit_button.pressed.connect(_on_submit)
-	feedback_row.add_child(_submit_button)
+	row.add_child(_submit_button)
 
 
 func _fail_out(message: String) -> void:
-	_instruction_label.text = ""
-	_progress_label.text = ""
-	_prompt_label.text = message
+	_subtitle_label.text = ""
+	_count_label.text = ""
+	_score_label.text = ""
+	_prompt_label = UIKit.title_label("", 24, UITheme.COLOR_TEXT_DARK)
+	_body.add_child(_prompt_label)
+	_body.add_child(UIKit.body_label(message, 20, true))
 	_hint_button.visible = false
 	_submit_button.visible = false
-	var back: Button = UIKit.button("BACK TO MAP", true, Vector2(260, 88))
+	var back: Button = UIKit.button("BACK TO MAP", true, Vector2(260, 82), 20)
 	back.pressed.connect(_on_quit)
-	_stage.add_child(back)
+	_body.add_child(back)
 
 
 func _current_item() -> Dictionary:
 	return _session.items[_index]
 
 
+# --- item rendering -----------------------------------------------------------
+
+func _render_progress_dots() -> void:
+	for child: Node in _dots_row.get_children():
+		_dots_row.remove_child(child)
+		child.queue_free()
+	for index: int in _session.item_count():
+		var dot: Panel = Panel.new()
+		# Purely decorative progress dot; default STOP would block taps in the header band.
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dot.custom_minimum_size = Vector2(UIKit.px(11.0), UIKit.px(11.0))
+		var box: StyleBoxFlat = StyleBoxFlat.new()
+		box.corner_radius_top_left = 6
+		box.corner_radius_top_right = 6
+		box.corner_radius_bottom_left = 6
+		box.corner_radius_bottom_right = 6
+		if index < _index:
+			box.bg_color = UITheme.COLOR_SUCCESS
+		elif index == _index:
+			box.bg_color = UITheme.COLOR_GOLD_STAR
+		else:
+			box.bg_color = Color(0.74, 0.68, 0.56)
+		dot.add_theme_stylebox_override("panel", box)
+		_dots_row.add_child(dot)
+	_count_label.text = "Question %d of %d" % [_index + 1, _session.item_count()]
+	_score_label.text = "Score %d" % _correct
+
+
 func _render_item() -> void:
 	_answered_current = false
+	_selected = ""
 	_chosen = PackedStringArray()
 	_assignments.clear()
-	_clear_stage()
+	_answer_buttons.clear()
+	_clear_body()
 
 	var kind: String = str(_current_item().get("kind", ""))
 	var script: Script = ACTIVITIES.get(kind, ACTIVITIES["mixed_review"])
 	_activity = script.new() as ActivityBase
 
-	_progress_label.text = "Question %d of %d" % [_index + 1, _session.item_count()]
-	_prompt_label.text = _activity.prompt(_current_item())
-	_instruction_label.text = "%s - %s" % [_activity.title(), _session.instructions]
+	# The header names the place and the day exactly as the roadmap labels the session.
+	_title_label.text = "%s  ·  DAY %d" % [_entry.display_name.to_upper(), _entry.day_index]
+	_subtitle_label.text = _activity.title()
+	_render_progress_dots()
+
 	_feedback.text = ""
+	_feedback.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DARK)
 	_submit_button.text = "CHECK"
 	_submit_button.visible = true
+	_submit_button.disabled = false
 	_hint_button.visible = not bool(_hint_used.get(str(_current_item().get("id", "")), false))
 
-	if _activity is ClusterSortActivity:
+	if kind == "picture_match":
+		_render_picture_match()
+	elif _activity is ClusterSortActivity:
 		_render_cluster_sort()
 	elif _activity.is_choice_based():
 		_render_choices()
@@ -174,66 +340,224 @@ func _render_item() -> void:
 		_render_ordering()
 
 
-func _clear_stage() -> void:
-	for child: Node in _stage.get_children():
-		_stage.remove_child(child)
+func _clear_body() -> void:
+	for child: Node in _body.get_children():
+		_body.remove_child(child)
 		child.queue_free()
 
 
-func _render_choices() -> void:
-	# Shuffled per attempt so the correct answer never sits in a predictable slot.
-	var options: Array[String] = _activity.options(_current_item())
-	options.shuffle()
+# --- Day 1: picture and word matching -----------------------------------------
+
+## Two columns: the illustration on the left, the clue on the right, then a row of large
+## answer cards underneath. The illustration is chosen from the item's own correct answer,
+## so no curriculum data has to change to show a picture.
+func _render_picture_match() -> void:
+	var top: HBoxContainer = HBoxContainer.new()
+	top.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	top.add_theme_constant_override("separation", int(UIKit.px(16)))
+	_body.add_child(top)
+
+	var frame: PanelContainer = UIKit.picture_frame()
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# Even 1:1 against the clue column, not 1.35. The picture was taking over a third more
+	# width than the question it supports, which left the clue half empty and stretched the
+	# frame wide enough that the art's own aspect showed dark bars down both sides.
+	frame.size_flags_stretch_ratio = 1.0
+	# 240, not 290. This is the single largest term in the column's minimum height, and it
+	# was what pushed the footer past the bottom of the window.
+	frame.custom_minimum_size = Vector2(UIKit.px(360.0), UIKit.px(240.0))
+	top.add_child(frame)
+
+	var picture: StoryPicture = StoryPicture.new()
+	picture.custom_minimum_size = Vector2(UIKit.px(336.0), UIKit.px(216.0))
+	picture.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	picture.setup(str(_activity.answer(_current_item())))
+	frame.add_child(picture)
+
+	var clue_box: VBoxContainer = VBoxContainer.new()
+	clue_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	clue_box.size_flags_stretch_ratio = 1.0
+	clue_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	clue_box.add_theme_constant_override("separation", int(UIKit.px(10)))
+	top.add_child(clue_box)
+
+	clue_box.add_child(UIKit.title_label("Which word is this?", 22, UITheme.COLOR_TEXT_DARK))
+	_prompt_label = UIKit.title_label(_activity.prompt(_current_item()), 28, UITheme.COLOR_TEXT_DARK, true)
+	_prompt_label.custom_minimum_size = Vector2(UIKit.px(300.0), 0)
+	clue_box.add_child(_prompt_label)
+	clue_box.add_child(UIKit.body_label("Tap a word, then press CHECK.", 16, true))
+
+	_build_answer_row()
+
+
+## A single row of large, evenly spaced answer cards. Every option is always built, so no
+## choice can ever be hidden behind a scroll.
+func _build_answer_row() -> void:
+	var caption: Label = UIKit.title_label("Choose the matching word", 19, UITheme.COLOR_TEXT_DARK)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_body.add_child(caption)
+
 	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "AnswerRow"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-	_stage.add_child(row)
+	row.add_theme_constant_override("separation", int(UIKit.px(14)))
+	_body.add_child(row)
+
+	var options: Array[String] = _activity.options(_current_item())
+	options.append(_activity.answer(_current_item()))
+	options.shuffle()
 	for option: String in options:
-		var button: Button = UIKit.button(option, false, Vector2(300, 88))
-		button.pressed.connect(_on_choice.bind(option))
-		row.add_child(button)
+		var card: Button = UIKit.answer_card(option, false, 26)
+		card.pressed.connect(_on_select.bind(option))
+		row.add_child(card)
+		_answer_buttons[option] = card
 
 
-## Word-tile ordering / building. Every drag-style action also has a tap equivalent:
-## tap a tray tile to place it, tap a placed tile to remove it.
+func _on_select(option: String) -> void:
+	if _answered_current:
+		return
+	_selected = option
+	for key: String in _answer_buttons:
+		var card: Button = _answer_buttons[key]
+		card.text = _decorate(key, key == _selected)
+		_style_answer(card, key == _selected)
+	_feedback.text = ""
+	_feedback.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DARK)
+
+
+func _decorate(word: String, selected: bool) -> String:
+	return ("v  %s" % word) if selected else word
+
+
+## Re-applies the card stylebox for the selected state, since a Button cannot restyle
+## itself after creation without rebuilding the override.
+func _style_answer(card: Button, selected: bool) -> void:
+	# Named ui_theme, not theme: a local `theme` shadows Control.theme.
+	var ui_theme: UITheme = UITheme.new()
+	var normal: StyleBoxFlat = ui_theme.stylebox_chunky_button_normal.duplicate() as StyleBoxFlat
+	normal.bg_color = UITheme.COLOR_GREEN_PRIMARY if selected else UITheme.COLOR_TAN_SECONDARY
+	normal.border_color = UITheme.COLOR_GREEN_PRESSED if selected else UITheme.COLOR_WOOD_DARK
+	var width: int = 6 if selected else 4
+	normal.border_width_top = width
+	normal.border_width_bottom = width
+	normal.border_width_left = width
+	normal.border_width_right = width
+	normal.content_margin_top = 14
+	normal.content_margin_bottom = 14
+	normal.content_margin_left = 20
+	normal.content_margin_right = 20
+	card.add_theme_stylebox_override("normal", normal)
+	var hover: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+	hover.bg_color = UITheme.COLOR_GREEN_HOVER if selected else UITheme.COLOR_TAN_HOVER
+	card.add_theme_stylebox_override("hover", hover)
+	var pressed: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = UITheme.COLOR_GREEN_PRESSED if selected else UITheme.COLOR_TAN_PRESSED
+	card.add_theme_stylebox_override("pressed", pressed)
+	# A held card under the pointer is drawn from "hover_pressed", not "pressed".
+	card.add_theme_stylebox_override("hover_pressed", pressed)
+
+
+# --- other choice-based mechanics ---------------------------------------------
+
+func _render_choices() -> void:
+	_prompt_label = UIKit.title_label(_activity.prompt(_current_item()), 24, UITheme.COLOR_TEXT_DARK, true)
+	_prompt_label.custom_minimum_size = Vector2(UIKit.px(420.0), 0)
+	_body.add_child(_prompt_label)
+
+	var options: Array[String] = _activity.options(_current_item())
+	options.append(_activity.answer(_current_item()))
+	options.shuffle()
+
+	var grid: GridContainer = GridContainer.new()
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid.columns = 2 if _is_wide() else 1
+	grid.add_theme_constant_override("h_separation", int(UIKit.px(12)))
+	grid.add_theme_constant_override("v_separation", int(UIKit.px(10)))
+	_body.add_child(grid)
+
+	for option: String in options:
+		var card: Button = UIKit.answer_card(option, false, 22)
+		# Without this the columns shrink to the 230px minimum and the grid sits in the
+		# left half of a 1204px card, leaving a large blank strip on the right.
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.pressed.connect(_on_select.bind(option))
+		grid.add_child(card)
+		_answer_buttons[option] = card
+
+
+func _is_wide() -> bool:
+	return UIKit.scale > 0.8
+
+
+# --- ordering and building ----------------------------------------------------
+
+## Word-tile ordering / building. Every action is a tap: tap a tray tile to place it,
+## tap a placed tile to remove it. No drag-only interaction.
 func _render_ordering() -> void:
 	_tray = _activity.tokens(_current_item())
 
-	var answer_row: HBoxContainer = HBoxContainer.new()
-	answer_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	answer_row.add_theme_constant_override("separation", 8)
-	_stage.add_child(answer_row)
+	_prompt_label = UIKit.title_label(_activity.prompt(_current_item()), 22, UITheme.COLOR_TEXT_DARK, true)
+	_prompt_label.custom_minimum_size = Vector2(UIKit.px(420.0), 0)
+	_body.add_child(_prompt_label)
+
+	var answer_caption: Label = UIKit.title_label("Your sentence", 17, UITheme.COLOR_TEXT_DARK)
+	answer_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_body.add_child(answer_caption)
+
+	# Both rows wrap. Day 7 supplies eight tokens; at the shared 230px answer-card width
+	# that is 1882px of tiles in a 1204px card, so the centred HBoxContainer overflowed to
+	# the right, dragged the whole body off-centre and pushed the footer off the screen.
+	var answer_row: HFlowContainer = HFlowContainer.new()
+	answer_row.name = "AnswerRow"
+	answer_row.alignment = FlowContainer.ALIGNMENT_CENTER
+	answer_row.add_theme_constant_override("h_separation", int(UIKit.px(6)))
+	answer_row.add_theme_constant_override("v_separation", int(UIKit.px(6)))
+	_body.add_child(answer_row)
 	_refresh_answer_row(answer_row)
 
-	var tray_row: HBoxContainer = HBoxContainer.new()
-	tray_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	tray_row.add_theme_constant_override("separation", 8)
-	_stage.add_child(tray_row)
+	var tray_caption: Label = UIKit.title_label("Tap a word to add it", 17, UITheme.COLOR_TEXT_DARK)
+	tray_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_body.add_child(tray_caption)
+
+	var tray_row: HFlowContainer = HFlowContainer.new()
+	tray_row.name = "TrayRow"
+	tray_row.alignment = FlowContainer.ALIGNMENT_CENTER
+	tray_row.add_theme_constant_override("h_separation", int(UIKit.px(6)))
+	tray_row.add_theme_constant_override("v_separation", int(UIKit.px(6)))
+	_body.add_child(tray_row)
 	_refresh_tray(tray_row)
 
-	var controls: HBoxContainer = HBoxContainer.new()
-	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 12)
-	_stage.add_child(controls)
-	var clear: Button = UIKit.button("CLEAR", false, Vector2(160, 88))
+	var clear_row: HBoxContainer = HBoxContainer.new()
+	clear_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_body.add_child(clear_row)
+	var clear: Button = UIKit.button("CLEAR WORDS", false, Vector2(190, 68), 18)
 	clear.pressed.connect(_on_clear_tokens)
-	controls.add_child(clear)
+	clear_row.add_child(clear)
 
 
-func _refresh_answer_row(row: HBoxContainer) -> void:
+func _refresh_answer_row(row: HFlowContainer) -> void:
 	for child: Node in row.get_children():
 		row.remove_child(child)
 		child.queue_free()
 	if _chosen.is_empty():
-		row.add_child(UIKit.body_label("Tap the word cards below to build your answer", 21, true))
+		# One blank per word still to place. A bare "..." gave a child no idea how many
+		# words the sentence needs; a row of blanks reads as "fill these in".
+		for slot: int in _activity.tokens(_current_item()).size():
+			var blank: Label = UIKit.body_label("____", 22, true)
+			blank.custom_minimum_size = Vector2(UIKit.px(88.0), UIKit.px(56.0))
+			blank.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			blank.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			row.add_child(blank)
 		return
 	for position: int in _chosen.size():
-		var tile: Button = UIKit.button(_chosen[position], true, Vector2(150, 88))
+		var tile: Button = _token_tile(_chosen[position], true, 21)
 		tile.pressed.connect(_on_remove_token.bind(position))
 		row.add_child(tile)
 
 
-func _refresh_tray(row: HBoxContainer) -> void:
+func _refresh_tray(row: HFlowContainer) -> void:
 	for child: Node in row.get_children():
 		row.remove_child(child)
 		child.queue_free()
@@ -242,20 +566,26 @@ func _refresh_tray(row: HBoxContainer) -> void:
 		if not _chosen.has(token):
 			available.append(token)
 	for token: String in available:
-		var tile: Button = UIKit.button(token, false, Vector2(150, 88))
+		var tile: Button = _token_tile(token, false, 20)
 		tile.pressed.connect(_on_add_token.bind(token))
 		row.add_child(tile)
+
+
+## Sentence words are short, so the shared 230px answer card is far wider than needed and
+## stops eight of them fitting on a row. These are sized so the longest token list in the
+## shipped content (Day 7, eight words) still fits on one row at 1280x720.
+func _token_tile(word: String, placed: bool, font_size: int) -> Button:
+	var tile: Button = UIKit.answer_card(word, placed, font_size)
+	tile.custom_minimum_size = Vector2(UIKit.px(126.0), UIKit.px(72.0))
+	tile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return tile
 
 
 func _on_add_token(token: String) -> void:
 	if _answered_current:
 		return
 	_chosen.append(token)
-	var rows: Array = _stage.get_children()
-	var answer_row: HBoxContainer = rows[0] as HBoxContainer
-	var tray_row: HBoxContainer = rows[1] as HBoxContainer
-	_refresh_answer_row(answer_row)
-	_refresh_tray(tray_row)
+	_refresh_token_rows()
 
 
 func _on_remove_token(position: int) -> void:
@@ -264,11 +594,16 @@ func _on_remove_token(position: int) -> void:
 	if position < 0 or position >= _chosen.size():
 		return
 	_chosen.remove_at(position)
-	var rows: Array = _stage.get_children()
-	var answer_row: HBoxContainer = rows[0] as HBoxContainer
-	var tray_row: HBoxContainer = rows[1] as HBoxContainer
-	_refresh_answer_row(answer_row)
-	_refresh_tray(tray_row)
+	_refresh_token_rows()
+
+
+func _refresh_token_rows() -> void:
+	var answer_row: HFlowContainer = _body.get_node_or_null("AnswerRow") as HFlowContainer
+	var tray_row: HFlowContainer = _body.get_node_or_null("TrayRow") as HFlowContainer
+	if answer_row != null:
+		_refresh_answer_row(answer_row)
+	if tray_row != null:
+		_refresh_tray(tray_row)
 
 
 func _on_clear_tokens() -> void:
@@ -278,43 +613,202 @@ func _on_clear_tokens() -> void:
 	_render_ordering()
 
 
-# --- cluster sort rendering ---------------------------------------------------
+# --- cluster sort -------------------------------------------------------------
 
+## Cluster sort.
+##
+## Laid out as "pick a word, then tap its basket". The original version repeated every
+## tray word inside every basket row, which built a 6x6 button matrix that overflowed the
+## card horizontally and pushed the last baskets below the fold. This version shows the
+## unplaced words once and fills the baskets as they are assigned, so the mechanic stays
+## fully tap-to-place and fits without scrolling at both target resolutions.
 func _render_cluster_sort() -> void:
 	var sorter := _activity as ClusterSortActivity
 	var buckets: PackedStringArray = sorter.buckets(_current_item())
 	_tray = sorter.tokens(_current_item())
+	_picked_word = ""
 
-	var rows: VBoxContainer = VBoxContainer.new()
-	rows.alignment = BoxContainer.ALIGNMENT_CENTER
-	rows.add_theme_constant_override("separation", 10)
-	_stage.add_child(rows)
+	_prompt_label = UIKit.title_label(_activity.prompt(_current_item()), 22, UITheme.COLOR_TEXT_DARK)
+	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_body.add_child(_prompt_label)
+
+	var how: Label = UIKit.body_label("TAP A WORD, THEN TAP ITS SOUND BASKET", 15, true)
+	how.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_body.add_child(how)
+
+	var loose: Array[String] = []
+	for word: String in _tray:
+		if _assigned_bucket(word) == "":
+			loose.append(word)
+
+	if loose.is_empty():
+		var done_row: HBoxContainer = HBoxContainer.new()
+		done_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		_body.add_child(done_row)
+		var done: Label = UIKit.body_label("Every word is in a basket. Tap CHECK when you are ready.", 17, true)
+		done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		done_row.add_child(done)
+	else:
+		var tray_row: HBoxContainer = HBoxContainer.new()
+		tray_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		tray_row.add_theme_constant_override("separation", int(UIKit.px(6)))
+		_body.add_child(tray_row)
+		var slot: float = (CLUSTER_BODY_WIDTH - UIKit.px(6.0) * float(loose.size() - 1)) / float(loose.size())
+		for word: String in loose:
+			var tile: Button = _cluster_tile(word, _picked_word == word, slot, UIKit.px(66.0), 22)
+			tile.pressed.connect(_on_pick_cluster_word.bind(word))
+			tray_row.add_child(tile)
+
+	# Three columns keeps six baskets at two rows. At two columns the basket block was
+	# 232px tall, which pushed the whole body past the card and shoved the HINT/CHECK
+	# footer off the bottom of a 720px screen.
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", int(UIKit.px(8)))
+	grid.add_theme_constant_override("v_separation", int(UIKit.px(8)))
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body.add_child(grid)
 
 	for bucket: String in buckets:
-		var row: HBoxContainer = HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 8)
-		rows.add_child(row)
-		var tag: Label = UIKit.body_label(bucket, 26, true)
-		tag.custom_minimum_size = Vector2(80, 0)
-		row.add_child(tag)
-		for word: String in _tray:
-			var tile: Button = UIKit.button(word, false, Vector2(130, 80))
-			tile.pressed.connect(_on_assign.bind(word, bucket))
-			row.add_child(tile)
+		grid.add_child(_cluster_basket(bucket))
 
 	var controls: HBoxContainer = HBoxContainer.new()
 	controls.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls.add_theme_constant_override("separation", 12)
-	_stage.add_child(controls)
-	var reset: Button = UIKit.button("RESET", false, Vector2(160, 88))
+	_body.add_child(controls)
+	var reset: Button = UIKit.button("RESET SORTS", false, Vector2(170, 56), 16)
 	reset.pressed.connect(_on_render_cluster_sort)
 	controls.add_child(reset)
 
 
+## One basket: its sound label plus the words already filed under it.
+##
+## The cell is a Button rather than a PanelContainer so the whole basket is a tap target.
+## It is inert until a word is picked up, which is what keeps a stray tap from being
+## silently scored as a wrong answer.
+func _cluster_basket(bucket: String) -> Button:
+	# Named ui_theme, not theme: a local `theme` shadows Control.theme.
+	var ui_theme: UITheme = UITheme.new()
+	var cell: Button = Button.new()
+	cell.focus_mode = Control.FOCUS_NONE
+	cell.clip_text = false
+	cell.custom_minimum_size = Vector2(0.0, UIKit.px(72.0))
+	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var normal: StyleBoxFlat = ui_theme.stylebox_chip.duplicate() as StyleBoxFlat
+	var hover: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+	hover.bg_color = normal.bg_color.lightened(0.14)
+	var pressed: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = normal.bg_color.darkened(0.16)
+	var armed: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+	armed.border_color = UITheme.COLOR_TAN_SECONDARY
+	armed.border_width_left = 3
+	armed.border_width_right = 3
+	armed.border_width_top = 3
+	armed.border_width_bottom = 3
+	cell.add_theme_stylebox_override("normal", normal)
+	cell.add_theme_stylebox_override("hover", hover)
+	cell.add_theme_stylebox_override("pressed", pressed)
+	# A held basket is both hovered and pressed; without this override the engine default
+	# box painted itself over the chip for the whole tap.
+	cell.add_theme_stylebox_override("hover_pressed", pressed)
+	cell.add_theme_stylebox_override("focus", armed if _picked_word != "" else normal)
+	cell.add_theme_stylebox_override("disabled", normal)
+	if _picked_word != "":
+		cell.add_theme_stylebox_override("normal", armed)
+	cell.pressed.connect(_on_file_cluster_word.bind(bucket))
+	# Press scale and hover ring only. No keyboard focus ring: a basket is a touch-first
+	# target inside a mechanic that already marks the armed state with its own border.
+	PressFeedback.attach(cell, -1, false)
+
+	var box: VBoxContainer = VBoxContainer.new()
+	UIKit.full_rect(box)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", int(UIKit.px(2)))
+	cell.add_child(box)
+
+	var tag: Label = UIKit.title_label(bucket, 20, UITheme.COLOR_TEXT_LIGHT)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(tag)
+
+	var placed: Array[String] = []
+	for word: String in _tray:
+		if _assigned_bucket(word) == bucket:
+			placed.append(word)
+
+	var slot: float = (CLUSTER_BODY_WIDTH - UIKit.px(16.0)) / 3.0 - UIKit.px(24.0)
+	var chip_w: float = minf(UIKit.px(104.0), slot)
+	if placed.is_empty():
+		# Light text: the basket is a dark chip, and body_label(dark) here was
+		# near-invisible grey-on-brown.
+		var empty: Label = UIKit.body_label("empty", 14, false)
+		empty.add_theme_color_override("font_color", UITheme.COLOR_TEXT_MUTED)
+		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(empty)
+	else:
+		var flow: HFlowContainer = HFlowContainer.new()
+		flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		flow.add_theme_constant_override("h_separation", int(UIKit.px(4)))
+		flow.add_theme_constant_override("v_separation", int(UIKit.px(4)))
+		box.add_child(flow)
+		for word: String in placed:
+			var chip: Button = _cluster_tile(word, false, chip_w, UIKit.px(30.0), 14)
+			chip.tooltip_text = "Tap to send %s back to the tray" % word
+			chip.pressed.connect(_on_unassign_cluster_word.bind(word))
+			flow.add_child(chip)
+	return cell
+
+
+## Compact chunky button used for tray words and filed chips.
+func _cluster_tile(word: String, active: bool, width: float, height: float, font_size: int) -> Button:
+	var tile: Button = UIKit.answer_card(word, active, font_size)
+	tile.custom_minimum_size = Vector2(width, height)
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+		if not tile.has_theme_stylebox_override(state):
+			continue
+		var box: StyleBoxFlat = tile.get_theme_stylebox(state) as StyleBoxFlat
+		if box == null:
+			continue
+		var slim: StyleBoxFlat = box.duplicate() as StyleBoxFlat
+		slim.content_margin_top = 4
+		slim.content_margin_bottom = 4
+		slim.content_margin_left = 6
+		slim.content_margin_right = 6
+		tile.add_theme_stylebox_override(state, slim)
+	return tile
+
+
 func _on_render_cluster_sort() -> void:
 	_assignments.clear()
+	_picked_word = ""
 	_render_cluster_sort()
+
+
+func _on_pick_cluster_word(word: String) -> void:
+	if _answered_current:
+		return
+	_picked_word = "" if _picked_word == word else word
+	_render_cluster_sort()
+
+
+func _on_unassign_cluster_word(word: String) -> void:
+	if _answered_current:
+		return
+	for entry: Dictionary in _assignments:
+		if str(entry.get("word", "")) == word:
+			_assignments.erase(entry)
+			break
+	_render_cluster_sort()
+
+
+## Filing a word needs both a picked word and a basket, so an accidental tap on a
+## basket with nothing held is a no-op rather than a silent wrong answer.
+func _on_file_cluster_word(bucket: String) -> void:
+	if _answered_current or _picked_word == "":
+		return
+	_on_assign(_picked_word, bucket)
 
 
 func _on_assign(word: String, bucket: String) -> void:
@@ -325,6 +819,7 @@ func _on_assign(word: String, bucket: String) -> void:
 			_assignments.erase(entry)
 			break
 	_assignments.append({"word": word, "bucket": bucket})
+	_picked_word = ""
 	_render_cluster_sort()
 
 
@@ -337,13 +832,19 @@ func _assigned_bucket(word: String) -> String:
 
 # --- answering ----------------------------------------------------------------
 
-func _on_choice(option: String) -> void:
-	_submit(option)
-
-
 func _on_submit() -> void:
 	if _answered_current:
 		return
+
+	# Choice-based mechanics now confirm with CHECK, matching the picture-matching flow.
+	if not _answer_buttons.is_empty():
+		if _selected.is_empty():
+			_feedback.text = "Tap a word first, then press CHECK."
+			_feedback.add_theme_color_override("font_color", UITheme.COLOR_WARNING)
+			return
+		_submit(_selected)
+		return
+
 	var submission: Variant = _assignments if _activity is ClusterSortActivity else _chosen
 	if typeof(submission) == TYPE_PACKED_STRING_ARRAY and (submission as PackedStringArray).is_empty():
 		_feedback.text = "Tap the word cards first, then press CHECK."
@@ -362,21 +863,24 @@ func _submit(submission: Variant) -> void:
 	if correct:
 		_answered_current = true
 		_correct += 1
+		_score_label.text = "Score %d" % _correct
 		_feedback.text = _activity.success_feedback(item)
+		_feedback.add_theme_color_override("font_color", UITheme.COLOR_SUCCESS)
 		_lock_stage(true)
-		_next_button = UIKit.button("NEXT", true, Vector2(200, 88))
-		_next_button.pressed.connect(_advance)
-		_submit_button.get_parent().add_child(_next_button)
 		_submit_button.visible = false
 		_hint_button.visible = false
+		_next_button = UIKit.button("NEXT", true, Vector2(200, 80), 22)
+		_next_button.pressed.connect(_advance)
+		_submit_button.get_parent().add_child(_next_button)
 	else:
-		# Gentle retry: nothing is deducted and nothing is lost, so a wrong tap is never
-		# a punishment.
+		# Gentle retry: the question and its controls all stay on screen and nothing is
+		# deducted, so a wrong tap is never a punishment.
 		_feedback.text = _activity.retry_feedback(item)
+		_feedback.add_theme_color_override("font_color", UITheme.COLOR_WARNING)
 
 
 func _lock_stage(locked: bool) -> void:
-	for child: Node in _stage.get_children():
+	for child: Node in _body.get_children():
 		_lock_buttons(child, locked)
 
 
@@ -393,6 +897,7 @@ func _on_hint() -> void:
 	_hint_used[str(_current_item().get("id", ""))] = true
 	_hint_button.visible = false
 	_feedback.text = _activity.hint(_current_item())
+	_feedback.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DARK)
 
 
 func _advance() -> void:

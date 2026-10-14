@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: cream action button.
+
+     SILHOUETTE-FIRST and tight-cropped, for two reasons that were both visible bugs:
+       * The face now reaches the canvas edges, so a 9-slice can never sample a band of
+         transparent padding and render the button as a thin bar.
+       * The corner radius is 24, matching ArtLibrary.BUTTON_MARGIN, so the slice lands on
+         the corner arc instead of straddling it. The old 58px slice was wider than the
+         88px-tall buttons it was used on, so the corners overlapped and duplicated the
+         painted drop shadow into a dark blob under every button.
+       * The drop shadow is GONE from the art and now lives on the StyleBox as a real
+         shadow_size/shadow_offset, which is resolution independent. A painted offset
+         shadow cannot survive being 9-sliced.
+
+     9-slice border: 26px. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128" viewBox="0 0 256 128">
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFBEF"/>
+      <stop offset="0.5" stop-color="#FFF3D6"/>
+      <stop offset="1" stop-color="#F0DCAE"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="248" height="120" rx="24" fill="url(#face)" stroke="#3A2314" stroke-width="8"/>
+  <path d="M30 8 H226 A18 18 0 0 1 244 22 V26 C 180 16, 80 30, 12 22 A18 18 0 0 1 30 8 Z" fill="url(#gloss)"/>
+  <path d="M14 102 C 80 112, 180 100, 242 108 V112 A10 10 0 0 1 232 124 H24 A10 10 0 0 1 14 112 Z" fill="#DCC089" opacity="0.45"/>
+</svg>

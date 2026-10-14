@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ landmark: Farm. Barn with rice stalks. Transparent background. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="barn" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#D9705A"/><stop offset="1" stop-color="#A8412F"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#8A5220"/><stop offset="1" stop-color="#5E3514"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FFD97A"/><stop offset="1" stop-color="#E0A020"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="128" cy="240" rx="112" ry="16" fill="#2A1A0C" opacity="0.16"/>
+
+  <!-- barn body -->
+  <rect x="38" y="116" width="180" height="122" rx="8" fill="url(#barn)" stroke="#3A2314" stroke-width="8"/>
+  <!-- gambrel roof -->
+  <path d="M24 122 L128 52 L232 122 L214 122 L128 74 L42 122 Z"
+        fill="url(#roof)" stroke="#3A2314" stroke-width="8" stroke-linejoin="round"/>
+  <g stroke="#3A2314" stroke-width="4" opacity="0.45">
+    <path d="M128 74 V122 M74 96 L128 74 M182 96 L128 74"/>
+  </g>
+
+  <!-- big doors with cross bracing -->
+  <rect x="94" y="152" width="68" height="86" rx="6" fill="#FBE3B8" stroke="#3A2314" stroke-width="8"/>
+  <g stroke="#8A5220" stroke-width="7">
+    <path d="M100 158 L156 232 M156 158 L100 232"/>
+  </g>
+  <rect x="122" y="150" width="12" height="88" fill="#C0705A" stroke="#3A2314" stroke-width="5"/>
+
+  <!-- hay loft window -->
+  <rect x="112" y="94" width="32" height="28" rx="4" fill="#8A5220" stroke="#3A2314" stroke-width="6"/>
+
+  <!-- rice stalks -->
+  <g stroke="#3A2314" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M56 238 V196 M74 238 V200 M200 238 V198 M216 238 V204"/>
+  </g>
+  <g fill="url(#gold)" stroke="#B0801A" stroke-width="4">
+    <ellipse cx="56" cy="188" rx="8" ry="16"/>
+    <ellipse cx="74" cy="192" rx="8" ry="16"/>
+    <ellipse cx="200" cy="190" rx="8" ry="16"/>
+    <ellipse cx="216" cy="196" rx="8" ry="16"/>
+  </g>
+</svg>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Daily Task: calendar page with a checked day. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs><linearGradient id="disc" x1="0" y1="0" x2="0.3" y2="1">
+    <stop offset="0" stop-color="#FFD98A"/><stop offset="1" stop-color="#E39B00"/>
+  </linearGradient></defs>
+  <circle cx="64" cy="64" r="58" fill="url(#disc)" stroke="#3A2314" stroke-width="8"/>
+  <rect x="24" y="30" width="80" height="72" rx="10" fill="#FFF9EC" stroke="#3A2314" stroke-width="7"/>
+  <path d="M24 46 H104" stroke="#3A2314" stroke-width="7"/>
+  <rect x="24" y="30" width="80" height="16" rx="8" fill="#E0483A"/>
+  <path d="M24 46 H104" stroke="#3A2314" stroke-width="6"/>
+  <g stroke="#B9A88A" stroke-width="5" stroke-linecap="round">
+    <path d="M42 62 H64 M42 76 H60"/>
+  </g>
+  <path d="M72 80 L82 90 L100 66" fill="none" stroke="#3B8F2E" stroke-width="9"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <g stroke="#3A2314" stroke-width="6" stroke-linecap="round">
+    <path d="M42 22 V36 M86 22 V36"/>
+  </g>
+</svg>

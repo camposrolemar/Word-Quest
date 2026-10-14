@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ Day 1 word art: "mythical" - a gentle winged creature from a folktale.
+     480x360. Deliberately kind-looking for a Grade 3 audience. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2E9BD8"/><stop offset="0.55" stop-color="#6FCBF0"/>
+      <stop offset="1" stop-color="#C8EEFB"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#E8DFF8"/><stop offset="1" stop-color="#A79AD8"/>
+    </linearGradient>
+    <linearGradient id="moon" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFF6C8" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#FFF6C8" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="360" fill="url(#sky)"/>
+
+  <!-- moon and stars -->
+  <circle cx="392" cy="80" r="78" fill="url(#moon)"/>
+  <circle cx="392" cy="80" r="34" fill="#FFF8D8"/>
+  <g fill="#FFF3B0">
+    <path d="M70 56 L76 70 L90 76 L76 82 L70 96 L64 82 L50 76 L64 70 Z"/>
+    <path d="M168 44 L173 56 L185 61 L173 66 L168 78 L163 66 L151 61 L163 56 Z"/>
+    <path d="M268 70 L273 82 L285 87 L273 92 L268 104 L263 92 L251 87 L263 82 Z"/>
+  </g>
+  <g fill="#FFFFFF" opacity="0.55">
+    <circle cx="120" cy="110" r="3"/><circle cx="200" cy="90" r="2.5"/>
+    <circle cx="320" cy="40" r="3"/><circle cx="440" cy="140" r="2.5"/>
+    <circle cx="30" cy="130" r="2.5"/>
+  </g>
+
+  <!-- hills -->
+  <path d="M0 250 C 100 232, 200 254, 300 240 C 380 228, 440 248, 480 240 V360 H0 Z" fill="#2F6B4A"/>
+  <path d="M0 284 C 120 270, 260 292, 380 278 C 430 272, 460 286, 480 282 V360 H0 Z" fill="#25573C"/>
+
+  <!-- creature wings -->
+  <path d="M196 186 C 138 158, 92 178, 74 224 C 106 216, 132 222, 158 238 Z"
+        fill="url(#wing)" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M284 186 C 342 158, 388 178, 406 224 C 374 216, 348 222, 322 238 Z"
+        fill="url(#wing)" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+  <g stroke="#8A7EC0" stroke-width="4" fill="none" opacity="0.8">
+    <path d="M190 190 C 152 182, 122 198, 106 224"/>
+    <path d="M290 190 C 328 182, 358 198, 374 224"/>
+  </g>
+
+  <!-- body -->
+  <ellipse cx="240" cy="230" rx="54" ry="46" fill="#B8A6E8" stroke="#3A2314" stroke-width="7"/>
+  <path d="M240 246 C 224 264, 226 288, 240 300 C 254 288, 256 264, 240 246 Z"
+        fill="#DCCFF8" stroke="#3A2314" stroke-width="6" stroke-linejoin="round"/>
+  <!-- head -->
+  <circle cx="240" cy="164" r="46" fill="#DCCFF8" stroke="#3A2314" stroke-width="7"/>
+  <!-- ears -->
+  <path d="M200 138 L188 110 L216 128 Z" fill="#DCCFF8" stroke="#3A2314" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M280 138 L292 110 L264 128 Z" fill="#DCCFF8" stroke="#3A2314" stroke-width="6" stroke-linejoin="round"/>
+  <!-- tuft -->
+  <path d="M240 118 C 234 100, 246 96, 240 82 C 252 98, 258 106, 254 120 Z"
+        fill="#FFC61A" stroke="#3A2314" stroke-width="5" stroke-linejoin="round"/>
+  <!-- kind face -->
+  <g fill="#2A1A0C">
+    <ellipse cx="222" cy="160" rx="6" ry="7.5"/>
+    <ellipse cx="258" cy="160" rx="6" ry="7.5"/>
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="224" cy="157" r="2.2"/><circle cx="260" cy="157" r="2.2"/>
+  </g>
+  <g fill="#F2708A" opacity="0.4">
+    <ellipse cx="208" cy="176" rx="9" ry="6"/>
+    <ellipse cx="272" cy="176" rx="9" ry="6"/>
+  </g>
+  <path d="M230 180 C 236 188, 244 188, 250 180" fill="none" stroke="#3A2314"
+        stroke-width="5" stroke-linecap="round"/>
+  <!-- sparkles around it -->
+  <g fill="#FFF3B0">
+    <path d="M120 268 L125 280 L137 285 L125 290 L120 302 L115 290 L103 285 L115 280 Z"/>
+    <path d="M366 286 L370 296 L380 300 L370 304 L366 314 L362 304 L352 300 L362 296 Z"/>
+  </g>
+</svg>

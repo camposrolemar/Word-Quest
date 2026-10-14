@@ -3,14 +3,14 @@ extends Control
 ## Touch joystick for Android play, drawn in code so no texture is needed.
 ##
 ## Presentation layer only: it publishes a normalised `value` and the map feeds that into
-## PlayerCharacter. Every drag has a tap equivalent elsewhere (the on-screen PAD buttons),
-## which satisfies the accessibility rule that no interaction is drag-only.
+## PlayerCharacter each frame. Every action has a keyboard equivalent (WASD / arrows), so
+## nothing here is a drag-only interaction.
 
 const RADIUS: float = 110.0
-const KNOB_RADIUS: float = 52.0
-const DEAD_ZONE: float = 0.18
+const KNOB_RADIUS: float = 50.0
+const DEAD_ZONE: float = 0.16
 
-## Set by the map each frame; when true the stick recentres and ignores touches.
+## Set by the map each frame; when false the stick recentres and ignores touches.
 var active: bool = true
 
 var _touch_index: int = -1
@@ -18,15 +18,14 @@ var _knob: Vector2 = Vector2.ZERO
 var _centre: Vector2 = Vector2.ZERO
 var _held: bool = false
 
-signal joystick_moved(value: Vector2)
-
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(RADIUS * 2.0, RADIUS * 2.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_centre = size * 0.5
 
 
+## Normalised, dead-zoned direction. Returns ZERO while the stick is idle so the
+## keyboard keeps full control when nobody is touching the screen.
 func value() -> Vector2:
 	if not active or not _held:
 		return Vector2.ZERO
@@ -60,7 +59,6 @@ func _gui_input(event: InputEvent) -> void:
 			_held = true
 			_knob = Vector2.ZERO
 			queue_redraw()
-			_emit()
 			accept_event()
 		elif not touch.pressed and touch.index == _touch_index:
 			_release()
@@ -72,7 +70,6 @@ func _gui_input(event: InputEvent) -> void:
 			if _knob.length() > RADIUS:
 				_knob = _knob.normalized() * RADIUS
 			queue_redraw()
-			_emit()
 			accept_event()
 
 
@@ -81,19 +78,31 @@ func _release() -> void:
 	_held = false
 	_knob = Vector2.ZERO
 	queue_redraw()
-	_emit()
-
-
-func _emit() -> void:
-	joystick_moved.emit(value())
 
 
 func _draw() -> void:
 	var base: Vector2 = size * 0.5 if not _held else _centre
-	draw_circle(base, RADIUS, Color(0.20, 0.12, 0.06, 0.30))
-	draw_arc(base, RADIUS, 0.0, TAU, 48, UITheme.COLOR_WOOD_DARK, 5.0)
-	draw_circle(base, RADIUS - 14.0, Color(0.95, 0.90, 0.78, 0.16))
+	var radius: float = minf(size.x, size.y) * 0.46
 	var knob: Vector2 = base + _knob
-	draw_circle(knob, KNOB_RADIUS, UITheme.COLOR_GREEN_PRIMARY if active else UITheme.COLOR_DISABLED)
-	draw_arc(knob, KNOB_RADIUS, 0.0, TAU, 32, UITheme.COLOR_WOOD_DARK, 5.0)
-	draw_circle(knob, KNOB_RADIUS - 16.0, Color(1, 1, 1, 0.18))
+
+	# wooden base ring
+	draw_circle(base, radius, Color(0.28, 0.18, 0.10, 0.42))
+	draw_arc(base, radius, 0.0, TAU, 44, UITheme.COLOR_WOOD_DARK, 5.0)
+	draw_arc(base, radius - 7.0, 0.0, TAU, 44, Color(0.82, 0.64, 0.42, 0.55), 2.5)
+	draw_circle(base, radius * 0.62, Color(0.97, 0.93, 0.82, 0.14))
+
+	# cardinal hints
+	for offset: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+		draw_circle(base + offset * (radius * 0.78), 4.0, Color(1, 1, 1, 0.30))
+
+	# knob
+	var fill: Color = UITheme.COLOR_GREEN_PRIMARY if active else UITheme.COLOR_DISABLED
+	draw_circle(knob + Vector2(0, 4), knob_radius(radius), Color(0, 0, 0, 0.22))
+	draw_circle(knob, knob_radius(radius), fill)
+	draw_arc(knob, knob_radius(radius), 0.0, TAU, 36, UITheme.COLOR_WOOD_DARK, 4.5)
+	draw_circle(knob, knob_radius(radius) * 0.55, Color(1, 1, 1, 0.22))
+	draw_circle(knob, knob_radius(radius) * 0.26, Color(1, 1, 1, 0.35))
+
+
+func knob_radius(radius: float) -> float:
+	return radius * 0.44

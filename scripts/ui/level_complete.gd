@@ -2,8 +2,8 @@ extends Control
 ## Session results screen: stars, score, best comparison, and the way forward.
 ##
 ## Every number shown here comes from the recorded attempt or from stored session
-## results. Nothing is hardcoded, so the screen can never claim a score the learner
-## did not earn.
+## results. Nothing is hardcoded, so the screen can never claim a score the learner did
+## not earn, and a replay that scores worse still shows the stored best.
 
 const MAP_SCENE: String = "res://scenes/ui/VillageMap.tscn"
 const PREVIEW_SCENE: String = "res://scenes/ui/LocationPreview.tscn"
@@ -17,88 +17,117 @@ func _ready() -> void:
 	var location_id: String = str(last_result.get("location_id", ""))
 	var entry: Location = progression.find(location_id)
 
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(UIKit.rect(Color(0.22, 0.40, 0.28)))
-	add_child(UIKit.rect(Color(0.16, 0.24, 0.34, 0.35)))
+	UIKit.fill(self)
+	UIKit.begin_for(self)
+	add_child(UIKit.sky_backdrop())
 
 	var margin: MarginContainer = MarginContainer.new()
 	UIKit.full_rect(margin)
-	margin.add_theme_constant_override("margin_left", 60)
-	margin.add_theme_constant_override("margin_right", 60)
-	margin.add_theme_constant_override("margin_top", 28)
-	margin.add_theme_constant_override("margin_bottom", 28)
+	margin.add_theme_constant_override("margin_left", int(UIKit.px(40)))
+	margin.add_theme_constant_override("margin_right", int(UIKit.px(40)))
+	margin.add_theme_constant_override("margin_top", int(UIKit.px(20)))
+	margin.add_theme_constant_override("margin_bottom", int(UIKit.px(20)))
 	add_child(margin)
 
 	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
+	column.add_theme_constant_override("separation", int(UIKit.px(10)))
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	margin.add_child(column)
 
 	var journey_done: bool = bool(last_result.get("journey_complete", false))
-	if journey_done:
-		column.add_child(UIKit.title_label("MISSION SUCCESSFUL!", 62))
-	else:
-		column.add_child(UIKit.title_label("MISSION COMPLETE", 56))
 
-	var name_text: String = entry.display_name if entry != null else "Mission"
-	column.add_child(UIKit.body_label(name_text, 30))
+	# Upper half of the shared slack. See the note by the second spacer below.
+	column.add_child(UIKit.spacer(0.0, true))
+
+	# --- banner ------------------------------------------------------------
+	var banner: PanelContainer = UIKit.panel(false)
+	column.add_child(banner)
+	var banner_box: VBoxContainer = VBoxContainer.new()
+	banner_box.add_theme_constant_override("separation", int(UIKit.px(2)))
+	banner.add_child(banner_box)
+	if journey_done:
+		banner_box.add_child(UIKit.title_label("MISSION SUCCESSFUL!", 46))
+	else:
+		banner_box.add_child(UIKit.title_label("MISSION COMPLETE", 44))
+	banner_box.add_child(UIKit.body_label(entry.display_name if entry != null else "Mission", 24))
 
 	var correct: int = int(last_result.get("correct", 0))
 	var total: int = int(last_result.get("total", 0))
 	var stars: int = int(last_result.get("stars", 0))
-	column.add_child(UIKit.star_row(stars, 3, 56))
+	banner_box.add_child(UIKit.star_row(stars, 3, 48))
 
-	var card: PanelContainer = UIKit.panel(true)
+	# --- parchment card with the real numbers -------------------------------
+	# padded_card, not card(): card()'s 20px/14px padding sits inside the border line the
+	# parchment art draws about 28.5px in, so the score, the progress captions and the
+	# journey line all sat on the contour.
+	var card: PanelContainer = UIKit.padded_card(36.0, 30.0)
 	column.add_child(card)
 	var body: VBoxContainer = VBoxContainer.new()
-	body.add_theme_constant_override("separation", 10)
+	body.add_theme_constant_override("separation", int(UIKit.px(6)))
 	card.add_child(body)
 
-	body.add_child(UIKit.body_label("You got %d out of %d correct." % [correct, total], 28, true))
+	body.add_child(UIKit.body_label("You got %d out of %d correct." % [correct, total], 26, true))
 	if total > 0:
-		body.add_child(UIKit.body_label("This attempt: %d%%" % int(round(100.0 * float(correct) / float(total))), 26, true))
+		var attempt_pct: int = int(round(100.0 * float(correct) / float(total)))
+		body.add_child(UIKit.progress_bar(attempt_pct, "This attempt"))
 
 	var best_correct: int = GameState.best_correct(location_id)
 	var best_total: int = GameState.best_total(location_id)
 	if best_total > 0:
-		body.add_child(UIKit.body_label("Your best here: %d of %d (%d%%)" % [best_correct, best_total, GameState.best_percent(location_id)], 24, true))
-	body.add_child(UIKit.body_label("Times played: %d" % GameState.attempts_for(location_id), 22, true))
-	body.add_child(UIKit.body_label("Overall journey: %d%% (%d of %d locations)" % [
-		GameState.overall_progress_percent(), GameState.completed_count(), maxi(GameState.location_count(), 1)], 24, true))
+		body.add_child(UIKit.progress_bar(GameState.best_percent(location_id), "Your best here (%d of %d)" % [best_correct, best_total]))
+	body.add_child(UIKit.body_label("Times played: %d" % GameState.attempts_for(location_id), 19, true))
 
-	if str(last_result.get("placeholder_notice", "")) != "":
+	body.add_child(UIKit.hsep())
+	body.add_child(UIKit.progress_bar(
+		GameState.overall_progress_percent(),
+		"Your journey: %d%% (%d of %d locations)" % [
+			GameState.overall_progress_percent(),
+			GameState.completed_count(),
+			maxi(GameState.location_count(), 1),
+		]
+	))
+
+	var notice: String = str(last_result.get("placeholder_notice", ""))
+	if not notice.is_empty():
 		body.add_child(UIKit.hsep())
-		body.add_child(UIKit.body_label(str(last_result.get("placeholder_notice", "")), 20, true))
-
-	# What completing this session opened, or that the journey is finished.
-	var body_spacer: Control = Control.new()
-	body_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(body_spacer)
+		body.add_child(UIKit.body_label(notice, 17, true))
 
 	if journey_done:
-		column.add_child(UIKit.body_label("You finished all eight sessions! The School was your last mission.", 26))
+		var finale: PanelContainer = UIKit.padded_card(36.0, 24.0)
+		column.add_child(finale)
+		var finale_box: VBoxContainer = VBoxContainer.new()
+		finale_box.add_theme_constant_override("separation", int(UIKit.px(4)))
+		finale.add_child(finale_box)
+		finale_box.add_child(UIKit.title_label("ALL EIGHT SESSIONS FINISHED", 26, UITheme.COLOR_TEXT_DARK))
+		finale_box.add_child(UIKit.body_label("You walked the whole village: Home, Road, Church, Sari-Sari Store, Farm, Gymnasium, Cold Spring and School. What a journey!", 19, true))
+
+	# --- actions -----------------------------------------------------------
+	# Two expanding spacers, not one. A single spacer above the buttons absorbed all the
+	# slack, which pinned the banner to the top of the screen and left a tall empty gap
+	# above the actions. Sharing the slack keeps the buttons at the bottom and centres the
+	# reward content between them.
+	column.add_child(UIKit.spacer(0.0, true))
 
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 24)
+	buttons.add_theme_constant_override("separation", int(UIKit.px(12)))
 	column.add_child(buttons)
 
-	var map_button: Button = UIKit.button("BACK TO MAP", false, Vector2(260, 88))
+	var map_button: Button = UIKit.button("BACK TO MAP", false, Vector2(230, 82), 20)
 	map_button.pressed.connect(func() -> void: SceneRouter.goto_scene(MAP_SCENE))
 	buttons.add_child(map_button)
 
-	var replay: Button = UIKit.button("PLAY AGAIN", false, Vector2(260, 88))
-	replay.pressed.connect(_on_replay)
+	var replay: Button = UIKit.button("PLAY AGAIN", false, Vector2(230, 82), 20)
+	replay.pressed.connect(func() -> void: SceneRouter.goto_scene(PREVIEW_SCENE))
 	buttons.add_child(replay)
 
-	if entry != null and not entry.is_final and GameState.is_location_unlocked(GameState.progression().unlocks_on_completion(entry.id)):
-		var next_button: Button = UIKit.button("NEXT MISSION", true, Vector2(300, 88))
-		next_button.pressed.connect(_on_next)
-		buttons.add_child(next_button)
+	if entry != null and not entry.is_final:
+		var next_id: String = GameState.progression().unlocks_on_completion(entry.id)
+		if GameState.is_location_unlocked(next_id):
+			var next_button: Button = UIKit.button("NEXT MISSION", true, Vector2(260, 82), 21)
+			next_button.pressed.connect(func() -> void: SceneRouter.goto_scene(MAP_SCENE))
+			buttons.add_child(next_button)
 
 
 func _on_replay() -> void:
 	SceneRouter.goto_scene(PREVIEW_SCENE)
-
-
-func _on_next() -> void:
-	SceneRouter.goto_scene(MAP_SCENE)

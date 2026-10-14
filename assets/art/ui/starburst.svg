@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: gold starburst rays, placed behind celebratory banners and the final success
+     screen. Transparent outside the rays so it can sit over any backdrop. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="core" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFF0B0" stop-opacity="0.95"/>
+      <stop offset="0.4" stop-color="#FFD75E" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#FFD75E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ray" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFE38A" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#FFC61A" stop-opacity="0.15"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(256 256)">
+    <g fill="url(#ray)">
+      <path d="M0 -250 L26 -90 L0 -120 L-26 -90 Z"/>
+      <path d="M0 -250 L26 -90 L0 -120 L-26 -90 Z" transform="rotate(30)"/>
+      <path d="M0 -250 L26 -90 L0 -120 L-26 -90 Z" transform="rotate(60)"/>
+      <path d="M0 -250 L26 -90 L0 -120 L-26 -90 Z" transform="rotate(90)"/>
+      <path d="M0 -250 L26 -90 L0 -120 L-26 -90 Z" transform="rotate(120)"/>
+      <path d="M0 -250 L26 -90 L0 -120 L-26 -90 Z" transform="rotate(150)"/>
+      <path d="M0 -250 L26 -90 L0 -120 L-26 -90 Z" transform="rotate(180)"/>
+      <path d="M0 -250 L26 -90 L0 -120 L-26 -90 Z" transform="rotate(210)"/>
+      <path d="M0 -250 L26 -90 L0 -120 L-26 -90 Z" transform="rotate(240)"/>
+      <path d="M0 -250 L26 -90 L0 -120 L-26 -90 Z" transform="rotate(270)"/>
+      <path d="M0 -250 L26 -90 L0 -120 L-26 -90 Z" transform="rotate(300)"/>
+      <path d="M0 -250 L26 -90 L0 -120 L-26 -90 Z" transform="rotate(330)"/>
+    </g>
+    <circle cx="0" cy="0" r="180" fill="url(#core)"/>
+  </g>
+</svg>

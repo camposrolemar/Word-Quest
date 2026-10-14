@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ character: Bino. Short black hair, blue shirt, shorts. Transparent background. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="320" viewBox="0 0 256 320">
+  <defs>
+    <linearGradient id="shirt" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#5C9BE0"/><stop offset="1" stop-color="#2F6BB0"/>
+    </linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#3A3230"/><stop offset="1" stop-color="#1E1A18"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#D9A97C"/><stop offset="1" stop-color="#B98A5E"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="128" cy="296" rx="74" ry="16" fill="#2A1A0C" opacity="0.18"/>
+
+  <!-- legs -->
+  <g fill="url(#skin)" stroke="#3A2314" stroke-width="7" stroke-linecap="round">
+    <path d="M108 236 L104 278" stroke-width="19"/>
+    <path d="M148 236 L152 278" stroke-width="19"/>
+  </g>
+  <g fill="#2A1A0C">
+    <rect x="84" y="272" width="44" height="20" rx="9"/>
+    <rect x="128" y="272" width="44" height="20" rx="9"/>
+  </g>
+  <g fill="#E8E2D6" opacity="0.8">
+    <rect x="88" y="274" width="36" height="8" rx="4"/>
+    <rect x="132" y="274" width="36" height="8" rx="4"/>
+  </g>
+
+  <!-- shorts -->
+  <path d="M94 206 H162 L164 244 H118 L128 226 L138 244 H92 Z"
+        fill="#3E5C86" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+
+  <!-- torso -->
+  <path d="M100 154 C 100 144, 156 144, 156 154 L160 214 C 160 224, 96 224, 96 214 Z"
+        fill="url(#shirt)" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+
+  <!-- arms -->
+  <g stroke-linecap="round" fill="none">
+    <path d="M100 164 C 84 178, 78 200, 84 220" stroke="#2F6BB0" stroke-width="17"/>
+    <path d="M156 164 C 172 178, 178 200, 172 220" stroke="#2F6BB0" stroke-width="17"/>
+  </g>
+  <g stroke="#3A2314" stroke-width="6" stroke-linecap="round" fill="none">
+    <path d="M100 164 C 84 178, 78 200, 84 220"/>
+    <path d="M156 164 C 172 178, 178 200, 172 220"/>
+  </g>
+  <circle cx="84" cy="224" r="12" fill="url(#skin)" stroke="#3A2314" stroke-width="6"/>
+  <circle cx="172" cy="224" r="12" fill="url(#skin)" stroke="#3A2314" stroke-width="6"/>
+
+  <!-- head -->
+  <circle cx="128" cy="96" r="54" fill="url(#skin)" stroke="#3A2314" stroke-width="7"/>
+  <!-- short hair cap -->
+  <path d="M74 92 C 74 40, 182 40, 182 92 C 170 70, 150 62, 128 62 C 106 62, 86 70, 74 92 Z"
+        fill="url(#hair)" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M74 92 C 88 74, 108 66, 128 66" fill="none" stroke="#5A4E4A"
+        stroke-width="8" stroke-linecap="round" opacity="0.5"/>
+
+  <!-- eyes -->
+  <g fill="#2A1A0C">
+    <ellipse cx="108" cy="100" rx="7" ry="9"/>
+    <ellipse cx="148" cy="100" rx="7" ry="9"/>
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="110" cy="97" r="2.6"/>
+    <circle cx="150" cy="97" r="2.6"/>
+  </g>
+  <g stroke="#1E1A18" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.8">
+    <path d="M98 84 C 104 79, 114 79, 120 83"/>
+    <path d="M158 84 C 152 79, 142 79, 136 83"/>
+  </g>
+  <!-- grin -->
+  <path d="M112 120 C 120 134, 136 134, 144 120 Z" fill="#FFFFFF" stroke="#3A2314"
+        stroke-width="5" stroke-linejoin="round"/>
+  <g fill="#F2708A" opacity="0.35">
+    <ellipse cx="96" cy="118" rx="11" ry="7"/>
+    <ellipse cx="160" cy="118" rx="11" ry="7"/>
+  </g>
+</svg>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- My Progress: rising bar chart. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs><linearGradient id="disc" x1="0" y1="0" x2="0.3" y2="1">
+    <stop offset="0" stop-color="#8FD8F7"/><stop offset="1" stop-color="#1B6FA8"/>
+  </linearGradient></defs>
+  <circle cx="64" cy="64" r="58" fill="url(#disc)" stroke="#3A2314" stroke-width="8"/>
+  <rect x="18" y="26" width="92" height="80" rx="12" fill="#FFF9EC" stroke="#3A2314" stroke-width="7"/>
+  <g stroke="#3A2314" stroke-width="6" stroke-linejoin="round">
+    <rect x="32" y="64" width="16" height="30" rx="4" fill="#7ED96E"/>
+    <rect x="56" y="50" width="16" height="44" rx="4" fill="#FFC61A"/>
+    <rect x="80" y="38" width="16" height="56" rx="4" fill="#FF5C7A"/>
+  </g>
+  <path d="M26 96 H102" stroke="#3A2314" stroke-width="7" stroke-linecap="round"/>
+</svg>

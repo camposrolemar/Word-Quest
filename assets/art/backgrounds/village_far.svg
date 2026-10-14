@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ backdrop layer 2 (slow parallax): distant mountains and a far treeline.
+     Transparent above the horizon so layer 1 shows through. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="720" viewBox="0 0 1920 720">
+  <defs>
+    <linearGradient id="mtnA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7C9BB8"/><stop offset="1" stop-color="#5A7B9C"/>
+    </linearGradient>
+    <linearGradient id="mtnB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9DB8CE"/><stop offset="1" stop-color="#7C9BB8"/>
+    </linearGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5AA85A"/><stop offset="1" stop-color="#3E7F3E"/>
+    </linearGradient>
+  </defs>
+
+  <!-- distant mountains -->
+  <path d="M0 470 L180 340 L320 430 L470 300 L640 440 L800 350 L960 460
+           L1120 330 L1300 450 L1460 360 L1620 450 L1780 350 L1920 440 V560 H0 Z"
+        fill="url(#mtnA)"/>
+  <!-- nearer ridge -->
+  <path d="M0 520 L200 430 L380 510 L560 420 L760 520 L960 440 L1160 530
+           L1360 440 L1560 520 L1760 450 L1920 520 V600 H0 Z"
+        fill="url(#mtnB)"/>
+
+  <!-- far treeline -->
+  <path d="M0 560
+           Q 40 520, 80 560 Q 120 600, 160 556 Q 200 516, 240 558 Q 280 598, 320 560
+           Q 360 518, 400 562 Q 440 600, 480 558 Q 520 516, 560 560 Q 600 598, 640 562
+           Q 680 520, 720 560 Q 760 598, 800 558 Q 840 518, 880 560 Q 920 600, 960 560
+           Q 1000 518, 1040 558 Q 1080 598, 1120 562 Q 1160 520, 1200 560 Q 1240 598, 1280 560
+           Q 1320 518, 1360 558 Q 1400 598, 1440 562 Q 1480 520, 1520 560 Q 1560 598, 1600 560
+           Q 1640 518, 1680 558 Q 1720 598, 1760 562 Q 1800 520, 1840 560 Q 1880 596, 1920 558
+           V720 H0 Z"
+        fill="url(#far)"/>
+</svg>

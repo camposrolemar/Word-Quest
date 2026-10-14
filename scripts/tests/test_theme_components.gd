@@ -98,35 +98,33 @@ func _test_title_screen_structure() -> void:
 	if state == null:
 		return
 
-	# The four nodes whose parent paths were previously wrong.
-	_check(_has(state, "TitleContainer/FoliageTop/FoliageLeft"),
-		"FoliageLeft resolves under TitleContainer/FoliageTop")
-	_check(_has(state, "TitleContainer/FoliageTop/FoliageRight"),
-		"FoliageRight resolves under TitleContainer/FoliageTop")
-	_check(_has(state, "TitleContainer/CharacterPlaceholders/Char1"),
-		"Char1 resolves under TitleContainer/CharacterPlaceholders")
-	_check(_has(state, "TitleContainer/CharacterPlaceholders/Char2"),
-		"Char2 resolves under TitleContainer/CharacterPlaceholders")
+	# The title screen is now one generated illustration plus three transparent hit targets.
+	# The logo, subtitle plaque and both children are painted INTO that image, so there must
+	# be no live Label or logo TextureRect left declared here: any of them would draw a second
+	# copy of lettering or a second plank on top of the artwork.
+	_check(not _has(state, "LogoGroup"), "LogoGroup is gone; the logo is painted into the art")
+	_check(not _has(state, "Subtitle"), "Subtitle is gone; the plaque lettering is painted into the art")
+	_check(not _has(state, "SubtitlePlaque"), "SubtitlePlaque is gone; the plaque is painted into the art")
+	_check(not _has(state, "CharacterPlaceholders"), "CharacterPlaceholders is gone; both children are painted into the art")
+	for node_name: String in ["LogoSign", "SubtitlePlaque", "Char1", "Char2", "Line1", "Line2", "Subtitle"]:
+		_check(not _declared_types(TITLE_SCENE_PATH).has(node_name),
+			"%s is no longer declared" % node_name)
 
-	# None of them may remain direct children of the scene root.
-	_check(not _has(state, "FoliageLeft"), "FoliageLeft is not a direct root child")
-	_check(not _has(state, "FoliageRight"), "FoliageRight is not a direct root child")
-	_check(not _has(state, "Char1"), "Char1 is not a direct root child")
-	_check(not _has(state, "Char2"), "Char2 is not a direct root child")
-
-	# Containers that must survive the move.
-	_check(_has(state, "TitleContainer"), "TitleContainer still exists")
-	_check(_has(state, "TitleContainer/FoliageTop"), "FoliageTop still exists")
-	_check(_has(state, "TitleContainer/CharacterPlaceholders"), "CharacterPlaceholders still exists")
-
-	# Buttons.
+	# Actions: three real Buttons, still grouped so they cannot be rebuilt as one overlapping
+	# stack, and still reachable at the paths the navigation test clicks.
 	_check(_has(state, "ButtonContainer/PlayButton"), "TitleScreen declares PlayButton")
-	_check(_has(state, "ButtonContainer/SettingsButton"), "TitleScreen declares SettingsButton")
-	_check(_has(state, "ButtonContainer/CreditsButton"), "TitleScreen declares CreditsButton")
+	_check(_has(state, "ButtonContainer/SmallButtons"), "ButtonContainer/SmallButtons still exists")
+	_check(_has(state, "ButtonContainer/SmallButtons/SettingsButton"),
+		"TitleScreen declares SettingsButton in the corner group")
+	_check(_has(state, "ButtonContainer/SmallButtons/CreditsButton"),
+		"TitleScreen declares CreditsButton in the corner group")
 
-	# Leaf text.
-	_check(_has(state, "TitleContainer/TitleSign"), "TitleSign still exists")
-	_check(_has(state, "TitleContainer/Subtitle"), "Subtitle still exists")
+	# They must be Buttons, not empty Controls, and must carry no text: the painted boards
+	# already show PLAY, Settings and Credits.
+	var types: Dictionary = _declared_types(TITLE_SCENE_PATH)
+	for node_name: String in ["PlayButton", "SettingsButton", "CreditsButton"]:
+		_check(str(types.get(node_name, "")) == "Button",
+			"%s is a real Button so it can take focus and touch input" % node_name)
 
 
 func _test_character_select_structure() -> void:
@@ -151,8 +149,8 @@ func _test_backdrop_layering() -> void:
 
 	_check(_is_first_root_child(title, "SchoolBackdrop"),
 		"TitleScreen: SchoolBackdrop is the first root child (painted behind everything)")
-	_check(_declared_before(title, "SchoolBackdrop", "Background"),
-		"TitleScreen: Background is declared after SchoolBackdrop")
+	_check(_declared_before(title, "SchoolBackdrop", "ButtonContainer"),
+		"TitleScreen: the button layer is declared after SchoolBackdrop")
 	_check(_is_first_root_child(character, "Backdrop"),
 		"CharacterSelect: Backdrop is the first root child")
 	_check(_declared_before(character, "Backdrop", "Background"),
@@ -160,14 +158,15 @@ func _test_backdrop_layering() -> void:
 
 	# Ordering alone is not enough: an opaque overlay would hide the backdrop.
 	# Assert the declared colours so the backdrop is actually visible.
-	var title_colors: Dictionary = _declared_colors(TITLE_SCENE_PATH, ["SchoolBackdrop", "Background"])
+	# TitleScreen no longer declares a translucent Background tint: the illustration is a
+	# finished, colour-balanced image and a cream wash over it only desaturates it.
+	var title_colors: Dictionary = _declared_colors(TITLE_SCENE_PATH, ["SchoolBackdrop"])
 	_check(title_colors.has("SchoolBackdrop"), "TitleScreen: SchoolBackdrop declares a color")
-	_check(title_colors.has("Background"), "TitleScreen: Background declares a color")
-	if title_colors.has("SchoolBackdrop") and title_colors.has("Background"):
+	_check(not title_colors.has("Background"),
+		"TitleScreen: no tint layer is declared over the illustration")
+	if title_colors.has("SchoolBackdrop"):
 		_check(title_colors["SchoolBackdrop"].a >= 0.999,
-			"TitleScreen: SchoolBackdrop is fully opaque so it is not hidden by the tint above it")
-		_check(title_colors["Background"].a < 0.999,
-			"TitleScreen: Background is translucent so SchoolBackdrop shows through")
+			"TitleScreen: SchoolBackdrop is fully opaque so it is not hidden by anything above it")
 
 	var character_colors: Dictionary = _declared_colors(CHARACTER_SCENE_PATH, ["Backdrop", "Background"])
 	_check(character_colors.has("Backdrop"), "CharacterSelect: Backdrop declares a color")
@@ -274,6 +273,74 @@ func _parse_color(line: String) -> Variant:
 	for channel: int in mini(parts.size(), 4):
 		channels[channel] = parts[channel].strip_edges().to_float()
 	return Color(channels[0], channels[1], channels[2], channels[3])
+
+
+## Node names in the .tscn that declare a `script =` line. Lets the structure test check
+## that a node is still the upgraded component rather than an empty box of the same name,
+## which a path-only assertion cannot tell apart.
+func _declared_scripts(path: String) -> Dictionary:
+	var found: Dictionary = {}
+	var text: String = FileAccess.get_file_as_string(path)
+	if text.is_empty():
+		return found
+	for node_name: String in _node_names_with_property(text, "script = "):
+		found[node_name] = true
+	return found
+
+
+## Node type ("TextureRect", "Button", ...) for each declared node in the .tscn.
+func _declared_types(path: String) -> Dictionary:
+	var found: Dictionary = {}
+	var text: String = FileAccess.get_file_as_string(path)
+	if text.is_empty():
+		return found
+	for block: PackedStringArray in _node_blocks(text):
+		var header: PackedStringArray = str(block[0]).split(" name=\"")
+		if header.size() < 2:
+			continue
+		var tail: PackedStringArray = header[1].split("\" type=\"")
+		if tail.size() < 2:
+			continue
+		var type_tail: PackedStringArray = tail[1].split("\"")
+		if type_tail.is_empty():
+			continue
+		found[tail[0]] = type_tail[0]
+	return found
+
+
+## Splits a .tscn into `[node ...]` blocks, header first, so a property can be confirmed
+## to belong to the node being inspected rather than the next one down.
+func _node_blocks(text: String) -> Array:
+	var blocks: Array = []
+	var current: PackedStringArray = PackedStringArray()
+	for line: String in text.split("\n"):
+		var trimmed: String = line.strip_edges()
+		if trimmed.begins_with("[node "):
+			if not current.is_empty():
+				blocks.append(current)
+			current = PackedStringArray([trimmed])
+		elif not current.is_empty():
+			current.append(trimmed)
+	if not current.is_empty():
+		blocks.append(current)
+	return blocks
+
+
+## Names of nodes whose own block contains `property`.
+func _node_names_with_property(text: String, property: String) -> PackedStringArray:
+	var names: PackedStringArray = PackedStringArray()
+	for block: PackedStringArray in _node_blocks(text):
+		var found: bool = false
+		for line: String in block:
+			if line.begins_with(property):
+				found = true
+				break
+		if not found:
+			continue
+		var header: PackedStringArray = str(block[0]).split(" name=\"")
+		if header.size() >= 2:
+			names.append(str(header[1]).split("\"")[0])
+	return names
 
 
 func _check(condition: bool, message: String) -> void:

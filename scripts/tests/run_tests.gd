@@ -30,7 +30,10 @@ const SCENE_TREE_TESTS: Array = [
 ## Scene-driven tests: run as separate processes because they quit the live tree.
 const SCENE_TESTS: Array = [
 	{"name": "test_title_navigation", "scene": "res://scenes/ui/test_navigation_harness.tscn", "frames": 900},
+	{"name": "test_title_input", "scene": "res://scenes/ui/test_title_input_harness.tscn", "frames": 900},
 	{"name": "test_village_flow", "scene": "res://scenes/ui/test_village_harness.tscn", "frames": 1800},
+	{"name": "test_ui_layout", "scene": "res://scenes/ui/test_ui_layout_harness.tscn", "frames": 900},
+	{"name": "test_day1_activity", "scene": "res://scenes/ui/test_day1_harness.tscn", "frames": 900},
 ]
 
 var _results: Array[Dictionary] = []
@@ -63,11 +66,22 @@ func _run_scene_tree_test(path: String) -> void:
 	if script == null:
 		_record(label, false, "test script failed to load")
 		return
+	# Guard before calling new(): instantiating a script that failed to compile aborts the
+	# whole function, which would silently drop this test from the results instead of
+	# reporting it as a failure. can_instantiate() answers that safely.
+	if not script.can_instantiate():
+		_record(label, false, "test script does not compile")
+		return
 	# Instantiated as a detached MainLoop: its own quit() cannot end this runner, and the
 	# verdict is read from the failure counter the test maintains itself.
 	var instance: SceneTree = script.new() as SceneTree
 	if instance == null:
 		_record(label, false, "test script is not a SceneTree")
+		return
+	if instance.get("_failures") == null:
+		# A script that failed to compile still exits 0, so an absent failure counter is
+		# treated as a failure rather than silently counted as a pass.
+		_record(label, false, "test script did not compile (no _failures counter)")
 		return
 	instance._initialize()
 	var failures: int = int(instance.get("_failures"))
@@ -91,17 +105,31 @@ func _run_scene_test(entry: Dictionary) -> void:
 	])
 	var output: Array = []
 	var code: int = OS.execute(GODOT_EXE, args, output, true)
-	# Surface any real script errors the child reported.
+	# Godot exits 0 even when a script failed to compile, so the exit code alone is not
+	# enough. Scan the child's output for engine errors as well, otherwise a broken
+	# build would be reported as a passing suite.
 	var combined: String = ""
 	for chunk: Variant in output:
 		combined += str(chunk)
+	var script_errors: int = 0
+	var result_line: String = ""
 	for line: String in combined.split("\n"):
 		var trimmed: String = line.strip_edges()
-		if trimmed.begins_with("RESULT:"):
+		if trimmed.contains("SCRIPT ERROR") or trimmed.contains("Parse Error") or trimmed.contains("Failed to load script"):
+			script_errors += 1
 			print("    %s" % trimmed)
-		elif trimmed.contains("SCRIPT ERROR") or trimmed.contains("Parse Error"):
-			print("    %s" % trimmed)
-	_record(label, code == 0, "exit code %d" % code)
+		elif trimmed.begins_with("RESULT:"):
+			result_line = trimmed
+	if not result_line.is_empty():
+		print("    %s" % result_line)
+
+	if code != 0:
+		_record(label, false, "exit code %d" % code)
+		return
+	if script_errors > 0:
+		_record(label, false, "%d engine error(s) during the run" % script_errors)
+		return
+	_record(label, true, "clean")
 
 
 func _record(label: String, passed: bool, detail: String) -> void:

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: primary green action button.
+
+     SILHOUETTE-FIRST, tight-cropped, no painted drop shadow. See btn_cream.svg for the
+     full rationale: the old art's transparent padding and 58px slice made a 9-slice
+     button render as a thin bar with a duplicated shadow blob beneath it.
+     9-slice border: 26px. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128" viewBox="0 0 256 128">
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6FD65E"/>
+      <stop offset="0.45" stop-color="#4CAF3D"/>
+      <stop offset="1" stop-color="#3B8F2E"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="248" height="120" rx="24" fill="url(#face)" stroke="#3A2314" stroke-width="8"/>
+  <path d="M30 8 H226 A18 18 0 0 1 244 22 V26 C 180 16, 80 30, 12 22 A18 18 0 0 1 30 8 Z" fill="url(#gloss)"/>
+  <path d="M14 102 C 80 112, 180 100, 242 108 V112 A10 10 0 0 1 232 124 H24 A10 10 0 0 1 14 112 Z" fill="#2F7A24" opacity="0.4"/>
+</svg>

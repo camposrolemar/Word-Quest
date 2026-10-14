@@ -7,13 +7,17 @@ extends CharacterBody2D
 ## both schemes work at once without any project-setting changes. Collision uses
 ## move_and_slide() so buildings, fences and map edges genuinely block movement
 ## instead of being decorative.
+##
+## The figure is drawn in code because the repository ships no character sprites. It is
+## a deliberate storybook stand-in: readable silhouette, walk cycle, and a clear facing
+## direction so the learner can tell where they are facing.
 
-const SPEED: float = 260.0
-const ACCELERATION: float = 2600.0
-const FRICTION: float = 2400.0
+const SPEED: float = 265.0
+const ACCELERATION: float = 2800.0
+const FRICTION: float = 2600.0
 const BODY_RADIUS: float = 18.0
 
-## Injected by the map so the joystick and the keyboard never fight each other.
+## Set by the map every frame; combined with the keyboard inside _read_direction().
 var joystick_vector: Vector2 = Vector2.ZERO
 var facing: Vector2 = Vector2.DOWN
 var character_id: String = "ana"
@@ -45,10 +49,7 @@ func palette_for(character: String) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var direction: Vector2 = _read_direction()
-	if is_frozen:
-		direction = Vector2.ZERO
-
+	var direction: Vector2 = Vector2.ZERO if is_frozen else _read_direction()
 	if direction.length_squared() > 1.0:
 		direction = direction.normalized()
 
@@ -57,7 +58,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity = velocity.move_toward(direction * SPEED, ACCELERATION * delta)
 		facing = direction.normalized()
-		_bob += delta * 9.0
+		_bob += delta * 10.0
 
 	move_and_slide()
 
@@ -80,24 +81,43 @@ func _draw() -> void:
 	var skin: Color = _palette.get("skin", Color(0.88, 0.70, 0.55))
 	var hair: Color = _palette.get("hair", Color(0.28, 0.17, 0.11))
 	var shirt: Color = _palette.get("shirt", Color(0.86, 0.36, 0.42))
-	var step: float = 0.0
-	if is_walking():
-		step = sin(_bob) * 4.0
+	var trousers: Color = Color(0.26, 0.30, 0.44)
+	var outline: Color = UITheme.COLOR_WOOD_DARKEST
+	var step: float = sin(_bob) * 4.5 if is_walking() else 0.0
+	var lean: Vector2 = facing * 2.0
 
-	draw_circle(Vector2(0, 20), 16.0, Color(0, 0, 0, 0.18))
-	# legs
-	draw_line(Vector2(-6, 8), Vector2(-7, 20 + step), Color(0.25, 0.25, 0.35), 6.0)
-	draw_line(Vector2(6, 8), Vector2(7, 20 - step), Color(0.25, 0.25, 0.35), 6.0)
-	# body
-	draw_circle(Vector2.ZERO, 14.0, shirt)
-	draw_arc(Vector2.ZERO, 14.0, 0.0, TAU, 24, UITheme.COLOR_WOOD_DARK, 2.5)
+	# contact shadow
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_circle(Vector2(0, 24), 15.0, Color(0, 0, 0, 0.20))
+
+	# legs, swinging while walking
+	draw_line(Vector2(-5, 10), Vector2(-6 - step, 22), outline, 6.5)
+	draw_line(Vector2(5, 10), Vector2(6 + step, 22), outline, 6.5)
+
+	# torso
+	var body_centre: Vector2 = lean * 0.5
+	draw_circle(body_centre, 13.0, shirt)
+	draw_arc(body_centre, 13.0, 0.0, TAU, 26, outline, 2.6)
+
+	# arms
+	var swing: float = step * 0.8
+	draw_line(body_centre + Vector2(-11, 1), body_centre + Vector2(-15, 11) + Vector2(-swing, 0), outline, 5.5)
+	draw_line(body_centre + Vector2(11, 1), body_centre + Vector2(15, 11) + Vector2(swing, 0), outline, 5.5)
+
 	# head
-	var head: Vector2 = Vector2(0, -16)
-	draw_circle(head, 13.0, skin)
-	draw_arc(head, 13.0, 0.0, TAU, 24, UITheme.COLOR_WOOD_DARK, 2.5)
-	# face direction hint
-	var look: Vector2 = Vector2(facing.x * 4.0, facing.y * 2.0)
-	draw_circle(head + look + Vector2(-4, -2), 2.0, Color(0.12, 0.09, 0.07))
-	draw_circle(head + look + Vector2(4, -2), 2.0, Color(0.12, 0.09, 0.07))
+	var head: Vector2 = body_centre + Vector2(lean.x, -18 + lean.y)
+	draw_circle(head, 12.5, skin)
+	draw_arc(head, 12.5, 0.0, TAU, 26, outline, 2.6)
+
 	# hair cap
-	draw_arc(head, 13.0, PI, TAU, 20, hair, 8.0)
+	draw_arc(head, 12.5, PI, TAU, 22, hair, 8.0)
+
+	# eyes track the facing direction so the pose is unambiguous
+	var look: Vector2 = Vector2(facing.x * 3.2, facing.y * 1.6)
+	if facing.y < -0.4:
+		look = Vector2(facing.x * 2.6, -1.0)
+	draw_circle(head + look + Vector2(-4.0, -1.5), 2.1, outline)
+	draw_circle(head + look + Vector2(4.0, -1.5), 2.1, outline)
+
+	# small selection ring so the player never loses themselves in the scenery
+	draw_arc(Vector2(0, 24), 19.0, 0.0, TAU, 24, Color(1, 1, 1, 0.35), 2.0)

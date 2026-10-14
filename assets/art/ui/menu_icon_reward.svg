@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- My Rewards: gift box with a ribbon. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="disc" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FFA8BE"/><stop offset="1" stop-color="#D63A5C"/>
+    </linearGradient>
+    <linearGradient id="box" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF8FA3"/><stop offset="1" stop-color="#E0483A"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="58" fill="url(#disc)" stroke="#3A2314" stroke-width="8"/>
+  <rect x="26" y="54" width="76" height="54" rx="10" fill="url(#box)" stroke="#3A2314" stroke-width="7"/>
+  <rect x="20" y="38" width="88" height="22" rx="9" fill="#FFB3C4" stroke="#3A2314" stroke-width="7"/>
+  <rect x="56" y="38" width="16" height="70" fill="#FFC61A" stroke="#3A2314" stroke-width="6"/>
+  <path d="M64 38 C 44 38, 34 26, 42 18 C 50 10, 62 20, 64 34 Z"
+        fill="#FFC61A" stroke="#3A2314" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M64 38 C 84 38, 94 26, 86 18 C 78 10, 66 20, 64 34 Z"
+        fill="#FFD97A" stroke="#3A2314" stroke-width="6" stroke-linejoin="round"/>
+</svg>

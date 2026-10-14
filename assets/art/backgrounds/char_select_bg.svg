@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: Character Selection backdrop. Authored 1600x900, i.e. exactly 16:9, so a
+     KEEP_ASPECT_COVERED TextureRect maps it 1:1 onto the 1280x720 design viewport with no
+     stretch and nothing pushed off the edge.
+
+     Why this exists instead of the shared three-layer VillageBackdrop: that art is authored
+     1920x720 (2.67:1) and deliberately overflows a 16:9 viewport by 640px. On this screen
+     the character cards cover the middle 55% of the width, so the only scenery that survives
+     is the strip at each side, and the overflow guarantee meant the school landed hard
+     against the right edge and the palm sat half-hidden behind the cards.
+
+     Composition: the four cards occupy art x 240..1360, y 214..526, so this file keeps that
+     band to sky and ridge, and puts a palm low on the left (crown at y 470, clear of the
+     carousel arrows) and the school low on the right (y 600..800, clear of the right arrow)
+     where both read whole. Explicit shapes and gradients only: Godot rasterises SVG through
+     ThorVG, which silently drops filters. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2FA8E8"/>
+      <stop offset="0.55" stop-color="#6FC9F2"/>
+      <stop offset="1" stop-color="#B6E7F8"/>
+    </linearGradient>
+    <linearGradient id="meadow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#63C24A"/>
+      <stop offset="1" stop-color="#3E9430"/>
+    </linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#F7E9C8"/>
+      <stop offset="1" stop-color="#E3CB9C"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E0705F"/>
+      <stop offset="1" stop-color="#B0432F"/>
+    </linearGradient>
+    <linearGradient id="trunk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9A7540"/>
+      <stop offset="1" stop-color="#6E501F"/>
+    </linearGradient>
+  </defs>
+
+  <!-- ===================== sky ===================== -->
+  <rect x="0" y="0" width="1600" height="620" fill="url(#sky)"/>
+
+  <!-- sun, placed in the clear patch between BACK and the header board -->
+  <circle cx="322" cy="122" r="70" fill="#FFF3C4" opacity="0.85"/>
+  <circle cx="322" cy="122" r="104" fill="#FFF3C4" opacity="0.25"/>
+
+  <!-- clouds -->
+  <g fill="#FFFFFF" opacity="0.92" stroke="#BFE6F7" stroke-width="4">
+    <path d="M170 200 C 150 160, 210 138, 240 162 C 258 128, 322 130, 336 168 C 380 160, 404 206, 372 224 H182 C 158 224, 154 208, 170 200 Z"/>
+    <path d="M640 128 C 624 96, 672 78, 696 98 C 710 70, 762 72, 774 104 C 810 98, 830 136, 802 150 H650 C 630 150, 626 138, 640 128 Z"/>
+    <path d="M1320 268 C 1302 232, 1356 212, 1382 234 C 1398 202, 1456 204, 1470 240 C 1510 234, 1532 276, 1500 292 H1332 C 1310 292, 1306 278, 1320 268 Z"/>
+    <path d="M980 356 C 962 322, 1016 302, 1042 324 C 1058 292, 1116 294, 1130 330 C 1170 324, 1192 366, 1160 382 H992 C 970 382, 966 368, 980 356 Z"/>
+  </g>
+
+  <!-- ===================== distant ridge ===================== -->
+  <path d="M0 520 L150 402 L268 470 L392 386 L520 470 L640 404 L760 468 L880 400
+           L1010 474 L1130 410 L1250 470 L1380 398 L1500 466 L1600 428 V640 H0 Z"
+        fill="#7C93B8" opacity="0.85"/>
+  <path d="M0 556 L180 470 L320 528 L470 462 L620 528 L780 468 L940 530 L1100 470
+           L1260 530 L1420 466 L1600 528 V660 H0 Z"
+        fill="#5E7A9E" opacity="0.8"/>
+  <!-- snow caps -->
+  <g fill="#E8F2FA" opacity="0.9">
+    <path d="M392 386 L424 410 L410 416 L392 410 L374 418 L360 410 Z"/>
+    <path d="M880 400 L912 424 L898 430 L880 424 L862 432 L848 424 Z"/>
+    <path d="M1380 398 L1412 422 L1398 428 L1380 422 L1362 430 L1348 422 Z"/>
+  </g>
+
+  <!-- ===================== mid hills ===================== -->
+  <path d="M0 596 C 200 548, 380 588, 560 566 C 760 540, 940 592, 1140 566
+           C 1320 544, 1460 586, 1600 560 V700 H0 Z" fill="#3E9430"/>
+  <path d="M0 636 C 220 600, 400 634, 600 614 C 820 592, 1000 638, 1200 614
+           C 1380 594, 1500 630, 1600 610 V740 H0 Z" fill="#4FA83A"/>
+
+  <!-- ===================== meadow ===================== -->
+  <path d="M0 664 C 240 640, 460 672, 700 652 C 940 632, 1180 668, 1400 648
+           C 1500 640, 1560 648, 1600 644 V900 H0 Z" fill="url(#meadow)"/>
+
+  <!-- grass tufts along the meadow -->
+  <g stroke="#2F7A24" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.75">
+    <path d="M60 700 L52 676 M74 700 L82 674 M96 700 L92 680"/>
+    <path d="M340 690 L332 668 M356 690 L364 666"/>
+    <path d="M1180 686 L1172 664 M1196 686 L1204 662"/>
+    <path d="M1460 700 L1452 676 M1476 700 L1484 674"/>
+    <path d="M240 830 L232 804 M256 830 L264 802 M280 830 L276 808"/>
+    <path d="M1240 840 L1232 814 M1256 840 L1264 812"/>
+  </g>
+
+  <!-- low bushes breaking up the flat meadow green. Two-tone with a dark base and a lighter
+       crown: a single pale ellipse at meadow-adjacent tone read as a stray ring floating
+       behind the name field rather than as vegetation. -->
+  <g>
+    <g fill="#2F7A24" opacity="0.55">
+      <ellipse cx="470" cy="688" rx="88" ry="26"/>
+      <ellipse cx="1120" cy="678" rx="74" ry="22"/>
+      <ellipse cx="700" cy="710" rx="66" ry="20"/>
+    </g>
+    <g fill="#57BE42">
+      <ellipse cx="466" cy="676" rx="80" ry="24"/>
+      <ellipse cx="1116" cy="667" rx="67" ry="20"/>
+      <ellipse cx="697" cy="699" rx="60" ry="18"/>
+    </g>
+    <g fill="#7ED45F" opacity="0.8">
+      <ellipse cx="452" cy="668" rx="46" ry="13"/>
+      <ellipse cx="1104" cy="660" rx="38" ry="11"/>
+      <ellipse cx="688" cy="693" rx="34" ry="10"/>
+    </g>
+  </g>
+
+  <!-- ===================== left palm ===================== -->
+  <g>
+    <!-- the trunk runs out through the bottom edge, as a foreground framing element should;
+         ending it on a rounded cap in mid-air left it looking chopped off -->
+    <path d="M156 900 C 150 800, 158 700, 172 612 C 180 566, 184 522, 182 486"
+          fill="none" stroke="#3A2314" stroke-width="34" stroke-linecap="round"/>
+    <path d="M156 900 C 150 800, 158 700, 172 612 C 180 566, 184 522, 182 486"
+          fill="none" stroke="url(#trunk)" stroke-width="22" stroke-linecap="round"/>
+    <!-- crown kept inside x 40..300 and below y 440 so it clears the carousel arrows -->
+    <g stroke="#1D5F1C" stroke-width="7" stroke-linejoin="round" fill="#3E9430">
+      <path d="M182 486 C 140 440, 74 438, 44 470 C 86 496, 142 506, 182 486 Z"/>
+      <path d="M182 486 C 150 424, 152 366, 186 330 C 210 372, 206 438, 182 486 Z"/>
+      <path d="M182 486 C 224 430, 286 424, 320 452 C 280 486, 222 500, 182 486 Z"/>
+      <path d="M182 486 C 232 470, 280 490, 296 528 C 252 544, 206 524, 182 486 Z"/>
+      <path d="M182 486 C 134 486, 96 520, 92 560 C 132 560, 168 528, 182 486 Z"/>
+    </g>
+    <g stroke="#1D5F1C" stroke-width="6" stroke-linejoin="round" fill="#63C24A">
+      <path d="M182 480 C 146 448, 96 448, 70 470 C 104 486, 146 490, 182 480 Z"/>
+      <path d="M182 480 C 156 434, 158 392, 180 362 C 196 396, 194 442, 182 480 Z"/>
+    </g>
+    <circle cx="168" cy="498" r="11" fill="#8A5220" stroke="#3A2314" stroke-width="5"/>
+    <circle cx="196" cy="504" r="10" fill="#8A5220" stroke="#3A2314" stroke-width="5"/>
+  </g>
+
+  <!-- ===================== right school ===================== -->
+  <g>
+    <!-- fully inside the frame: x 1360..1570, y 604..806 -->
+    <rect x="1384" y="668" width="176" height="132" rx="8" fill="url(#wall)" stroke="#3A2314" stroke-width="7"/>
+    <path d="M1370 672 L1472 604 L1574 672 L1558 684 L1472 626 L1386 684 Z"
+          fill="url(#roof)" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+    <rect x="1404" y="700" width="52" height="44" rx="6" fill="#9FE0F7" stroke="#3A2314" stroke-width="6"/>
+    <rect x="1488" y="700" width="52" height="44" rx="6" fill="#9FE0F7" stroke="#3A2314" stroke-width="6"/>
+    <g stroke="#3A2314" stroke-width="4" opacity="0.8">
+      <path d="M1430 700 V744 M1404 722 H1456 M1514 700 V744 M1488 722 H1540"/>
+    </g>
+    <rect x="1442" y="752" width="60" height="48" rx="6" fill="#8A5220" stroke="#3A2314" stroke-width="6"/>
+    <rect x="1374" y="790" width="196" height="14" rx="6" fill="#D8C49A" stroke="#3A2314" stroke-width="6"/>
+  </g>
+
+  <!-- ===================== fence across the meadow ===================== -->
+  <!-- Sits below the school's footing (y 806) instead of straight across its doorway, and
+       low enough in the frame to stay behind START MY JOURNEY rather than through it. -->
+  <g stroke="#3A2314" stroke-width="6" stroke-linejoin="round">
+    <g fill="#C9A97A">
+      <rect x="40" y="812" width="18" height="76" rx="6"/>
+      <rect x="140" y="812" width="18" height="76" rx="6"/>
+      <rect x="240" y="812" width="18" height="76" rx="6"/>
+      <rect x="340" y="812" width="18" height="76" rx="6"/>
+      <rect x="440" y="812" width="18" height="76" rx="6"/>
+      <rect x="1160" y="812" width="18" height="76" rx="6"/>
+      <rect x="1260" y="812" width="18" height="76" rx="6"/>
+      <rect x="1360" y="812" width="18" height="76" rx="6"/>
+      <rect x="1460" y="812" width="18" height="76" rx="6"/>
+      <rect x="1560" y="812" width="18" height="76" rx="6"/>
+    </g>
+    <g fill="#D8BC8C">
+      <rect x="20" y="828" width="1500" height="14" rx="7"/>
+      <rect x="20" y="862" width="1500" height="14" rx="7"/>
+    </g>
+  </g>
+
+  <!-- ===================== flowers ===================== -->
+  <g stroke="#3A2314" stroke-width="5" stroke-linecap="round">
+    <g fill="#F2708A"><path d="M120 764 V740"/><circle cx="120" cy="732" r="12"/></g>
+    <g fill="#FFC61A"><path d="M196 780 V756"/><circle cx="196" cy="748" r="12"/></g>
+    <g fill="#F2708A"><path d="M286 768 V744"/><circle cx="286" cy="736" r="12"/></g>
+    <g fill="#FFFFFF"><path d="M372 786 V762"/><circle cx="372" cy="754" r="12"/></g>
+    <g fill="#FFC61A"><path d="M1136 770 V746"/><circle cx="1136" cy="738" r="12"/></g>
+    <g fill="#F2708A"><path d="M1214 784 V760"/><circle cx="1214" cy="752" r="12"/></g>
+    <g fill="#FFFFFF"><path d="M1288 766 V742"/><circle cx="1288" cy="734" r="12"/></g>
+    <g fill="#FFC61A"><path d="M1334 788 V764"/><circle cx="1334" cy="756" r="12"/></g>
+  </g>
+
+  <!-- warm haze so the cream cards keep their contrast against the meadow -->
+  <rect x="0" y="0" width="1600" height="900" fill="#FFF3D6" opacity="0.12"/>
+</svg>

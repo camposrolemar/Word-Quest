@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ landmark: Sari-Sari Store. Striped awning, hanging goods, sign board.
+     Transparent background. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FBEBC4"/><stop offset="1" stop-color="#E6CE9E"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="128" cy="238" rx="104" ry="16" fill="#2A1A0C" opacity="0.16"/>
+
+  <!-- stall body -->
+  <rect x="34" y="112" width="188" height="124" rx="10" fill="url(#wall)"
+        stroke="#3A2314" stroke-width="8"/>
+  <!-- counter -->
+  <rect x="26" y="186" width="204" height="52" rx="10" fill="#C08240" stroke="#3A2314" stroke-width="8"/>
+  <g stroke="#8A5220" stroke-width="4" opacity="0.6">
+    <path d="M26 206 H230 M26 224 H230"/>
+  </g>
+
+  <!-- awning -->
+  <g>
+    <path d="M18 78 H238 V116 H18 Z" fill="#FFF3D6" stroke="#3A2314" stroke-width="8" stroke-linejoin="round"/>
+    <g fill="#E0483A" stroke="#3A2314" stroke-width="5">
+      <path d="M30 78 H62 L54 116 H22 Z"/>
+      <path d="M90 78 H122 L122 116 H82 Z"/>
+      <path d="M150 78 H182 L190 116 H150 Z"/>
+      <path d="M210 78 H238 L242 116 H202 Z"/>
+    </g>
+    <path d="M18 112 H238" stroke="#3A2314" stroke-width="7"/>
+  </g>
+  <!-- awning posts -->
+  <g stroke="#3A2314" stroke-width="7" stroke-linecap="round">
+    <path d="M24 116 V190 M232 116 V190"/>
+  </g>
+
+  <!-- hanging goods -->
+  <g stroke="#3A2314" stroke-width="5">
+    <circle cx="72" cy="146" r="12" fill="#F2708A"/>
+    <circle cx="104" cy="146" r="12" fill="#FFC61A"/>
+    <circle cx="152" cy="146" r="12" fill="#6FCB6B"/>
+    <circle cx="184" cy="146" r="12" fill="#5C9BE0"/>
+  </g>
+  <path d="M60 134 H196" stroke="#3A2314" stroke-width="5" opacity="0.5"/>
+
+  <!-- sign board -->
+  <rect x="70" y="30" width="116" height="40" rx="12" fill="#8A5220" stroke="#3A2314" stroke-width="8"/>
+  <g stroke="#FFF3D6" stroke-width="8" stroke-linecap="round" opacity="0.9">
+    <path d="M92 50 H164"/>
+  </g>
+</svg>

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ backdrop layer 3 (fast parallax): the school, palm trees and the meadow in front.
+     Transparent above the ground line so the far layer shows through. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="720" viewBox="0 0 1920 720">
+  <defs>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7AC95A"/><stop offset="0.5" stop-color="#5FBF4A"/>
+      <stop offset="1" stop-color="#43A03A"/>
+    </linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FBEFC8"/><stop offset="1" stop-color="#E4CFA0"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#E0705A"/><stop offset="1" stop-color="#B8432F"/>
+    </linearGradient>
+    <linearGradient id="frond" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#6FCB6B"/><stop offset="1" stop-color="#2F7A24"/>
+    </linearGradient>
+  </defs>
+
+  <!-- meadow -->
+  <path d="M0 590 C 320 566, 640 610, 960 588 C 1280 566, 1600 608, 1920 586 V720 H0 Z"
+        fill="url(#grass)"/>
+  <path d="M0 590 C 320 566, 640 610, 960 588 C 1280 566, 1600 608, 1920 586"
+        fill="none" stroke="#2F7A24" stroke-width="6" opacity="0.5"/>
+
+  <!-- school building -->
+  <g transform="translate(1180 400)">
+    <rect x="0" y="80" width="420" height="190" rx="10" fill="url(#wall)" stroke="#3A2314" stroke-width="9"/>
+    <path d="M-16 88 L210 18 L436 88 Z" fill="url(#roof)" stroke="#3A2314"
+          stroke-width="9" stroke-linejoin="round"/>
+    <rect x="52" y="118" width="316" height="34" rx="9" fill="#2F7A24" stroke="#3A2314" stroke-width="7"/>
+    <path d="M96 135 H324" stroke="#FFF3D6" stroke-width="8" stroke-linecap="round" opacity="0.85"/>
+    <g fill="#8FD8F7" stroke="#3A2314" stroke-width="7">
+      <rect x="40" y="172" width="62" height="50" rx="5"/>
+      <rect x="130" y="172" width="62" height="50" rx="5"/>
+      <rect x="220" y="172" width="62" height="50" rx="5"/>
+      <rect x="310" y="172" width="62" height="50" rx="5"/>
+    </g>
+    <g stroke="#3A2314" stroke-width="5">
+      <path d="M71 172 V222 M161 172 V222 M251 172 V222 M341 172 V222"/>
+    </g>
+    <rect x="182" y="232" width="62" height="38" rx="5" fill="#8A5220" stroke="#3A2314" stroke-width="7"/>
+  </g>
+
+  <!-- palm left -->
+  <g transform="translate(240 250)">
+    <path d="M40 360 C 32 250, 34 180, 40 110" fill="none" stroke="#3A2314"
+          stroke-width="30" stroke-linecap="round"/>
+    <path d="M40 360 C 32 250, 34 180, 40 110" fill="none" stroke="#9A7540"
+          stroke-width="20" stroke-linecap="round"/>
+    <g fill="url(#frond)" stroke="#2A5E1C" stroke-width="7" stroke-linejoin="round">
+      <path d="M40 110 C -26 88, -56 120, -42 158 C -12 146, 20 130, 40 110 Z"/>
+      <path d="M40 110 C 106 88, 136 120, 122 158 C 92 146, 60 130, 40 110 Z"/>
+      <path d="M40 110 C 8 60, 34 36, 72 44 C 68 76, 54 98, 40 110 Z"/>
+      <path d="M40 110 C 74 62, 48 38, 12 46 C 16 78, 28 100, 40 110 Z"/>
+    </g>
+    <circle cx="58" cy="132" r="16" fill="#8A5220" stroke="#3A2314" stroke-width="7"/>
+    <circle cx="30" cy="138" r="14" fill="#8A5220" stroke="#3A2314" stroke-width="7"/>
+  </g>
+
+  <!-- palm right -->
+  <g transform="translate(1640 280) scale(0.86)">
+    <path d="M40 360 C 32 250, 34 180, 40 110" fill="none" stroke="#3A2314"
+          stroke-width="30" stroke-linecap="round"/>
+    <path d="M40 360 C 32 250, 34 180, 40 110" fill="none" stroke="#9A7540"
+          stroke-width="20" stroke-linecap="round"/>
+    <g fill="url(#frond)" stroke="#2A5E1C" stroke-width="7" stroke-linejoin="round">
+      <path d="M40 110 C -26 88, -56 120, -42 158 C -12 146, 20 130, 40 110 Z"/>
+      <path d="M40 110 C 106 88, 136 120, 122 158 C 92 146, 60 130, 40 110 Z"/>
+      <path d="M40 110 C 8 60, 34 36, 72 44 C 68 76, 54 98, 40 110 Z"/>
+    </g>
+  </g>
+
+  <!-- bushes and flowers on the meadow -->
+  <g fill="#3E9430">
+    <ellipse cx="600" cy="606" rx="70" ry="30"/>
+    <ellipse cx="900" cy="616" rx="90" ry="34"/>
+    <ellipse cx="1420" cy="608" rx="76" ry="30"/>
+  </g>
+  <g stroke="#2F7A24" stroke-width="5" stroke-linecap="round">
+    <path d="M620 606 V580 M660 600 V570 M700 608 V582 M880 616 V586 M920 610 V578 M960 618 V590"/>
+  </g>
+  <g>
+    <circle cx="620" cy="574" r="12" fill="#F2708A" stroke="#3A2314" stroke-width="4"/>
+    <circle cx="660" cy="564" r="10" fill="#FFC61A" stroke="#3A2314" stroke-width="4"/>
+    <circle cx="700" cy="576" r="11" fill="#FFFFFF" stroke="#3A2314" stroke-width="4"/>
+    <circle cx="880" cy="580" r="12" fill="#FFFFFF" stroke="#3A2314" stroke-width="4"/>
+    <circle cx="920" cy="572" r="10" fill="#F2708A" stroke="#3A2314" stroke-width="4"/>
+    <circle cx="960" cy="584" r="11" fill="#FFC61A" stroke="#3A2314" stroke-width="4"/>
+  </g>
+</svg>

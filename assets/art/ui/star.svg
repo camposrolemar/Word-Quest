@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: glowing gold star for level, rewards and ratings. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0.45" stop-color="#FFD75E" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#FFD75E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#FFF0A8"/>
+      <stop offset="0.45" stop-color="#FFC61A"/>
+      <stop offset="1" stop-color="#E39B00"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="62" fill="url(#halo)"/>
+  <path d="M64 14 L79 49 L117 53 L88 79 L96 116 L64 96 L32 116 L40 79 L11 53 L49 49 Z"
+        fill="url(#gold)" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M64 32 L73 55 L97 58 L78 75 L84 99 L64 86 Z" fill="#FFF3C4" opacity="0.6"/>
+</svg>

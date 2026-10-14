@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ Day 1 word art: "guardians" - two grown-ups watching over the village.
+     480x360. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6FCBF0"/><stop offset="1" stop-color="#C8EEFB"/>
+    </linearGradient>
+    <linearGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFF3B0" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#FFF3B0" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="360" fill="url(#sky)"/>
+  <circle cx="240" cy="150" r="150" fill="url(#glow)"/>
+  <g fill="#FFFFFF" opacity="0.9">
+    <ellipse cx="86" cy="62" rx="46" ry="22"/><ellipse cx="118" cy="56" rx="30" ry="18"/>
+  </g>
+
+  <path d="M0 240 C 160 226, 320 250, 480 236 V360 H0 Z" fill="#5FBF4A"/>
+
+  <!-- protective halo arc over the village -->
+  <path d="M110 190 A 140 140 0 0 1 370 190" fill="none" stroke="#FFC61A"
+        stroke-width="12" stroke-linecap="round" opacity="0.75"/>
+
+  <!-- guardian 1: a farmer with a hat -->
+  <g transform="translate(132 130)">
+    <ellipse cx="46" cy="212" rx="52" ry="11" fill="#2A1A0C" opacity="0.16"/>
+    <rect x="14" y="96" width="64" height="86" rx="12" fill="#6B5636" stroke="#3A2314" stroke-width="7"/>
+    <circle cx="46" cy="58" r="34" fill="#E8B98C" stroke="#3A2314" stroke-width="7"/>
+    <path d="M2 46 L46 20 L90 46 Z" fill="#D89B55" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+    <rect x="-6" y="44" width="104" height="12" rx="6" fill="#C08240" stroke="#3A2314" stroke-width="7"/>
+    <g fill="#2A1A0C"><circle cx="35" cy="60" r="4.4"/><circle cx="57" cy="60" r="4.4"/></g>
+    <path d="M36 74 C 42 82, 50 82, 56 74" fill="none" stroke="#3A2314" stroke-width="4.5" stroke-linecap="round"/>
+    <rect x="20" y="178" width="20" height="40" rx="8" fill="#3E5C86" stroke="#3A2314" stroke-width="6"/>
+    <rect x="52" y="178" width="20" height="40" rx="8" fill="#3E5C86" stroke="#3A2314" stroke-width="6"/>
+  </g>
+
+  <!-- guardian 2: a woman with a basket -->
+  <g transform="translate(258 138)">
+    <ellipse cx="46" cy="204" rx="52" ry="11" fill="#2A1A0C" opacity="0.16"/>
+    <path d="M14 92 H78 L86 182 H6 Z" fill="#8A6BC4" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+    <circle cx="46" cy="54" r="33" fill="#F2C9A0" stroke="#3A2314" stroke-width="7"/>
+    <path d="M13 46 C 13 8, 79 8, 79 46 C 70 26, 22 26, 13 46 Z" fill="#3A2314"/>
+    <path d="M13 46 C 4 70, 8 88, 16 96 M79 46 C 88 70, 84 88, 76 96" fill="#3A2314"/>
+    <g fill="#2A1A0C"><circle cx="35" cy="56" r="4.2"/><circle cx="57" cy="56" r="4.2"/></g>
+    <path d="M37 70 C 42 77, 50 77, 55 70" fill="none" stroke="#3A2314" stroke-width="4.5" stroke-linecap="round"/>
+    <!-- basket -->
+    <path d="M80 120 H124 L118 160 H86 Z" fill="#C08240" stroke="#3A2314" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M88 128 C 96 112, 112 112, 118 128" fill="none" stroke="#3A2314" stroke-width="5"/>
+    <rect x="14" y="178" width="18" height="32" rx="7" fill="#5C3A22" stroke="#3A2314" stroke-width="6"/>
+    <rect x="56" y="178" width="18" height="32" rx="7" fill="#5C3A22" stroke="#3A2314" stroke-width="6"/>
+  </g>
+</svg>

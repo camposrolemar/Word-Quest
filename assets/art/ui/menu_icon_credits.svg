@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ corner icon: Credits. An open book, matching the reference's chalkboard/book
+     button. 128x128 on a dark tile disc so it reads at small sizes. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="disc" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#C8B08A"/><stop offset="1" stop-color="#8A6B44"/>
+    </linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#FFFDF5"/>
+      <stop offset="1" stop-color="#E4DAC2"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="58" fill="url(#disc)" stroke="#3A2314" stroke-width="8"/>
+  <!-- open book -->
+  <g stroke="#3A2314" stroke-width="6" stroke-linejoin="round">
+    <path d="M18 40 C 40 30, 56 34, 64 42 V96 C 56 88, 40 84, 18 92 Z" fill="url(#page)"/>
+    <path d="M110 40 C 88 30, 72 34, 64 42 V96 C 72 88, 88 84, 110 92 Z" fill="url(#page)"/>
+    <rect x="59" y="38" width="10" height="60" rx="4" fill="#C8A46A"/>
+  </g>
+  <g stroke="#9AA6B4" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.9">
+    <path d="M28 52 C 42 46, 52 49, 56 53"/>
+    <path d="M28 64 C 42 58, 52 61, 56 65"/>
+    <path d="M28 76 C 42 70, 52 73, 56 77"/>
+    <path d="M100 52 C 86 46, 76 49, 72 53"/>
+    <path d="M100 64 C 86 58, 76 61, 72 65"/>
+    <path d="M100 76 C 86 70, 76 73, 72 77"/>
+  </g>
+</svg>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ landmark: Road. A wooden log blocking the road, plus a direction signpost.
+     Transparent background. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="log" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#C08240"/><stop offset="1" stop-color="#7A4A1C"/>
+    </linearGradient>
+    <linearGradient id="roadband" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E3D3AC"/><stop offset="1" stop-color="#C4AE80"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="128" cy="238" rx="112" ry="16" fill="#2A1A0C" opacity="0.14"/>
+
+  <!-- road surface -->
+  <path d="M10 196 H246 V244 H10 Z" fill="url(#roadband)" stroke="#3A2314" stroke-width="7"/>
+  <g stroke="#FFF3D6" stroke-width="7" stroke-linecap="round" opacity="0.85">
+    <path d="M40 220 H88 M112 220 H160 M184 220 H216"/>
+  </g>
+
+  <!-- signpost -->
+  <rect x="34" y="70" width="16" height="140" rx="6" fill="#8A5220" stroke="#3A2314" stroke-width="7"/>
+  <path d="M42 88 H118 L136 108 L118 128 H42 Z" fill="#C08240" stroke="#3A2314"
+        stroke-width="7" stroke-linejoin="round"/>
+  <path d="M58 102 H108" stroke="#FFF3D6" stroke-width="7" stroke-linecap="round" opacity="0.8"/>
+
+  <!-- blocking log -->
+  <rect x="76" y="158" width="150" height="34" rx="17" fill="url(#log)"
+        stroke="#3A2314" stroke-width="8"/>
+  <ellipse cx="76" cy="175" rx="15" ry="17" fill="#D89B55" stroke="#3A2314" stroke-width="8"/>
+  <ellipse cx="76" cy="175" rx="7" ry="8" fill="none" stroke="#8A5220" stroke-width="4"/>
+  <g stroke="#6B3E17" stroke-width="3.5" stroke-linecap="round" opacity="0.55">
+    <path d="M104 166 H206 M104 182 H196"/>
+  </g>
+</svg>

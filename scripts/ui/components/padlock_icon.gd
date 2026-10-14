@@ -1,35 +1,29 @@
 extends TextureRect
-## Padlock icon on a dark circular base.
+## Padlock badge marking a locked location or mission.
 ##
-## Placeholder only. With no texture assigned this draws a simple padlock so
-## the locked/unlocked state is actually visible during layout testing. Once an
-## approved sprite is assigned to `texture`, the draw call is skipped entirely.
+## Was a placeholder that drew a padlock with primitives. Now backed by the hand-authored
+## assets/art/ui/padlock.svg. Unlocked still desaturates and shrinks slightly rather than
+## disappearing, so a row keeps its shape when it unlocks mid-session.
+
+const PADLOCK_TEXTURE: Texture2D = preload("res://assets/art/ui/padlock.svg")
+
+const LOCKED_COLOR: Color = Color(1, 1, 1, 1)
+const UNLOCKED_COLOR: Color = Color(0.85, 0.88, 0.90, 0.32)
 
 @export var locked: bool = true
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(48, 48)
-	stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if texture == null:
+		texture = PADLOCK_TEXTURE
+	custom_minimum_size = Vector2(52, 52)
+	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_locked(locked)
 
 
 func set_locked(p_locked: bool) -> void:
 	locked = p_locked
+	modulate = LOCKED_COLOR if locked else UNLOCKED_COLOR
 	queue_redraw()
-
-
-func _draw() -> void:
-	if texture != null:
-		return
-	var center: Vector2 = size * 0.5
-	var radius: float = minf(size.x, size.y) * 0.45
-	draw_circle(center, radius, Color(0.13, 0.13, 0.15))
-	if locked:
-		var gold: Color = Color(0.92, 0.78, 0.25)
-		draw_arc(center + Vector2(0.0, -radius * 0.10), radius * 0.26, PI, TAU, 18, gold, 4.0)
-		draw_rect(Rect2(center.x - radius * 0.32, center.y - radius * 0.10, radius * 0.64, radius * 0.66), gold)
-	else:
-		var green: Color = Color(0.35, 0.80, 0.35)
-		draw_arc(center + Vector2(radius * 0.16, -radius * 0.10), radius * 0.26, PI * 0.55, TAU, 18, green, 4.0)
-		draw_rect(Rect2(center.x - radius * 0.32, center.y - radius * 0.10, radius * 0.64, radius * 0.58), green)

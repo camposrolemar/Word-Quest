@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ Day 1 word art: "dam" - a concrete wall holding a lake back. 480x360. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6FCBF0"/><stop offset="1" stop-color="#BFE9FA"/>
+    </linearGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5FBEE8"/><stop offset="1" stop-color="#2A87A8"/>
+    </linearGradient>
+    <linearGradient id="conc" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#E2E0DC"/><stop offset="1" stop-color="#A9AEB4"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="360" fill="url(#sky)"/>
+  <circle cx="92" cy="62" r="34" fill="#FFF8D8"/>
+
+  <!-- far hills -->
+  <path d="M0 150 L90 104 L170 150 L250 110 L340 154 L430 116 L480 148 V190 H0 Z" fill="#5A9E6E"/>
+
+  <!-- reservoir held back by the dam -->
+  <rect x="0" y="186" width="480" height="86" fill="url(#lake)"/>
+  <g stroke="#CFF0FB" stroke-width="5" stroke-linecap="round" opacity="0.75">
+    <path d="M30 208 H90 M120 208 H170 M210 224 H280 M320 208 H380 M60 240 H130 M300 244 H360"/>
+  </g>
+
+  <!-- grass banks either side -->
+  <path d="M0 268 C 60 258, 110 274, 150 268 L150 360 H0 Z" fill="#5FBF4A"/>
+  <path d="M480 268 C 420 258, 370 274, 330 268 L330 360 H480 Z" fill="#5FBF4A"/>
+
+  <!-- the dam wall -->
+  <path d="M150 268 L150 150 L330 150 L330 268 Z" fill="url(#conc)" stroke="#2A3B4A" stroke-width="8" stroke-linejoin="round"/>
+  <g stroke="#8E949B" stroke-width="4" opacity="0.7">
+    <path d="M150 186 H330 M150 220 H330"/>
+    <path d="M196 150 V186 M240 150 V220 M286 150 V186"/>
+  </g>
+  <!-- spillway gate -->
+  <rect x="206" y="186" width="68" height="82" rx="6" fill="#6FCBF0" stroke="#2A3B4A" stroke-width="7"/>
+  <g stroke="#2A3B4A" stroke-width="5">
+    <path d="M240 186 V268 M206 227 H274"/>
+  </g>
+  <!-- coping -->
+  <rect x="140" y="136" width="200" height="20" rx="6" fill="#C9CDD2" stroke="#2A3B4A" stroke-width="7"/>
+  <!-- water spilling over -->
+  <g fill="#BFE9FA" opacity="0.9">
+    <path d="M214 268 C 220 296, 214 320, 224 340 L256 340 C 266 320, 260 296, 266 268 Z"/>
+  </g>
+</svg>

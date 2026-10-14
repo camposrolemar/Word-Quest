@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ landmark: Libuacan Cold Spring. Rock pool, palms, clear water.
+     Transparent background. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="water" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#7FD4EC"/><stop offset="1" stop-color="#2A87A8"/>
+    </linearGradient>
+    <linearGradient id="rock" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#B9BFC7"/><stop offset="1" stop-color="#8A9199"/>
+    </linearGradient>
+    <linearGradient id="frond" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#6FCB6B"/><stop offset="1" stop-color="#2F7A24"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="128" cy="238" rx="116" ry="16" fill="#2A1A0C" opacity="0.14"/>
+
+  <!-- rock rim -->
+  <path d="M18 168 C 40 138, 78 130, 128 130 C 178 130, 216 138, 238 168
+           C 244 202, 214 228, 128 228 C 42 228, 12 202, 18 168 Z"
+        fill="url(#rock)" stroke="#3A2314" stroke-width="8" stroke-linejoin="round"/>
+  <!-- water -->
+  <path d="M40 172 C 60 150, 90 146, 128 146 C 166 146, 196 150, 216 172
+           C 220 200, 196 214, 128 214 C 60 214, 36 200, 40 172 Z"
+        fill="url(#water)" stroke="#3A2314" stroke-width="6"/>
+  <!-- ripples -->
+  <g stroke="#DFF6FF" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.8">
+    <path d="M76 176 H112 M140 176 H180 M100 194 H156"/>
+  </g>
+
+  <!-- palm left -->
+  <g stroke="#3A2314" stroke-width="6" stroke-linecap="round">
+    <path d="M60 168 C 56 128, 58 106, 62 84" fill="none" stroke="#8A6B3C" stroke-width="14"/>
+  </g>
+  <g fill="url(#frond)" stroke="#2A5E1C" stroke-width="5" stroke-linejoin="round">
+    <path d="M62 84 C 28 74, 12 92, 20 112 C 40 106, 54 96, 62 84 Z"/>
+    <path d="M62 84 C 96 74, 112 92, 104 112 C 84 106, 70 96, 62 84 Z"/>
+    <path d="M62 84 C 44 58, 58 44, 78 48 C 76 66, 68 78, 62 84 Z"/>
+  </g>
+  <!-- coconuts -->
+  <circle cx="70" cy="96" r="9" fill="#8A5220" stroke="#3A2314" stroke-width="5"/>
+  <circle cx="54" cy="100" r="8" fill="#8A5220" stroke="#3A2314" stroke-width="5"/>
+
+  <!-- palm right -->
+  <g stroke="#3A2314" stroke-width="6" stroke-linecap="round">
+    <path d="M196 166 C 200 132, 198 112, 194 92" fill="none" stroke="#8A6B3C" stroke-width="13"/>
+  </g>
+  <g fill="url(#frond)" stroke="#2A5E1C" stroke-width="5" stroke-linejoin="round">
+    <path d="M194 92 C 164 82, 148 100, 158 118 C 176 112, 188 102, 194 92 Z"/>
+    <path d="M194 92 C 224 82, 240 100, 230 118 C 212 112, 200 102, 194 92 Z"/>
+    <path d="M194 92 C 178 68, 192 54, 210 58 C 208 76, 200 86, 194 92 Z"/>
+  </g>
+
+  <!-- pebbles -->
+  <g fill="#C9CFD6" stroke="#3A2314" stroke-width="4">
+    <ellipse cx="46" cy="196" rx="14" ry="9"/>
+    <ellipse cx="212" cy="200" rx="12" ry="8"/>
+  </g>
+</svg>

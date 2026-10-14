@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: title-screen environment, rebuilt to match the supplied reference composition.
+
+     Authored 1600x900 (exactly 16:9) so a KEEP_ASPECT_COVERED TextureRect maps onto the
+     1280x720 design viewport with no stretch.
+
+     Reference layout, mapped to 16:9 (fractions of the frame):
+       sky + clouds .............. 0.00 - 0.42
+       distant tree line ......... 0.40 - 0.58
+       palms ..................... left edge, behind the children; right, behind the school
+       school building ........... x 0.55 - 1.00, y 0.37 - 0.73   (the reference has it
+                                  filling the whole right half, veranda and sign band visible)
+       wooden fence .............. y 0.71 - 0.79, passing behind the PLAY board
+       sandy foreground .......... y 0.73 - 1.00, where the two children stand
+       grass and flowers ......... along the lower left
+
+     The school group carries NO transform, unlike the previous version, so the name band at
+     (920, 424, 580, 44) is in plain source pixels and the runtime label can be placed with
+     nothing more than the cover scale.
+
+     Style: layered gradients, warm sunlight from the upper right, consistent #3A2314
+     contours. No SVG filters - Godot rasterises through ThorVG, which silently drops them. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.15" y2="1">
+      <stop offset="0" stop-color="#1E96DE"/>
+      <stop offset="0.42" stop-color="#5FC0EE"/>
+      <stop offset="1" stop-color="#BEEAF9"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFF6D2" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#FFF6D2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="farTrees" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4E9E3E"/>
+      <stop offset="1" stop-color="#2F7A2A"/>
+    </linearGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E9D6A8"/>
+      <stop offset="0.5" stop-color="#DFC894"/>
+      <stop offset="1" stop-color="#CBAE79"/>
+    </linearGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6CCB4E"/>
+      <stop offset="1" stop-color="#3E9430"/>
+    </linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#FBF0D4"/>
+      <stop offset="0.6" stop-color="#F2E2BC"/>
+      <stop offset="1" stop-color="#DFC99C"/>
+    </linearGradient>
+    <linearGradient id="wallShade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#C9AE7C" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#C9AE7C" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C75B44"/>
+      <stop offset="1" stop-color="#93392A"/>
+    </linearGradient>
+    <linearGradient id="trunk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A87F49"/>
+      <stop offset="0.5" stop-color="#8A6134"/>
+      <stop offset="1" stop-color="#6B4A22"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#BFEBFA"/>
+      <stop offset="0.55" stop-color="#6FC3E8"/>
+      <stop offset="1" stop-color="#3E9CC8"/>
+    </linearGradient>
+    <linearGradient id="post" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#F6EACA"/>
+      <stop offset="1" stop-color="#DCC79C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- ===================== sky ===================== -->
+  <rect x="0" y="0" width="1600" height="620" fill="url(#sky)"/>
+  <ellipse cx="1180" cy="130" rx="430" ry="330" fill="url(#sunGlow)"/>
+
+  <!-- clouds: overlapping lobes with a warm underside, not flat circles -->
+  <g>
+    <g fill="#FFFFFF" opacity="0.95">
+      <path d="M120 176 C 96 132, 164 104, 202 132 C 226 92, 300 96, 316 140 C 368 130, 396 186, 356 208 H134 C 108 208, 104 190, 120 176 Z"/>
+      <path d="M520 108 C 502 74, 554 52, 582 74 C 602 44, 660 46, 674 82 C 714 74, 738 120, 704 138 H534 C 512 138, 508 122, 520 108 Z"/>
+      <path d="M860 210 C 840 172, 898 146, 930 168 C 952 134, 1016 136, 1032 176 C 1078 168, 1104 218, 1066 236 H876 C 852 236, 848 222, 860 210 Z"/>
+      <path d="M1330 128 C 1312 92, 1366 68, 1396 90 C 1418 58, 1478 60, 1492 98 C 1534 90, 1558 138, 1522 156 H1344 C 1322 156, 1318 140, 1330 128 Z"/>
+      <path d="M240 268 C 222 236, 272 214, 300 232 C 320 202, 374 204, 388 238 C 428 232, 450 274, 418 290 H254 C 232 290, 230 278, 240 268 Z"/>
+    </g>
+    <g fill="#D8EEF9" opacity="0.75">
+      <path d="M134 200 C 160 216, 320 216, 356 200 C 340 222, 150 224, 134 200 Z"/>
+      <path d="M876 228 C 906 242, 1050 242, 1066 228 C 1050 246, 892 248, 876 228 Z"/>
+    </g>
+  </g>
+
+  <!-- ===================== distant tree line ===================== -->
+  <path d="M0 470 C 120 424, 240 466, 360 440 C 480 414, 560 456, 680 438
+           C 820 416, 900 462, 1040 442 C 1180 422, 1280 460, 1400 438
+           C 1500 420, 1560 444, 1600 434 V620 H0 Z" fill="url(#farTrees)"/>
+  <g fill="#2A6E26" opacity="0.55">
+    <ellipse cx="150" cy="486" rx="150" ry="52"/>
+    <ellipse cx="700" cy="476" rx="190" ry="56"/>
+    <ellipse cx="1240" cy="482" rx="170" ry="50"/>
+  </g>
+
+  <!-- ===================== palms ===================== -->
+  <!-- left palm: crown high and to the left, framing the children -->
+  <g>
+    <path d="M236 700 C 214 596, 214 486, 236 402" fill="none" stroke="#3A2314" stroke-width="46" stroke-linecap="round"/>
+    <path d="M236 700 C 214 596, 214 486, 236 402" fill="none" stroke="url(#trunk)" stroke-width="30" stroke-linecap="round"/>
+    <g stroke="#1B5A18" stroke-width="9" stroke-linejoin="round" fill="#3E9430">
+      <path d="M236 402 C 176 336, 74 330, 22 372 C 92 414, 178 424, 236 402 Z"/>
+      <path d="M236 402 C 190 320, 200 236, 256 190 C 296 254, 284 340, 236 402 Z"/>
+      <path d="M236 402 C 300 330, 400 326, 452 366 C 386 412, 296 428, 236 402 Z"/>
+      <path d="M236 402 C 306 384, 372 416, 388 470 C 322 486, 258 452, 236 402 Z"/>
+      <path d="M236 402 C 166 408, 110 452, 108 508 C 164 500, 214 458, 236 402 Z"/>
+    </g>
+    <g stroke="#1B5A18" stroke-width="7" stroke-linejoin="round" fill="#6CCB4E">
+      <path d="M230 392 C 180 344, 100 340, 60 372 C 116 400, 182 406, 230 392 Z"/>
+      <path d="M230 392 C 196 330, 204 268, 244 236 C 272 284, 262 348, 230 392 Z"/>
+    </g>
+    <circle cx="216" cy="418" r="14" fill="#8A5220" stroke="#3A2314" stroke-width="6"/>
+    <circle cx="256" cy="426" r="12" fill="#8A5220" stroke="#3A2314" stroke-width="6"/>
+    <circle cx="234" cy="440" r="11" fill="#8A5220" stroke="#3A2314" stroke-width="6"/>
+  </g>
+
+  <!-- right palm: behind the school, mostly hidden, adds depth -->
+  <g>
+    <path d="M1420 620 C 1412 546, 1416 486, 1432 440" fill="none" stroke="#3A2314" stroke-width="38" stroke-linecap="round"/>
+    <path d="M1420 620 C 1412 546, 1416 486, 1432 440" fill="none" stroke="url(#trunk)" stroke-width="24" stroke-linecap="round"/>
+    <g stroke="#1B5A18" stroke-width="8" stroke-linejoin="round" fill="#357F2C">
+      <path d="M1432 440 C 1382 388, 1300 386, 1258 420 C 1316 452, 1386 458, 1432 440 Z"/>
+      <path d="M1432 440 C 1400 374, 1412 314, 1456 282 C 1484 332, 1472 398, 1432 440 Z"/>
+      <path d="M1432 440 C 1482 386, 1560 384, 1600 414 C 1546 450, 1478 456, 1432 440 Z"/>
+    </g>
+  </g>
+
+  <!-- ===================== school building ===================== -->
+  <!-- x 880..1600, y 330..660. No group transform, so the name band below stays in plain
+       source pixels. -->
+  <g>
+    <!-- cast shadow on the ground -->
+    <ellipse cx="1240" cy="662" rx="392" ry="26" fill="#8A6A3A" opacity="0.28"/>
+
+    <!-- main block -->
+    <rect x="900" y="404" width="700" height="252" fill="url(#wall)" stroke="#3A2314" stroke-width="9"/>
+    <rect x="900" y="404" width="700" height="252" fill="url(#wallShade)"/>
+
+    <!-- gable roof with a deep overhang, as in the reference -->
+    <path d="M868 412 L1140 316 L1620 412 L1600 442 L1140 350 L888 442 Z"
+          fill="url(#roof)" stroke="#3A2314" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M960 372 L1140 316 L1330 374 L1300 392 L1140 340 L990 392 Z" fill="#D9705A" opacity="0.7"/>
+    <!-- fascia shadow under the eave -->
+    <rect x="890" y="440" width="720" height="16" fill="#7A2E22" opacity="0.35"/>
+
+    <!-- name band: a lighter panel the runtime label sits on -->
+    <rect x="920" y="424" width="580" height="44" rx="8" fill="#FDF6E2" stroke="#C6AE84" stroke-width="4"/>
+
+    <!-- upper windows -->
+    <g fill="url(#glass)" stroke="#3A2314" stroke-width="7">
+      <rect x="944" y="482" width="86" height="66" rx="6"/>
+      <rect x="1074" y="482" width="86" height="66" rx="6"/>
+      <rect x="1330" y="482" width="86" height="66" rx="6"/>
+      <rect x="1460" y="482" width="86" height="66" rx="6"/>
+    </g>
+    <g stroke="#FDF6E2" stroke-width="5" opacity="0.9">
+      <path d="M987 482 V548 M944 515 H1030 M1117 482 V548 M1074 515 H1160"/>
+      <path d="M1373 482 V548 M1330 515 H1416 M1503 482 V548 M1460 515 H1546"/>
+    </g>
+
+    <!-- veranda: posts, beam, railing, shaded doors and windows -->
+    <rect x="906" y="556" width="688" height="18" rx="6" fill="#E4D0A4" stroke="#3A2314" stroke-width="7"/>
+    <g fill="url(#post)" stroke="#3A2314" stroke-width="7">
+      <rect x="922" y="574" width="26" height="76" rx="6"/>
+      <rect x="1122" y="574" width="26" height="76" rx="6"/>
+      <rect x="1322" y="574" width="26" height="76" rx="6"/>
+      <rect x="1522" y="574" width="26" height="76" rx="6"/>
+    </g>
+    <g stroke="#3A2314" stroke-width="5" fill="#EBD9AE">
+      <rect x="956" y="590" width="158" height="14" rx="7"/>
+      <rect x="1156" y="590" width="158" height="14" rx="7"/>
+      <rect x="1356" y="590" width="158" height="14" rx="7"/>
+    </g>
+    <g fill="#2F7A4E" stroke="#3A2314" stroke-width="7">
+      <rect x="976" y="606" width="88" height="46" rx="5"/>
+      <rect x="1176" y="606" width="88" height="46" rx="5"/>
+      <rect x="1376" y="606" width="88" height="46" rx="5"/>
+    </g>
+    <!-- doorway -->
+    <rect x="1500" y="596" width="76" height="58" rx="5" fill="#8A5220" stroke="#3A2314" stroke-width="7"/>
+    <circle cx="1560" cy="628" r="5" fill="#F2D07A"/>
+
+    <!-- veranda floor and steps -->
+    <rect x="900" y="644" width="700" height="16" rx="6" fill="#E9D6AC" stroke="#3A2314" stroke-width="7"/>
+    <rect x="1180" y="660" width="330" height="16" rx="6" fill="#D9C294" stroke="#3A2314" stroke-width="7"/>
+
+    <!-- potted plants against the wall, as in the reference -->
+    <g>
+      <path d="M1148 644 L1156 606 H1204 L1212 644 Z" fill="#C4703F" stroke="#3A2314" stroke-width="6"/>
+      <circle cx="1180" cy="592" r="26" fill="#3E9430" stroke="#1B5A18" stroke-width="6"/>
+      <circle cx="1160" cy="604" r="18" fill="#57BE42"/>
+      <circle cx="1200" cy="602" r="16" fill="#6CCB4E"/>
+    </g>
+    <g>
+      <path d="M1444 644 L1452 612 H1492 L1500 644 Z" fill="#C4703F" stroke="#3A2314" stroke-width="6"/>
+      <circle cx="1472" cy="600" r="22" fill="#3E9430" stroke="#1B5A18" stroke-width="6"/>
+      <circle cx="1456" cy="610" r="15" fill="#57BE42"/>
+    </g>
+  </g>
+
+  <!-- ===================== wooden fence ===================== -->
+  <g stroke="#3A2314" stroke-width="7" stroke-linejoin="round">
+    <g fill="#C99A5E">
+      <rect x="300" y="644" width="22" height="90" rx="7"/>
+      <rect x="404" y="644" width="22" height="90" rx="7"/>
+      <rect x="508" y="644" width="22" height="90" rx="7"/>
+      <rect x="612" y="644" width="22" height="90" rx="7"/>
+      <rect x="716" y="644" width="22" height="90" rx="7"/>
+      <rect x="820" y="644" width="22" height="90" rx="7"/>
+    </g>
+    <g fill="#DDB278">
+      <rect x="286" y="660" width="580" height="17" rx="8"/>
+      <rect x="286" y="700" width="580" height="17" rx="8"/>
+    </g>
+    <g fill="#C99A5E" opacity="0.5">
+      <rect x="286" y="660" width="580" height="6" rx="3"/>
+      <rect x="286" y="700" width="580" height="6" rx="3"/>
+    </g>
+  </g>
+
+  <!-- ===================== ground ===================== -->
+  <path d="M0 700 C 200 682, 420 706, 640 690 C 880 672, 1100 704, 1320 688
+           C 1440 678, 1540 692, 1600 686 V900 H0 Z" fill="url(#sand)"/>
+  <!-- grass verges framing the sand -->
+  <path d="M0 686 C 90 664, 150 690, 176 712 C 130 736, 40 730, 0 716 Z" fill="url(#grass)"/>
+  <path d="M1600 690 C 1520 668, 1470 692, 1452 716 C 1500 740, 1570 734, 1600 720 Z" fill="url(#grass)"/>
+
+  <!-- soft sand shading so the figures sit in the scene -->
+  <g fill="#C4A472" opacity="0.32">
+    <ellipse cx="300" cy="820" rx="260" ry="46"/>
+    <ellipse cx="1020" cy="866" rx="330" ry="40"/>
+  </g>
+
+  <!-- ===================== foreground detail ===================== -->
+  <g stroke="#3E9430" stroke-width="8" stroke-linecap="round" fill="none" opacity="0.8">
+    <path d="M92 742 C 84 712, 100 690, 96 668"/>
+    <path d="M120 748 C 128 716, 116 694, 124 672"/>
+    <path d="M148 744 C 142 716, 156 698, 152 678"/>
+    <path d="M1392 736 C 1384 708, 1400 688, 1396 666"/>
+    <path d="M1424 742 C 1432 712, 1420 692, 1428 670"/>
+  </g>
+
+  <!-- flowers, low left, as in the reference -->
+  <g stroke="#3A2314" stroke-width="6" stroke-linecap="round">
+    <g fill="#E8455F"><path d="M176 806 V766"/><circle cx="176" cy="754" r="19"/></g>
+    <g fill="#FFC61A"><path d="M232 828 V788"/><circle cx="232" cy="776" r="19"/></g>
+    <g fill="#E8455F"><path d="M288 800 V760"/><circle cx="288" cy="748" r="19"/></g>
+    <g fill="#FFFFFF"><path d="M344 826 V786"/><circle cx="344" cy="774" r="19"/></g>
+    <g fill="#FFC61A"><path d="M1320 792 V752"/><circle cx="1320" cy="740" r="19"/></g>
+    <g fill="#E8455F"><path d="M1382 816 V776"/><circle cx="1382" cy="764" r="19"/></g>
+  </g>
+
+  <!-- leafy bush anchoring the lower right corner -->
+  <g stroke="#1B5A18" stroke-width="8" stroke-linejoin="round">
+    <path d="M1452 900 C 1440 852, 1470 818, 1512 820 C 1548 822, 1566 852, 1560 900 Z" fill="#3E9430"/>
+    <path d="M1560 900 C 1552 862, 1572 836, 1600 838 V900 Z" fill="#57BE42"/>
+    <path d="M1476 900 C 1468 868, 1488 844, 1516 846 C 1540 848, 1548 872, 1544 900 Z" fill="#6CCB4E" stroke="none"/>
+  </g>
+
+  <!-- warm sunlight wash from the upper right, tying the palette together -->
+  <rect x="0" y="0" width="1600" height="900" fill="#FFE9A8" opacity="0.10"/>
+</svg>

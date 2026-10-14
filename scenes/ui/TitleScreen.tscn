@@ -1,8 +1,6 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/TitleScreen.gd" id="1_title"]
-[ext_resource type="Script" path="res://scripts/ui/components/chunky_button.gd" id="3_chunky"]
-[ext_resource type="Script" path="res://scripts/ui/components/foliage_sprig.gd" id="4_foliage"]
 
 [node name="TitleScreen" type="Control"]
 anchors_preset = 15
@@ -12,91 +10,88 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_title")
 
+; Opaque base, and the parent that hosts the illustration the script adds. It stays the
+; FIRST root child so the painted art is always behind everything else.
 [node name="SchoolBackdrop" type="ColorRect" parent="."]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.207843, 0.32549, 0.219608, 1)
+color = Color(0.247059, 0.713725, 0.960784, 1)
+mouse_filter = 2
 
-[node name="Background" type="ColorRect" parent="."]
+; ===================== transparent hit targets =====================
+; Every anchor below is a FRACTION, measured off the 1672x941 illustration
+; (title_reference_art.png) and mapped through the same KEEP_ASPECT_COVERED scale the art
+; uses, so the targets stay on the painted boards at any window size instead of at one
+; resolution only.
+;
+; The illustration already contains the PLAY, Settings and Credits boards AND their lettering,
+; so these buttons draw nothing in their normal state: an empty stylebox means the artwork
+; shows through untouched. Hover, pressed and focus add a thin highlight ring, which is the
+; only thing this screen ever draws on top of the art.
+;
+; Measured source rects on the artwork:
+;   PLAY     x 600..1152, y 646..828
+;   Settings x 1382..1650, y 618..727
+;   Credits  x 1382..1650, y 747..857
+
+[node name="ButtonContainer" type="Control" parent="."]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.15, 0.18, 0.25, 0.55)
+mouse_filter = 2
 
-[node name="TitleContainer" type="VBoxContainer" parent="."]
-anchor_left = 0.1
-anchor_top = 0.12
-anchor_right = 0.9
-anchor_bottom = 0.52
-alignment = 1
-
-[node name="FoliageTop" type="HBoxContainer" parent="TitleContainer"]
-alignment = 1
-
-[node name="FoliageLeft" type="TextureRect" parent="TitleContainer/FoliageTop"]
-custom_minimum_size = Vector2(64, 48)
-script = ExtResource("4_foliage")
-
-[node name="FoliageRight" type="TextureRect" parent="TitleContainer/FoliageTop"]
-custom_minimum_size = Vector2(64, 48)
-script = ExtResource("4_foliage")
-
-[node name="TitleSign" type="Label" parent="TitleContainer"]
-text = "MAGLAMBING WORD QUEST"
-horizontal_alignment = 1
-vertical_alignment = 1
-theme_override_colors/font_color = Color(0.98, 0.95, 0.9, 1)
-theme_override_colors/font_outline_color = Color(0.2, 0.12, 0.06, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 48
-
-[node name="Subtitle" type="Label" parent="TitleContainer"]
-text = "A Journey Around Our Community"
-horizontal_alignment = 1
-theme_override_colors/font_color = Color(0.98, 0.95, 0.9, 1)
-theme_override_colors/font_outline_color = Color(0.2, 0.12, 0.06, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 24
-
-[node name="CharacterPlaceholders" type="HBoxContainer" parent="TitleContainer"]
-alignment = 1
-separation = 40
-
-[node name="Char1" type="ColorRect" parent="TitleContainer/CharacterPlaceholders"]
-custom_minimum_size = Vector2(80, 100)
-color = Color(0.3, 0.3, 0.3, 1)
-
-[node name="Char2" type="ColorRect" parent="TitleContainer/CharacterPlaceholders"]
-custom_minimum_size = Vector2(80, 100)
-color = Color(0.3, 0.3, 0.3, 1)
-
-[node name="ButtonContainer" type="VBoxContainer" parent="."]
-anchor_left = 0.25
-anchor_top = 0.36
-anchor_right = 0.75
-anchor_bottom = 0.88
-alignment = 1
-separation = 4
-
+; mouse_filter 0 is MOUSE_FILTER_STOP and is REQUIRED: 2 is MOUSE_FILTER_IGNORE, which makes
+; a control completely transparent to the mouse. Every decorative node in this scene is set
+; to 2, and these three buttons had once been given the same value, so PLAY, Settings and
+; Credits could not be clicked at all. The navigation test missed it because it fired the
+; pressed signal directly rather than through real hit-testing.
+;
+; No custom_minimum_size: the art decides the size, and a minimum larger than the anchored
+; rect would make the button grow about its centre and drift off the painted board.
 [node name="PlayButton" type="Button" parent="ButtonContainer"]
-custom_minimum_size = Vector2(240, 80)
-script = ExtResource("3_chunky")
-text = "PLAY"
-is_primary = true
+anchor_left = 0.3589
+anchor_top = 0.6865
+anchor_right = 0.6890
+anchor_bottom = 0.8799
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+text = ""
 
-[node name="SettingsButton" type="Button" parent="ButtonContainer"]
-custom_minimum_size = Vector2(240, 80)
-script = ExtResource("3_chunky")
-text = "SETTINGS"
-is_primary = false
+[node name="SmallButtons" type="Control" parent="ButtonContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
-[node name="CreditsButton" type="Button" parent="ButtonContainer"]
-custom_minimum_size = Vector2(240, 80)
-script = ExtResource("3_chunky")
-text = "CREDITS"
-is_primary = false
+; The two painted corner boards are 109 and 105 source px tall, which is 83 and 84 logical px
+; at the 1280x720 design size - just under the 88px touch floor. These two rects are grown
+; vertically to exactly 88px (0.1222) about each board's centre, then pushed apart so the gap
+; between them is 0.022 = 16px, the project minimum spacing. The overhang past the painted
+; edges is 7px, over background foliage, and cannot produce a stray click.
+[node name="SettingsButton" type="Button" parent="ButtonContainer/SmallButtons"]
+anchor_left = 0.8266
+anchor_top = 0.6470
+anchor_right = 0.9868
+anchor_bottom = 0.7692
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+text = ""
+
+[node name="CreditsButton" type="Button" parent="ButtonContainer/SmallButtons"]
+anchor_left = 0.8266
+anchor_top = 0.7912
+anchor_right = 0.9868
+anchor_bottom = 0.9134
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+text = ""
