@@ -26,6 +26,9 @@ func _ready() -> void:
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		if styles.has(state):
 			add_theme_stylebox_override(state, styles[state])
+		elif is_primary and state == "disabled":
+			# Special light-mint disabled style for primary (green) buttons.
+			add_theme_stylebox_override(state, ui_theme.stylebox_chunky_button_green_disabled)
 	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
 	# Green is a dark-on-light surface too, so both variants take dark ink rather than
@@ -34,7 +37,11 @@ func _ready() -> void:
 	add_theme_color_override("font_hover_color", ui_theme.COLOR_TEXT_DARK)
 	add_theme_color_override("font_pressed_color", ui_theme.COLOR_TEXT_DARK)
 	add_theme_color_override("font_focus_color", ui_theme.COLOR_TEXT_DARK)
-	add_theme_color_override("font_disabled_color", ui_theme.COLOR_DISABLED)
+	# High-contrast dark ink for the disabled state to ensure readability for children.
+	# We use COLOR_TEXT_DARK directly to bypass any muted disabled overrides.
+	add_theme_color_override("font_disabled_color", ui_theme.COLOR_TEXT_DARK)
+	# Ensure the normal font color is also consistent.
+	add_theme_color_override("font_color", ui_theme.COLOR_TEXT_DARK)
 
 	add_theme_font_override("font", ui_theme.font_title)
 	# Only fall back to MIN_BUTTON_SIZE. Overriding an authored size here silently resized

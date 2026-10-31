@@ -84,6 +84,7 @@ var stylebox_chunky_button_pressed: StyleBoxFlat
 var stylebox_chunky_button_green_normal: StyleBoxFlat
 var stylebox_chunky_button_green_hover: StyleBoxFlat
 var stylebox_chunky_button_green_pressed: StyleBoxFlat
+var stylebox_chunky_button_green_disabled: StyleBoxFlat
 var stylebox_menu_plate: StyleBoxFlat
 var stylebox_progress_bg: StyleBoxFlat
 var stylebox_progress_fill: StyleBoxFlat
@@ -234,6 +235,12 @@ func _build_buttons() -> void:
 
 	stylebox_chunky_button_green_normal = stylebox_chunky_button_normal.duplicate() as StyleBoxFlat
 	stylebox_chunky_button_green_normal.bg_color = COLOR_GREEN_PRIMARY
+	
+	# Disabled state: light, desaturated mint green for high contrast with dark text.
+	var style_disabled = stylebox_chunky_button_green_normal.duplicate() as StyleBoxFlat
+	style_disabled.bg_color = Color(0.78, 0.92, 0.82)
+	style_disabled.border_color = COLOR_WOOD_DARK
+	stylebox_chunky_button_green_disabled = style_disabled
 
 	stylebox_chunky_button_green_hover = stylebox_chunky_button_green_normal.duplicate() as StyleBoxFlat
 	stylebox_chunky_button_green_hover.bg_color = COLOR_GREEN_HOVER

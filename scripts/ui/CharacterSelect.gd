@@ -19,7 +19,7 @@ var village: Node3D = null
 var boy_preview: Player3D = null
 var girl_preview: Player3D = null
 
-var _selected_id: String = "boy"
+var _selected_id: String = ""
 var _selection_state: Dictionary = {"boy": false, "girl": false}
 
 func _ready() -> void:
@@ -31,12 +31,21 @@ func _ready() -> void:
 	_style_ui()
 
 	# Restore saved profile
-	_selected_id = CharacterProfiles.normalize_id(GameState.character_id)
+	var has_valid_name: bool = not GameState.player_name.strip_edges().is_empty()
+	var has_valid_char: bool = not GameState.character_id.strip_edges().is_empty()
+
+	if has_valid_name and has_valid_char:
+		# Full profile restoration
+		_selected_id = CharacterProfiles.normalize_id(GameState.character_id)
+		name_input.text = GameState.player_name
+	else:
+		# Incomplete or new profile: start fresh
+		_selected_id = ""
+		name_input.text = ""
+
 	_selection_state["boy"] = (_selected_id == "boy")
 	_selection_state["girl"] = (_selected_id == "girl")
-	if GameState.player_name != "":
-		name_input.text = GameState.player_name
-
+	
 	_refresh_selection_visuals()
 	_refresh_start_button()
 
@@ -115,16 +124,19 @@ func _style_ui() -> void:
 	header.add_theme_font_size_override("font_size", 34)
 	var name_prompt: Label = $UI_Layer/NamePrompt
 	name_prompt.add_theme_font_override("font", display_font)
-	name_prompt.add_theme_font_size_override("font_size", 18)
-	name_prompt.add_theme_color_override("font_color", Color(0.224, 0.153, 0.094))
+	name_prompt.add_theme_font_size_override("font_size", 22)
+	name_prompt.add_theme_color_override("font_color", Color(0.18, 0.12, 0.07))
 	name_input.add_theme_font_override("font", display_font)
-	name_input.add_theme_color_override("font_color", Color(0.157, 0.090, 0.039))
-	name_input.add_theme_font_size_override("font_size", 18)
+	name_input.add_theme_color_override("font_color", Color(0.12, 0.07, 0.02))
+	name_input.add_theme_font_size_override("font_size", 22)
 	start_button.text = "START MY JOURNEY"
-	start_button.add_theme_color_override("font_disabled_color", Color(0.45, 0.38, 0.30))
+	start_button.add_theme_font_override("font", display_font)
+	start_button.add_theme_font_size_override("font_size", 24)
+	# Overriding the disabled color here as well to guarantee it hits the target.
+	start_button.add_theme_color_override("font_disabled_color", Color(0.18, 0.12, 0.06))
 	for btn in [boy_button, girl_button]:
 		btn.add_theme_font_override("font", display_font)
-		btn.add_theme_font_size_override("font_size", 20)
+		btn.add_theme_font_size_override("font_size", 24)
 
 func _on_card_pressed(character_id: String) -> void:
 	_selected_id = character_id
@@ -133,13 +145,15 @@ func _on_card_pressed(character_id: String) -> void:
 func _refresh_selection_visuals() -> void:
 	_selection_state["boy"] = (_selected_id == "boy")
 	_selection_state["girl"] = (_selected_id == "girl")
-	boy_button.text = "BOY  SELECTED" if _selected_id == "boy" else "BOY"
-	girl_button.text = "GIRL  SELECTED" if _selected_id == "girl" else "GIRL"
-	boy_button.modulate = Color.WHITE if _selected_id == "boy" else Color(0.78, 0.78, 0.78)
-	girl_button.modulate = Color.WHITE if _selected_id == "girl" else Color(0.78, 0.78, 0.78)
+	boy_button.text = "BOY ✓" if _selected_id == "boy" else "BOY"
+	girl_button.text = "GIRL ✓" if _selected_id == "girl" else "GIRL"
+	boy_button.modulate = Color.WHITE if _selected_id == "boy" else Color(0.7, 0.7, 0.7)
+	girl_button.modulate = Color.WHITE if _selected_id == "girl" else Color(0.7, 0.7, 0.7)
 
 func _refresh_start_button() -> void:
-	start_button.disabled = name_input.text.strip_edges().is_empty() or _selected_id.is_empty()
+	var name_valid: bool = not name_input.text.strip_edges().is_empty()
+	var char_valid: bool = not _selected_id.is_empty()
+	start_button.disabled = not (name_valid and char_valid)
 
 func _on_name_changed(_text: String) -> void:
 	_refresh_start_button()
@@ -148,8 +162,12 @@ func _on_back_pressed() -> void:
 	SceneRouter.goto_scene(TITLE_SCREEN_SCENE)
 
 func _on_start_pressed() -> void:
+	var name_text: String = name_input.text.strip_edges()
+	if name_text.is_empty():
+		# This is a fallback; the button should be disabled.
+		return
 	var character: String = CharacterProfiles.normalize_id(_selected_id)
-	if not GameState.set_profile(name_input.text, character):
+	if not GameState.set_profile(name_text, character):
 		return
 	if not GameState.save_progress():
 		push_warning("[CharacterSelect] Profile updated in memory but could not be saved.")
