@@ -17,3 +17,18 @@ export_presets.cfg
 .mono/
 data_*/
 mono_crash.*.json
+
+# Manual snapshots taken by hand before risky edits. Superseded by git history.
+/backups/
+
+# One-off Python edit scripts run from the project root only.
+/_*.py
+
+# Editor/agent backups and stray .bak copies of project files.
+*.bak
+
+# Regenerable graphify AST cache. GRAPH_REPORT.md and graph.json stay tracked.
+/graphify-out/cache/
+
+# Agent tooling state that is machine-local, never project content.
+/.freebuff/
