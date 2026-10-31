@@ -20,13 +20,17 @@ const ACTIVITY_SCENE: String = "res://scenes/gameplay/ActivitySession.tscn"
 const PREVIEW_SCENE: String = "res://scenes/ui/LocationPreview.tscn"
 
 ## The five verified Day 1 answers, straight from the session data.
-const EXPECTED_ANSWERS: Array[String] = ["dam", "villagers", "guardians", "preserve", "mythical"]
+const EXPECTED_ANSWERS: Array[String] = ["the", "a", "to", "is", "it"]
 
 var _failures: int = 0
 var _viewport: SubViewport = null
+## Completing questions reaches the real session, which autosaves the attempt. A disposable
+## save keeps that off the player's own profile.
+var _save: TestSaveGuard = null
 
 
 func _ready() -> void:
+	_save = TestSaveGuard.new("test_day1_activity")
 	get_tree().current_scene = null
 
 	GameState.reset_progress()
@@ -37,10 +41,13 @@ func _ready() -> void:
 
 	await _test_screen_fills_viewport()
 	await _test_every_question_shows_its_answer()
+	await _test_selection_never_alters_the_answer_text()
 	await _test_correct_answer_is_accepted()
 	await _test_wrong_answer_keeps_the_question()
 
 	print("")
+	if not _save.finish():
+		_failures += 1
 	if _failures == 0:
 		print("RESULT: PASS - Day 1 is fully playable and laid out correctly.")
 		get_tree().quit(0)
@@ -205,6 +212,52 @@ func _test_every_question_shows_its_answer() -> void:
 	await _close_session()
 
 
+func _test_selection_never_alters_the_answer_text() -> void:
+	print("")
+	print("== Selecting a card never changes its answer text ==")
+	var screen: Control = await _open_session(Vector2(1280, 720))
+	var cards: Array[Button] = _find_answer_cards(screen)
+	_check(not cards.is_empty(), "the question has answer cards to select")
+	if cards.is_empty():
+		await _close_session()
+		return
+
+	# Snapshot the data each card must always show, then tap every card in turn and re-check.
+	var expected: Dictionary = {}
+	for card: Button in cards:
+		expected[card] = card.text
+
+	var drifted: int = 0
+	for card: Button in cards:
+		card.pressed.emit()
+		await get_tree().process_frame
+		for other: Button in _find_answer_cards(screen):
+			if other.text != str(expected[other]):
+				drifted += 1
+	_check(drifted == 0,
+		"every card shows only its own answer after each selection (%d drifted)" % drifted)
+
+	# The exact regression: a selected card must not read "v  <answer>".
+	var prefixed: int = 0
+	for card: Button in _find_answer_cards(screen):
+		if card.text != str(expected[card]) or card.text.begins_with("v"):
+			prefixed += 1
+	_check(prefixed == 0, "no selected card carries a stray prefix (%d bad)" % prefixed)
+
+	# Deselecting by choosing a different card must restore every label too.
+	if cards.size() >= 2:
+		cards[1].pressed.emit()
+		await get_tree().process_frame
+		var restored: int = 0
+		for other: Button in _find_answer_cards(screen):
+			if other.text != str(expected[other]):
+				restored += 1
+		_check(restored == 0,
+			"switching selection restores every answer label (%d bad)" % restored)
+
+	await _close_session()
+
+
 func _test_correct_answer_is_accepted() -> void:
 	print("")
 	print("== Selecting the correct answer and pressing CHECK advances ==")
@@ -212,14 +265,23 @@ func _test_correct_answer_is_accepted() -> void:
 	var session: ChallengeSession = ChallengeSession.load_session(SESSION_PATH)
 	var first: Dictionary = session.items[0]
 	var answer: String = str(first.get("correct_answer", ""))
-	_check(answer == "dam", "the first verified answer is 'dam'")
+	_check(answer == "the", "the first verified answer is 'the'")
 
 	var card: Button = _find_card(screen, answer)
-	_check(card != null, "the 'dam' card exists and can be tapped")
+	_check(card != null, "the 'the' card exists and can be tapped")
 	if card != null:
 		card.pressed.emit()
 		await get_tree().process_frame
-		_check(card.text.strip_edges().begins_with("v"), "the chosen card shows a selected state")
+		# The selected state is the green fill and thicker rim from _style_answer. This
+		# assertion used to be `card.text.begins_with("v")`, i.e. it demanded the stray
+		# prefix that made a chosen answer render as "v  preserve". It is replaced by two
+		# stricter checks: the card really is filled with the selected green, and its label
+		# is still exactly the answer data.
+		var normal: StyleBoxFlat = card.get_theme_stylebox("normal") as StyleBoxFlat
+		_check(normal != null and normal.bg_color == UITheme.COLOR_GREEN_PRIMARY,
+			"the chosen card is filled with the selected green")
+		_check(card.text == answer,
+			"the chosen card still shows exactly its answer text ('%s', got '%s')" % [answer, card.text])
 
 		var check_button: Button = _find_button_by_text(screen, "CHECK")
 		_check(check_button != null, "a CHECK button exists")
@@ -301,8 +363,11 @@ func _find_story_picture(node: Node) -> StoryPicture:
 
 func _find_card(node: Node, word: String) -> Button:
 	for card: Button in _find_answer_cards(node):
-		var label: String = card.text.strip_edges().replace("v ", "")
-		if label == word:
+		# Exact match. This used to strip a leading "v " first, which hid a real defect:
+		# selecting an answer rewrote the card's label to "v  preserve", so a learner saw a
+		# letter that was not part of the word. Stripping it here meant no test could ever
+		# notice. Matching the data outright is what makes the stray-prefix test below bite.
+		if card.text.strip_edges() == word:
 			return card
 	return null
 

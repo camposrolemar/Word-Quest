@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: the Settings volume slider's thumb.
+
+     A chunky green knob with the game's dark-brown contour, drawn edge to edge so it needs
+     no 9-slicing -- Godot draws an HSlider grabber icon at its native size, centred on the
+     track. Sized 30px against a 28px track so it overhangs by 1px top and bottom, which is
+     what makes it read as a knob sitting ON the rail rather than a stripe inside it. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
+  <defs>
+    <linearGradient id="knob" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0" stop-color="#7BD07D"/>
+      <stop offset="0.45" stop-color="#3D943F"/>
+      <stop offset="1" stop-color="#27652A"/>
+    </linearGradient>
+  </defs>
+  <circle cx="15" cy="15" r="13" fill="url(#knob)" stroke="#3A2314" stroke-width="4"/>
+  <!-- Carved grip line across the middle, the same notch language as the plank assets. -->
+  <rect x="9" y="13.5" width="12" height="3" rx="1.5" fill="#1E4C21" opacity="0.8"/>
+  <path d="M8 8 Q15 4.5 22 8" fill="none" stroke="#B6E8B8" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+</svg>

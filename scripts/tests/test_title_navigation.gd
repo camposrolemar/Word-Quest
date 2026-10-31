@@ -34,9 +34,14 @@ const MAX_SETTLE_FRAMES: int = 240
 
 var _failures: int = 0
 var _harness_path: String = ""
+var _save: TestSaveGuard = null
 
 
 func _ready() -> void:
+	# This scene runs as its own Godot process under run_tests.gd, so the runner's
+	# guard cannot protect the real profile across the process boundary. Guard here
+	# before the screen writes the typed name through SaveSystem.
+	_save = TestSaveGuard.new("test_title_navigation")
 	_harness_path = scene_file_path
 
 	print("WORD QUEST - real navigation test (SceneRouter + live scenes)")
@@ -238,6 +243,13 @@ func _exercise_character_select() -> void:
 	_check(GameState.player_name == "mia", "the typed name was persisted ('%s')" % GameState.player_name)
 	_check(GameState.character_id == chosen_id,
 		"the clicked character was persisted ('%s')" % GameState.character_id)
+	# START must write through SaveSystem, not only update the in-memory profile. This test
+	# runs under TestSaveGuard, so reading it back cannot touch the player's real profile.
+	var saved: Dictionary = SaveSystem.read_save()
+	_check(str(saved.get("character_id", "")) == chosen_id,
+		"the clicked character was written to the save file ('%s')" % str(saved.get("character_id", "")))
+	_check(str(saved.get("player_name", "")) == "mia",
+		"the typed name was written to the save file ('%s')" % str(saved.get("player_name", "")))
 
 
 ## Index of the currently selected character, or -1.
@@ -346,6 +358,8 @@ func _fail(message: String) -> void:
 
 
 func _report() -> void:
+	if _save != null and not _save.finish():
+		_failures += 1
 	print("")
 	if _failures == 0:
 		print("RESULT: PASS - PLAY, both carousel arrows, card selection, typed name entry, START, BACK, Settings and Credits all behaved correctly under real mouse and key events.")

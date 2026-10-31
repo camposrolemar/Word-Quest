@@ -1,7 +1,12 @@
 extends Node
 ## End-to-end village, movement, and eight-session journey test.
 ##
-## TEST-ONLY. Needs a real scene tree because it instantiates the live VillageMap,
+## TEST-ONLY. LEGACY 2D COVERAGE. Production navigation now returns to the 3D
+## `VillageWorld.tscn`; that path is covered by `test_3d_navigation.gd`. This test is kept
+## because it exercises the 2D `VillageMap`/`PlayerCharacter` pair directly, which still
+## ships while it is re-audited for removal.
+##
+## Needs a real scene tree because it instantiates the live VillageMap,
 ## steps physics frames so the player actually moves and collides, and drives the real
 ## GameState through the whole journey.
 ##
@@ -13,9 +18,13 @@ const SESSION_DIR: String = "res://data/challenges/"
 
 var _failures: int = 0
 var _map: Node = null
+## This test records eight attempts and round-trips save/load, so it writes to a disposable
+## file rather than the real profile.
+var _save: TestSaveGuard = null
 
 
 func _ready() -> void:
+	_save = TestSaveGuard.new("test_village_flow")
 	# Detach so SceneRouter transitions inside the map cannot free this test node.
 	get_tree().current_scene = null
 
@@ -28,6 +37,8 @@ func _ready() -> void:
 	await _test_persistence()
 
 	print("")
+	if not _save.finish():
+		_failures += 1
 	if _failures == 0:
 		print("RESULT: PASS - village flow OK.")
 		get_tree().quit(0)

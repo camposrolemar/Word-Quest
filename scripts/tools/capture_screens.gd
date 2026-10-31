@@ -2,17 +2,24 @@ extends Node
 ## DIAGNOSTIC TOOL — renders real game screens to PNG so the layout can be inspected.
 ##
 ## Not part of the game. Run it windowed (no --headless) so a real renderer is
-## available, then capture each screen's viewport to build/screenshots/.
+## available, then capture each screen's viewport. Writes outside `res://` (see `review_paths.gd`),
+## to `<project>-review/build/screenshots/`, so the captures are never imported as textures.
 ##
 ##   & "C:\dev\godot\Godot.exe" --path "C:\Maglambing-Word-Quest" --resolution 1280x720 scenes/tools/capture_screens.tscn
 
-const OUT_DIR: String = "res://build/screenshots/"
+var _out_dir: String = ReviewPaths.build_screenshots() + "/"
+
+## The mid-journey profile below is built with `record_attempt`, which autosaves. The captures
+## are only diagnostic, so they write to a disposable save and never to the player's profile.
+var _save: TestSaveGuard = null
 
 const TARGETS: Array = [
 	{"name": "01_title", "scene": "res://scenes/ui/TitleScreen.tscn"},
 	{"name": "02_character_select", "scene": "res://scenes/ui/CharacterSelect.tscn"},
 	{"name": "03_player_hub", "scene": "res://scenes/ui/PlayerHub.tscn"},
-	{"name": "04_map", "scene": "res://scenes/ui/VillageMap.tscn"},
+	# LEGACY: production navigation now returns to the 3D VillageWorld, captured by
+	# scripts/tools/capture_world.gd. This entry keeps the retired 2D map inspectable.
+	{"name": "04_map_legacy_2d", "scene": "res://scenes/ui/VillageMap.tscn"},
 	{"name": "05_day1_home", "scene": "res://scenes/gameplay/ActivitySession.tscn", "session": "home"},
 	{"name": "06_day2_road", "scene": "res://scenes/gameplay/ActivitySession.tscn", "session": "road"},
 	{"name": "07_day3_church", "scene": "res://scenes/gameplay/ActivitySession.tscn", "session": "church"},
@@ -43,7 +50,8 @@ var _only: String = ""
 
 
 func _ready() -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+	_save = TestSaveGuard.new("capture_screens")
+	DirAccess.make_dir_recursive_absolute(_out_dir)
 
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--only="):
@@ -68,6 +76,9 @@ func _ready() -> void:
 		await _capture(target)
 
 	print("CAPTURE DONE")
+	if not _save.finish():
+		get_tree().quit(1)
+		return
 	get_tree().quit(0)
 
 
@@ -104,7 +115,7 @@ func _capture(target: Dictionary) -> void:
 	var suffix: String = ""
 	if shot_w != 1280 or shot_h != 720:
 		suffix = "_%dx%d" % [shot_w, shot_h]
-	var path: String = "%s%s%s.png" % [OUT_DIR, label, suffix]
+	var path: String = "%s%s%s.png" % [_out_dir, label, suffix]
 	var error: int = image.save_png(path)
 	if error == OK:
 		print("CAPTURE OK   %s  (%dx%d)" % [label, shot_w, shot_h])

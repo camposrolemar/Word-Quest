@@ -1,0 +1,265 @@
+# AGENTS.md — WORD QUEST: SECRET SENTENCE MISSION
+
+Conventions and constraints for AI agents and developers working in this repository.
+Read this file before creating or modifying any project file.
+
+---
+
+## 1. Project Identity
+
+| Field | Value |
+|---|---|
+| Title | **WORD QUEST: SECRET SENTENCE MISSION** |
+| Engine | Godot **4.7.2.stable** |
+| Language | GDScript |
+| Renderer | **GL Compatibility** (`gl_compatibility`) |
+| Platform target | Android (primary), Windows (dev/test) |
+| Orientation | Landscape (`display/window/handheld/orientation = 0`) |
+| Base viewport | 1280 x 720, stretch `canvas_items`, aspect `expand` |
+| Environment | Stylized, colorful, low-poly 3D village |
+| Interface | 2D `CanvasLayer` overlays |
+| Audience | Grade 3 learners |
+| Subject | English vocabulary via high-frequency words in meaningful sentences |
+
+**Renderer rule:** the project is on GL Compatibility for maximum Android device
+reach. This is a deliberate constraint, not a default. It means no Vulkan-only
+features: no compute shaders, no SDFGI, no volumetric fog, no screen-space
+reflections. Use baked `LightmapGI`, `DirectionalLight3D` shadows sparingly,
+and `StandardMaterial3D` over `ShaderMaterial` for anything exotic. Verify any
+shader actually compiles under GL Compatibility before relying on it.
+
+---
+
+## 2. GDScript Conventions
+
+- **Always type your GDScript.** Annotate parameters and return values
+  (`: void`, `: int`, `: String`, `: Dictionary`). Use typed collections
+  (`Array[String]`, `Dictionary`) where practical.
+- **Tab indentation only.** Never spaces. The editor default is enforced.
+- One `extends` per file. Prefer composition over inheritance.
+- `snake_case` for file and function names, `PascalCase` for classes, enums,
+  signals, and constants, `SCREAMING_SNAKE_CASE` for constants.
+- Prefer explicit types over `:=` inference for function signatures.
+- Guard blocks and null checks at system boundaries (file I/O, JSON, scenes).
+- Emit a signal rather than letting callers poll. Signals must be declared at
+  the top of the file.
+
+---
+
+## 3. Naming and Folder Layout
+
+```
+res://
+├── assets/
+│   ├── audio/          # sfx/, music/, voice/
+│   ├── fonts/          # bundled .ttf/.otf
+│   ├── sprites/        # 2D textures, UI nine-patches
+│   └── models/         # 3D assets (low-poly)
+├── data/               # .json word banks, level definitions (NOT scenes)
+├── scenes/
+│   ├── ui/             # screens built from Control nodes
+│   ├── gameplay/       # mission / sentence-building scenes
+│   └── world/          # 3D environment scenes
+├── scripts/
+│   ├── autoload/       # singletons — see section 5
+│   ├── ui/             # per-screen scripts
+│   ├── gameplay/       # gameplay logic
+│   └── data/           # data model + loaders
+└── resources/          # .tres themes, materials, shared resources
+```
+
+- Autoload script files live in `scripts/autoload/` and are named
+  `snake_case.gd` (`game_state.gd`) while registering under a `PascalCase`
+  autoload name (`GameState`). This matches the existing `main.gd`.
+- Scene files: `PascalCase.tscn` (`MissionSelect.tscn`).
+- Never put game data inside a `.tscn`. Vocabulary, sentences, and level
+  definitions belong in `data/` as JSON so they can be edited and validated
+  without touching scene files.
+
+---
+
+## 4. Architecture Separation
+
+Keep these layers strictly separate. A lower layer must never import a higher one.
+
+| Layer | Responsibility | Location |
+|---|---|---|
+| **Data** | Pure vocabulary/sentence models and JSON loading. No scene knowledge. | `scripts/data/` |
+| **Gameplay** | Mission rules, sentence assembly, scoring. Emits results as signals. | `scripts/gameplay/` |
+| **Progression** | Levels, unlocks, stars, competency tracking. Persists via SaveSystem. | `GameState` |
+| **Presentation** | Control nodes, 3D visuals, animation, audio triggers. Never mutates progression directly; calls into gameplay/progression. | `scripts/ui/`, `scenes/` |
+
+- UI must not call `SaveSystem` directly. It goes through `GameState`.
+- Gameplay must not reach into scene nodes. It returns data and emits signals.
+- **No circular autoload dependencies.** The chain is one-directional:
+  `GameState -> SaveSystem`. `AudioManager` and `SceneRouter` depend on nothing.
+
+---
+
+## 5. Autoload Singletons
+
+| Autoload | Script | Responsibility |
+|---|---|---|
+| `SaveSystem` | `scripts/autoload/save_system.gd` | Owns `user://word_quest_save.json`. Versioned JSON read/write with corrupt-file tolerance. Depends on nothing. |
+| `GameState` | `scripts/autoload/game_state.gd` | Player profile, level, XP, stars, hearts, unlocks, competency scores. Persists via `SaveSystem`. |
+| `AudioManager` | `scripts/autoload/audio_manager.gd` | Ensures `Music`/`SFX` buses exist; music player plus a 6-voice SFX pool. |
+| `SceneRouter` | `scripts/autoload/scene_router.gd` | Single validated entry point for scene transitions. |
+
+Rules:
+- **Registration order in `project.godot` is significant.** GDScript resolves an
+  autoload name as a compile-time global. An autoload that *references* another
+  autoload must therefore be registered *after* it, or the reference silently
+  fails to resolve and the dependent autoload never loads. Register bottom-up:
+  `SaveSystem` → `GameState` → `AudioManager` → `SceneRouter`.
+- Persist player data with `user://` **only**, never `res://`.
+- Never add `await get_tree().process_frame` to autoload `_ready()`.
+- Do not add an autoload that could be expressed as a scene child instead.
+
+---
+
+## 6. Mobile & Touch UI Rules
+
+- Base design resolution is **1280 x 720**. Use anchors, never hardcoded
+  absolute positions, for anything that must survive aspect-ratio changes.
+- Android aspect ratios range roughly 16:9 to 20:9. Leave safe margins; do not
+  place critical UI in the outer 5% of the viewport.
+- **Minimum touch target: 88 x 88 px** at 1280x720 base. For Grade 3 learners
+  with developing motor control, prefer 96-120 px for primary actions.
+- Spacing between adjacent targets: at least 16 px.
+- Every drag interaction **must** have a tap-to-place equivalent.
+- Text for children should be large. Headings 48px+, body 24px+, never below
+  20px. Do not rely on the engine default font at large sizes.
+- Labels must wrap or scale; never assume a fixed string width.
+
+---
+
+## 7. Visual Fidelity — Authoritative Reference
+
+The supplied reference document `wordquest.docx` is the **primary visual
+specification**. Match its layouts and element arrangements. Do not
+substitute a generic modern dashboard, flat minimalist UI, or an unrelated art
+style.
+
+### 7.1 Approved art direction: Cartoon 3D *(amended 2026-10-15, user-approved)*
+
+The original brief specified a *painterly / semi-realistic, not low-poly*
+art direction. On **2026-10-15** the user **explicitly approved a change to
+Cartoon 3D** for this project. That approval supersedes the painterly rule for
+the **3D world, characters, props and environments**.
+
+What this changes and what it does not:
+
+- **3D content** (village, characters, buildings, props, effects) is
+  **low-poly Cartoon 3D**. Stylised, chunky forms, bright readable colours.
+- **2D UI** keeps the design language above unchanged: wooden signposts,
+  parchment panels, foliage sprigs, chunky rounded buttons, gold stars,
+  padlocks. The reference layouts still govern menus, activity overlays and
+  results screens.
+- The **reading activities stay 2D overlays** on the 3D world so that text
+  size, contrast and the 88 x 88 touch-target rule are never compromised by
+  3D perspective, distance or lighting.
+- Rendering must remain **GL Compatibility** safe. No Vulkan-only features.
+
+**Historical note:** the earlier "painterly / not low-poly" wording is retained
+in `docs/WORD_QUEST_MASTER_ROADMAP.md` as the record of the original approved
+brief, with the amendment recorded alongside it.
+
+**Reference document content (verified):**
+
+| Source image | Content |
+|---|---|
+| Title / Character Select / Hub (triptych) | Core UI screens |
+| World map with wooden signposts | Adventure map layout |
+| Blocked road (before / after) | Obstacle and cleared-state artwork |
+| Child walking a winding road | Exploration traversal |
+| Church, School, Sari-Sari Store, Farm, Gymnasium, Libuacan Cold Spring (exterior + interior pairs) | Location art |
+| House interior, house exterior | Home / starting location |
+| IN PROGRESS mission screen | Mission selection layout |
+| MY PROGRESS screen | Progress dashboard layout |
+| MISSION SUCCESSFUL screen | Completion / rewards screen |
+
+**Recurring design language — required:**
+
+- **Wooden signposts and planks** as the primary container and label element.
+  Labels are dark-brown, carved or painted, with visible plank edges.
+- **Parchment / cream panels** inset within the wooden frame for body content.
+- **Green foliage sprigs** flanking titles and buttons as a recurring motif.
+- **Chunky, rounded buttons** with thick dark-brown outlines and warm tan or
+  parchment fills. Selected/primary action buttons are bright green.
+- **Glowing gold star** for rewards, currency, and ratings. Gold starburst rays
+  behind celebratory banners.
+- **Padlock icons** on dark circular bases to mark locked destinations and
+  missions; the unlocked mission uses a green `PLAY` button instead.
+- **Bottom destination strip** on mission screens: a wooden bar carrying small
+  location thumbnails joined by dashed lines, with the active location glowing
+  and the others padlocked.
+- **Backdrop:** vivid tropical Philippine village — mountains, palm trees,
+  rivers, roads, warm sunlight, blue sky with cumulus clouds. Backgrounds
+  behind UI panels are softly blurred so panels read clearly.
+- **Typography:** heavy rounded display face with a dark outline for titles
+  (wood-carved look), clean bold sans for body copy. Titles are uppercase.
+
+**Asset reality check:** the reference images are illustrative mockups, not
+production-ready assets. They define *composition, palette, spacing, and
+element shape*. Build those as individual reusable assets and UI components.
+Never slice a reference image directly into production textures, and never
+present a reference mockup in-game as if it were a finished screen.
+
+**Permitted deviations:** smoother animation, clearer hit areas, better
+contrast, transitions between screens. Anything that keeps the screen
+recognizable as the reference design.
+
+---
+
+## 8. Error Handling and Validation
+
+- Every file read, JSON parse, and scene lookup must have a failure path.
+  On corrupt player data, **fall back to defaults rather than crashing.**
+- Use `push_error()` for unrecoverable problems and `push_warning()` for
+  recoverable ones. Do not use `assert()` for runtime input validation.
+- Never ship a method that returns a plausible-looking value without doing the
+  work. A stub must either be honest about being a stub or not exist.
+- Validate vocabulary/level JSON with a dedicated checker script before
+  shipping content.
+
+---
+
+## 9. Testing
+
+Current capability is CLI-driven headless testing. There is no unit test
+framework installed yet (GUT would need explicit approval to add).
+
+```powershell
+# Import / rescan assets and resources
+& "C:\dev\godot\Godot.exe" --headless --path "C:\Maglambing-Word-Quest" --import
+
+# Run the main scene headlessly for a short window (smoke test)
+& "C:\dev\godot\Godot.exe" --headless --path "C:\Maglambing-Word-Quest" --quit-after 5
+
+# Run an ad-hoc test script
+& "C:\dev\godot\Godot.exe" --headless --path "C:\Maglambing-Word-Quest" --script res://scripts/tests/run_tests.gd
+```
+
+Required before calling any phase complete:
+
+1. `--import` completes with **zero errors**.
+2. Main scene runs headlessly with **zero errors**.
+3. `git status` and `git diff` reviewed.
+4. No untracked file that should have been added was overlooked.
+
+Never report a test as passing unless it was actually run. If a test was not
+run, say so.
+
+---
+
+## 10. Preserving Existing Work
+
+- Never delete or rewrite a working file without a stated reason.
+- Never run `git reset --hard`, `git checkout -- .`, `git clean`, or force-push.
+- Never force-add `.gitignore`d files.
+- Inspect `git status` and `git diff` before every commit.
+- Do not commit `.godot/`, `export.cfg`, or generated `.import` files.
+- When changing `project.godot`, change only what the task requires. Display,
+  texture-compression, and Android settings are stable and need a demonstrated
+  reason to change.
+- Ask before installing software, packages, plugins, or skills.

@@ -184,13 +184,17 @@ func overall_progress_percent(completed_ids: Array[String]) -> int:
 ##
 ## `unlocked_ids` is passed in rather than read from GameState so the map, the session
 ## scene, and the tests all evaluate the identical rule.
+##
+## TEMPORARY: when the testing-only `TestingUnlock` flag is set, a known location is allowed
+## through even if it is not in `unlocked_ids`. That is the ONLY behaviour the flag changes;
+## it never mutates the list it is given, records completion or writes a save.
 func evaluate_access(location_id: String, unlocked_ids: Array[String]) -> Access:
 	if not is_ready():
 		return Access.BANK_INVALID
 	var entry: Location = find(location_id)
 	if entry == null:
 		return Access.UNKNOWN_LOCATION
-	if not unlocked_ids.has(location_id):
+	if not unlocked_ids.has(location_id) and not TestingUnlock.is_enabled():
 		return Access.LOCKED
 	return Access.ALLOWED
 

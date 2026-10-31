@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/CharacterSelect.gd" id="1_char"]
 [ext_resource type="Script" path="res://scripts/ui/components/chunky_button.gd" id="2_chunky"]
@@ -11,182 +11,104 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_char")
 
-; Opaque base, and the parent that hosts the backdrop the script adds. It stays the
-; FIRST root child so the painted art is always behind everything else.
-[node name="Backdrop" type="ColorRect" parent="."]
+[node name="ViewportContainer" type="SubViewportContainer" parent="."]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.247059, 0.713725, 0.960784, 1)
-mouse_filter = 2
+stretch = true
 
-; The complete reference illustration as the full-screen background.
-; KEEP_ASPECT_COVERED: the reference is 1672x941 (1.777:1), within 0.001 of 16:9,
-; so cover maps it onto the 1280x720 design viewport with a sub-pixel crop.
-[node name="Background" type="TextureRect" parent="."]
+[node name="SubViewport" type="SubViewport" parent="ViewportContainer"]
+handle_input_locally = false
+size = Vector2i(1280, 720)
+
+[node name="UI_Layer" type="Control" parent="."]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-expand_mode = 0
-stretch_mode = 4
 mouse_filter = 2
 
-; Warm haze over the artwork so the white name field and the cream BACK button keep their
-; contrast against the foliage. Kept faint: the backdrop is a finished, colour-balanced
-; illustration and a heavy wash only desaturates it.
-[node name="BackgroundHaze" type="ColorRect" parent="."]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+[node name="Header" type="Label" parent="UI_Layer"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_top = 0.02
+anchor_right = 0.5
+anchor_bottom = 0.10
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(1, 0.968627, 0.858824, 0.07)
-mouse_filter = 2
+horizontal_alignment = 1
+text = "CHOOSE YOUR CHARACTER"
 
-; Header signboard (kept for structural compatibility with tests)
-; The actual header art is part of the reference image.
-[node name="Header" type="TextureRect" parent="."]
-anchors_preset = 15
-anchor_left = 0.35
-anchor_top = 0.015
-anchor_right = 0.65
-anchor_bottom = 0.145
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-expand_mode = 0
-stretch_mode = 5
-
-; --- BACK (upper-left) --------------------------------------------------------------
-; Transparent hit target over the illustrated BACK plank in the reference.
-; MEASURED from the rendered 1280x720 frame: the plank's wooden edges run
-; x 22..192, y 33..106, i.e. 0.01719..0.15000 and 0.04583..0.14722. Grown ~4px on each
-; side so the rounded plank edge is fully inside the target.
-; The previous 0.01..0.11 / 0.02..0.12 put the ring up and to the left of the artwork:
-; it clipped into the leaves above the plank and missed its right and bottom edges.
-[node name="BackButton" type="Button" parent="."]
-anchor_left = 0.0141
-anchor_top = 0.0403
-anchor_right = 0.1531
-anchor_bottom = 0.1528
+[node name="BackButton" type="Button" parent="UI_Layer"]
+anchor_left = 0.02
+anchor_top = 0.04
+anchor_right = 0.15
+anchor_bottom = 0.15
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("2_chunky")
-text = ""
+custom_minimum_size = Vector2(0, 48)
+text = "BACK"
 is_primary = false
 
-; --- character choices --------------------------------------------------------------
-; Layout container for the two illustrated character cards. Full-rect so the card
-; anchors below read as plain fractions of the screen (see the note there).
-[node name="CharacterRow" type="Control" parent="."]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+[node name="BoyButton" type="Button" parent="UI_Layer"]
+anchor_left = 0.20
+anchor_top = 0.70
+anchor_right = 0.325
+anchor_bottom = 0.78
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
+custom_minimum_size = Vector2(150, 64)
+script = ExtResource("2_chunky")
+text = "BOY"
+is_primary = false
 
-; --- character choices --------------------------------------------------------------
-; Transparent hit targets laid exactly over the illustrated BOY and GIRL cards.
-;
-; BOUNDS ARE MEASURED, NOT ESTIMATED. The reference illustration is 1672x941. The wooden
-; card frames were located by scanning the image for the frame posts: a post is a column
-; whose pixels are warm wood across almost the full height of the card. That found
-;   BOY  frame posts at x 487..503 and 796..811 -> card x 487..811, y 265..570
-;   GIRL frame posts at x 861..877 and 1171..1187 -> card x 862..1186, y 265..570
-; Normalised by the reference size, and rounded to give both cards an identical width:
-;   x 487/1672=0.29127 .. 811/1672=0.48505    (width 324px)
-;   x 862/1672=0.51555 .. 1186/1672=0.70933   (width 324px)
-;   y 265/941 =0.28162 .. 570/941 =0.60574    (height 305px)
-;
-; CharacterRow is FULL RECT on purpose. It used to be anchored 0.10-0.90 / 0.20-0.55 and
-; the card anchors were expressed relative to THAT, so the screen-normalized numbers above
-; got applied to a row that was already screen-normalized -- the buttons came out about
-; 300px wider than the painted cards and the PressFeedback ring sprawled across the school
-; building. Full-rect makes a child anchor mean exactly one thing: a fraction of the screen.
-;
-; The ring follows the button rect, so button rect == card frame is the whole invariant.
-; The wooden "BOY"/"GIRL" plaque below each frame is decorative and deliberately excluded:
-; including it would push the ring past the bottom of the card.
-[node name="BoyButton" type="Button" parent="CharacterRow"]
-anchor_left = 0.29127
-anchor_top = 0.28162
-anchor_right = 0.48505
-anchor_bottom = 0.60574
+[node name="GirlButton" type="Button" parent="UI_Layer"]
+anchor_left = 0.675
+anchor_top = 0.70
+anchor_right = 0.80
+anchor_bottom = 0.78
 grow_horizontal = 2
 grow_vertical = 2
-text = ""
-flat = true
+custom_minimum_size = Vector2(150, 64)
+script = ExtResource("2_chunky")
+text = "GIRL"
+is_primary = false
 
-[node name="GirlButton" type="Button" parent="CharacterRow"]
-anchor_left = 0.51555
-anchor_top = 0.28162
-anchor_right = 0.70933
-anchor_bottom = 0.60574
+[node name="NamePrompt" type="Label" parent="UI_Layer"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_top = 0.78
+anchor_right = 0.5
+anchor_bottom = 0.82
 grow_horizontal = 2
 grow_vertical = 2
-text = ""
-flat = true
+horizontal_alignment = 1
+text = "What's your name?"
 
-; --- name prompt, field and primary action, in that order ----------------------------
-; Transparent hit target over the illustrated "What's your name?" plaque.
-; Reference: Plaque at Y=600-700, centered horizontally
-[node name="NamePlaque" type="TextureRect" parent="."]
-anchor_left = 0.30
-anchor_top = 0.64
-anchor_right = 0.70
-anchor_bottom = 0.71
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-expand_mode = 0
-stretch_mode = 5
-
-; Flattish fill matching the illustration's white field, painted over the reference's
-; own "Enter your name" lettering so the LineEdit's placeholder is the only one shown.
-; Reference field: X=574..1097 of 1672, Y=728..783 of 941 -> 0.3433..0.6561, 0.7737..0.8322.
-[node name="PlaceholderCover" type="ColorRect" parent="."]
-anchor_left = 0.4187
-anchor_top = 0.7790
-anchor_right = 0.5682
-anchor_bottom = 0.8278
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.992157, 0.992157, 0.980392, 1)
-mouse_filter = 2
-
-; Real LineEdit over the illustrated name input field. Transparent background so
-; the illustration's field shows through. Anchors are the white field's own bounds so
-; typed text, placeholder, caret and selection all stay inside it.
-[node name="NameInput" type="LineEdit" parent="."]
-anchor_left = 0.3433
-anchor_top = 0.7737
-anchor_right = 0.6561
-anchor_bottom = 0.8322
+[node name="NameInput" type="LineEdit" parent="UI_Layer"]
+anchor_left = 0.35
+anchor_top = 0.83
+anchor_right = 0.65
+anchor_bottom = 0.89
 grow_horizontal = 2
 grow_vertical = 2
 placeholder_text = "Type your name"
 max_length = 16
-theme_override_font_sizes/font_size = 28
+alignment = 1
 
-; Transparent hit target over the illustrated START MY JOURNEY plank.
-; MEASURED from the rendered 1280x720 frame: the green plank's wooden edges run
-; x 425..855, y 625..697, i.e. 0.33203..0.66797 and 0.86806..0.96806.
-; The previous 0.24..0.76 / 0.80..0.91 was far wider than the plank and sat ~50px too
-; high, which put the PressFeedback ring across the name field instead of on START.
-; The top now clears the name field (bottom 0.8322) by ~22px, so the two never overlap.
-[node name="StartButton" type="Button" parent="."]
-anchor_left = 0.3289
-anchor_top = 0.8625
-anchor_right = 0.6711
-anchor_bottom = 0.9736
+[node name="StartButton" type="Button" parent="UI_Layer"]
+anchor_left = 0.35
+anchor_top = 0.91
+anchor_right = 0.65
+anchor_bottom = 0.985
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("2_chunky")
-text = ""
+custom_minimum_size = Vector2(0, 54)
+text = "START MY JOURNEY"
 is_primary = true
 disabled = true

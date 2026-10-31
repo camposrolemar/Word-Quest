@@ -39,6 +39,22 @@ static func install() -> void:
 	_add_key("interact", KEY_SPACE)
 	_add_key("interact", KEY_ENTER)
 	_add_key("interact", KEY_KP_ENTER)
+	# E as well, because the world has been telling the learner to press it: every marker's floating
+	# prompt reads "PRESS E" and the walk-up prompt reads "PRESS E OR TAP ENTER", which was false --
+	# E was bound only in the frozen prototype, by a different action name. Binding it here is one
+	# line and makes three existing on-screen prompts true.
+	_add_key("interact", KEY_E)
+	# Jump is real locomotion, not a prototype extra: the avatar already had gravity, a
+	# grounded-only take-off and a full jump clip set, but no key or touch control reaching it.
+	# SPACE is the binding the prototype and the desktop convention both use. It is also an
+	# `interact` key, so `VillageWorld._update_interaction()` ignores an interact press that is
+	# the same event as this action; walking up to a signpost still enters it with E or ENTER.
+	_ensure_action("jump")
+	_add_key("jump", KEY_SPACE)
+	# `Player3D._try_jump` also polls this older action name so a scene that installs only the
+	# prototype bindings keeps working. Registering it here keeps that poll from raising
+	# "the InputMap action ... doesn't exist" on every physics frame.
+	_ensure_action("prototype_jump")
 	_ensure_action("ui_cancel_extra")
 	_add_key("ui_cancel_extra", KEY_ESCAPE)
 

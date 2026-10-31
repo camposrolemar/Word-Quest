@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ Word Corner activity icon: Sentence Practice. A sentence card with a magnifying
+     glass, in the same badge language as menu_icon_*.svg: 128x128, dark contour, warm
+     disc, cream card, navy text lines. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="disc" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FFC98A"/><stop offset="1" stop-color="#E07A1E"/>
+    </linearGradient>
+    <linearGradient id="lens" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#CFEFFA"/><stop offset="1" stop-color="#7FCBE8"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="58" fill="url(#disc)" stroke="#3A2314" stroke-width="8"/>
+  <!-- sentence card -->
+  <rect x="18" y="26" width="84" height="58" rx="10" fill="#FFF9EC" stroke="#3A2314" stroke-width="7"/>
+  <g stroke="#3A2314" stroke-width="6" stroke-linecap="round" opacity="0.85">
+    <path d="M32 44 H78"/>
+    <path d="M32 58 H66"/>
+    <path d="M32 72 H58"/>
+  </g>
+  <!-- magnifier -->
+  <circle cx="88" cy="82" r="20" fill="url(#lens)" stroke="#3A2314" stroke-width="8"/>
+  <path d="M102 97 L114 109" stroke="#3A2314" stroke-width="11" stroke-linecap="round"/>
+</svg>

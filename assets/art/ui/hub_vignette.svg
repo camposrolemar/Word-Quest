@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: soft vignette for the hub backdrop.
+     Keeps the illustrated school scene visible while pushing the outer edges down, so the
+     carved cream boards keep their contrast without a flat grey scrim over the artwork. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <radialGradient id="vignette" cx="0.5" cy="0.44" r="0.78">
+      <stop offset="0.32" stop-color="#17330F" stop-opacity="0"/>
+      <stop offset="0.72" stop-color="#17330F" stop-opacity="0.09"/>
+      <stop offset="1" stop-color="#12290D" stop-opacity="0.36"/>
+    </radialGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12290D" stop-opacity="0"/>
+      <stop offset="0.72" stop-color="#12290D" stop-opacity="0"/>
+      <stop offset="1" stop-color="#12290D" stop-opacity="0.26"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1600" height="900" fill="url(#vignette)"/>
+  <rect x="0" y="0" width="1600" height="900" fill="url(#base)"/>
+</svg>

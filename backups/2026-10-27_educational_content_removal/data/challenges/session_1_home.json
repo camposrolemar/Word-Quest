@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "session_id": "session_1_home",
+  "location_id": "home",
+  "day_index": 1,
+  "title": "Day 1 - Home: Picture and Word Matching",
+  "activity_type": "picture_match",
+  "instructions": "Welcome home! Read the picture clue and pick the word that names it. This is how WORD QUEST works.",
+  "provenance_note": "The five meanings and example sentences are the verified EN3VWK-I-1 entries in data/words/en3vwk_i1_high_frequency.json, whose provenance block marks word/definition/example_sentence as verbatim from the source. Distractor pairing is an engineering choice. The Day 1 'Meet the Cards' activity in the source supplies only the dam gloss, so the other four clues are cited to the verified word bank rather than invented.",
+  "items": [
+    {
+      "id": "home_pic_01",
+      "kind": "picture_match",
+      "prompt": "a structure that holds back water",
+      "correct_answer": "dam",
+      "distractors": ["preserve", "mythical"],
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "Meet the Cards / EN3VWK-I-1 word bank",
+      "competency_code": "EN3VWK-I-1",
+      "derived_fields": ["distractors"]
+    },
+    {
+      "id": "home_pic_02",
+      "kind": "picture_match",
+      "prompt": "people who live in a village",
+      "correct_answer": "villagers",
+      "distractors": ["guardians", "dam"],
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "EN3VWK-I-1 word bank",
+      "competency_code": "EN3VWK-I-1",
+      "derived_fields": ["distractors"]
+    },
+    {
+      "id": "home_pic_03",
+      "kind": "picture_match",
+      "prompt": "people who protect something",
+      "correct_answer": "guardians",
+      "distractors": ["villagers", "preserve"],
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "EN3VWK-I-1 word bank",
+      "competency_code": "EN3VWK-I-1",
+      "derived_fields": ["distractors"]
+    },
+    {
+      "id": "home_pic_04",
+      "kind": "picture_match",
+      "prompt": "to keep something safe or in good condition",
+      "correct_answer": "preserve",
+      "distractors": ["mythical", "dam"],
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "EN3VWK-I-1 word bank",
+      "competency_code": "EN3VWK-I-1",
+      "derived_fields": ["distractors"]
+    },
+    {
+      "id": "home_pic_05",
+      "kind": "picture_match",
+      "prompt": "related to a legend or an imaginary story",
+      "correct_answer": "mythical",
+      "distractors": ["villagers", "guardians"],
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "EN3VWK-I-1 word bank",
+      "competency_code": "EN3VWK-I-1",
+      "derived_fields": ["distractors"]
+    }
+  ]
+}

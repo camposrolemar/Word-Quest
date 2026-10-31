@@ -31,15 +31,32 @@ const SCENE_TREE_TESTS: Array = [
 const SCENE_TESTS: Array = [
 	{"name": "test_title_navigation", "scene": "res://scenes/ui/test_navigation_harness.tscn", "frames": 900},
 	{"name": "test_title_input", "scene": "res://scenes/ui/test_title_input_harness.tscn", "frames": 900},
+	{"name": "test_character_selection", "scene": "res://scenes/ui/test_character_harness.tscn", "frames": 6000},
+	{"name": "test_3d_navigation", "scene": "res://scenes/ui/test_3d_navigation_harness.tscn", "frames": 3000},
+	{"name": "test_3d_touch_controls", "scene": "res://scenes/ui/test_3d_touch_harness.tscn", "frames": 2400},
+	{"name": "test_3d_camera", "scene": "res://scenes/ui/test_3d_camera_harness.tscn", "frames": 3000},
+	{"name": "test_3d_nature_collision", "scene": "res://scenes/ui/test_3d_nature_collision_harness.tscn", "frames": 2400},
+	{"name": "test_3d_fence_layout", "scene": "res://scenes/ui/test_3d_fence_harness.tscn", "frames": 1800},
+	{"name": "test_3d_back_navigation", "scene": "res://scenes/ui/test_3d_back_harness.tscn", "frames": 3000},
+	{"name": "test_3d_transition_loading", "scene": "res://scenes/ui/test_3d_transition_harness.tscn", "frames": 2400},
 	{"name": "test_village_flow", "scene": "res://scenes/ui/test_village_harness.tscn", "frames": 1800},
 	{"name": "test_ui_layout", "scene": "res://scenes/ui/test_ui_layout_harness.tscn", "frames": 900},
+	{"name": "test_session1_audio", "scene": "res://scenes/ui/test_session1_audio_harness.tscn", "frames": 2400},
+	{"name": "test_home_word_corner", "scene": "res://scenes/ui/test_home_word_corner_harness.tscn", "frames": 1200},
 	{"name": "test_day1_activity", "scene": "res://scenes/ui/test_day1_harness.tscn", "frames": 900},
+	{"name": "test_activity_return_flow", "scene": "res://scenes/gameplay/prototype/test_return_flow_harness.tscn", "frames": 3000},
+	{"name": "test_prototype_playthrough", "scene": "res://scenes/gameplay/prototype/test_playthrough_harness.tscn", "frames": 9000},
 ]
 
 var _results: Array[Dictionary] = []
+## The runner process itself writes nothing, but it is the one place every in-process test
+## passes through: a guard here means a test that forgets its own cannot reach the player's
+## real profile. Tests that open their own guard nest inside this one.
+var _save_guard: TestSaveGuard = null
 
 
 func _initialize() -> void:
+	_save_guard = TestSaveGuard.new("suite")
 	print("WORD QUEST - full test suite")
 	print("Godot version: %s" % str(Engine.get_version_info()["string"]))
 	print("")
@@ -86,7 +103,10 @@ func _run_scene_tree_test(path: String) -> void:
 	instance._initialize()
 	var failures: int = int(instance.get("_failures"))
 	_record(label, failures == 0, "%d failed assertion(s)" % failures)
-	instance = null
+	# A detached SceneTree is an Object, not a RefCounted Node: dropping the local reference
+	# leaks its root Window, two worlds, multiplayer interfaces and resource cache at exit.
+	# Free it explicitly so the runner's own shutdown is clean.
+	instance.free()
 
 
 func _run_scene_test(entry: Dictionary) -> void:
@@ -122,6 +142,10 @@ func _run_scene_test(entry: Dictionary) -> void:
 			result_line = trimmed
 	if not result_line.is_empty():
 		print("    %s" % result_line)
+	if code != 0 or script_errors > 0 or result_line.contains("FAIL"):
+		print("    --- child output ---")
+		print(combined)
+		print("    --- end child output ---")
 
 	if code != 0:
 		_record(label, false, "exit code %d" % code)
@@ -138,6 +162,13 @@ func _record(label: String, passed: bool, detail: String) -> void:
 
 
 func _report() -> void:
+	if _save_guard != null:
+		var untouched: bool = _save_guard.finish()
+		_record(
+			"save_isolation",
+			untouched,
+			"clean" if untouched else "the real player save changed during this run"
+		)
 	var passed: int = 0
 	var failed: int = 0
 	print("")

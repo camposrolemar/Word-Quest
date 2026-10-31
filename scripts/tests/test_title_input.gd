@@ -21,9 +21,13 @@ const TITLE_SCENE: String = "res://scenes/ui/TitleScreen.tscn"
 const ACCEPTING: Array[int] = [Control.MOUSE_FILTER_STOP, Control.MOUSE_FILTER_PASS]
 
 var _failures: int = 0
+## The title flow only changes GameState in memory today, but it is an automated entry point
+## that touches the profile, so it gets the same disposable save as every other one.
+var _save: TestSaveGuard = null
 
 
 func _ready() -> void:
+	_save = TestSaveGuard.new("test_title_input")
 	print("WORD QUEST - title screen real-input test")
 	print("")
 
@@ -135,6 +139,8 @@ func _fail(message: String) -> void:
 
 
 func _report() -> void:
+	if not _save.finish():
+		_failures += 1
 	print("")
 	if _failures == 0:
 		print("RESULT: PASS - PLAY, Settings and Credits all receive real mouse input.")

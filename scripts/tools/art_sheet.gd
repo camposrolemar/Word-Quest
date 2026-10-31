@@ -15,7 +15,7 @@ extends Node
 ## design size and anything wider falls off the right edge. A SubViewport was tried first
 ## and its texture captured only the background, not the child controls.
 
-const OUT_DIR: String = "res://build/screenshots/"
+var _out_dir: String = ReviewPaths.build_screenshots() + "/"
 
 const SHEETS: Array = [
 	{"name": "ui", "title": "UI", "dir": "res://assets/art/ui/"},
@@ -33,7 +33,7 @@ const MARGIN: float = 14.0
 
 
 func _ready() -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+	DirAccess.make_dir_recursive_absolute(_out_dir)
 
 	# 1:1 pixels, otherwise the design-size stretch scales the sheet and clips it.
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -122,7 +122,7 @@ func _render_sheet(sheet: Dictionary) -> void:
 	if image == null:
 		print("ART SHEET FAILED %s: no image" % str(sheet["name"]))
 	else:
-		var path: String = "%sart_%s.png" % [OUT_DIR, str(sheet["name"])]
+		var path: String = "%sart_%s.png" % [_out_dir, str(sheet["name"])]
 		var error: int = image.save_png(path)
 		print("ART SHEET %s -> %s (%dx%d err=%d)" % [
 			str(sheet["name"]), path, image.get_width(), image.get_height(), error])

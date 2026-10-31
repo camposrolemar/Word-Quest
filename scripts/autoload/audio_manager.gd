@@ -1,17 +1,33 @@
 extends Node
 ## Central audio playback for WORD QUEST.
-## Guarantees the Music and SFX buses exist, owns one looping-capable music
-## player and a small pool of sound-effect voices. Knows nothing about game
-## state or navigation.
+## Guarantees the Music, SFX and Voice buses exist, owns one looping-capable music
+## player, one dedicated narration player and a small pool of sound-effect voices.
+## Knows nothing about game state or navigation.
+##
+## The Voice player is separate from the SFX pool on purpose (Session 1 review rule):
+## short feedback sounds must never interrupt spoken narration, and a second narration
+## request must cleanly replace the first instead of stacking a second copy.
 
 const MASTER_BUS: StringName = &"Master"
 const MUSIC_BUS: StringName = &"Music"
 const SFX_BUS: StringName = &"SFX"
+const VOICE_BUS: StringName = &"Voice"
 const SFX_VOICE_COUNT: int = 6
+## Narration sits at unity gain so a spoken word is never quieter than its feedback
+## sounds; SFX starts a few dB below so correct/incorrect ticks cannot shout over it.
+const DEFAULT_SFX_DB: float = -4.0
+const DEFAULT_VOICE_DB: float = 0.0
 
 var _music_player: AudioStreamPlayer
+var _voice_player: AudioStreamPlayer
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _next_voice: int = 0
+var _sfx_volume_db: float = DEFAULT_SFX_DB
+var _voice_volume_db: float = DEFAULT_VOICE_DB
+## Session-level toggles. Persisting these would mean a new field in the player save, so
+## they deliberately live here with the rest of the presentation state.
+var _sfx_enabled: bool = true
+var _voice_enabled: bool = true
 
 
 func _ready() -> void:
@@ -20,7 +36,7 @@ func _ready() -> void:
 
 
 func _ensure_buses() -> void:
-	for bus_name: StringName in [MUSIC_BUS, SFX_BUS]:
+	for bus_name: StringName in [MUSIC_BUS, SFX_BUS, VOICE_BUS]:
 		if AudioServer.get_bus_index(bus_name) != -1:
 			continue
 		AudioServer.add_bus()
@@ -35,10 +51,17 @@ func _create_players() -> void:
 	_music_player.bus = MUSIC_BUS
 	add_child(_music_player)
 
+	_voice_player = AudioStreamPlayer.new()
+	_voice_player.name = "VoicePlayer"
+	_voice_player.bus = VOICE_BUS
+	_voice_player.volume_db = DEFAULT_VOICE_DB
+	add_child(_voice_player)
+
 	for index: int in SFX_VOICE_COUNT:
 		var voice: AudioStreamPlayer = AudioStreamPlayer.new()
 		voice.name = "SfxVoice%d" % index
 		voice.bus = SFX_BUS
+		voice.volume_db = DEFAULT_SFX_DB
 		add_child(voice)
 		_sfx_players.append(voice)
 
@@ -61,15 +84,72 @@ func is_music_playing() -> bool:
 	return _music_player.playing
 
 
-func play_sfx(stream: AudioStream, volume_db: float = 0.0) -> bool:
+## Plays narration. Replacing the stream mid-play is a clean restart: a repeated press
+## on the same word restarts it rather than leaving two copies audible.
+func play_voice(stream: AudioStream, volume_db: float = DEFAULT_VOICE_DB) -> bool:
 	if stream == null:
-		push_error("[AudioManager] play_sfx called with a null stream.")
+		push_warning("[AudioManager] play_voice called with a null stream.")
 		return false
+	if not _voice_enabled:
+		return false
+	_voice_player.stop()
+	_voice_player.stream = stream
+	_voice_player.volume_db = volume_db
+	_voice_player.play()
+	return true
+
+
+func is_voice_playing() -> bool:
+	return _voice_player != null and _voice_player.playing
+
+
+func stop_voice() -> void:
+	if _voice_player != null:
+		_voice_player.stop()
+
+
+func set_voice_enabled(enabled: bool) -> void:
+	_voice_enabled = enabled
+	# "Disabling sound must actually stop playback", not merely suppress the next request.
+	if not enabled:
+		stop_voice()
+
+
+func is_voice_enabled() -> bool:
+	return _voice_enabled
+
+
+func play_sfx(stream: AudioStream, volume_db: float = DEFAULT_SFX_DB) -> bool:
+	if stream == null:
+		push_warning("[AudioManager] play_sfx called with a null stream.")
+		return false
+	if not _sfx_enabled:
+		return false
+	# The same effect requested again restarts its own voice instead of claiming a second
+	# one, so a button spammed six times still sounds like one click.
+	for existing: AudioStreamPlayer in _sfx_players:
+		if existing.stream == stream and existing.playing:
+			existing.stop()
+			existing.volume_db = volume_db
+			existing.play()
+			return true
 	var voice: AudioStreamPlayer = _claim_voice()
+	if voice == null:
+		return false
 	voice.stream = stream
 	voice.volume_db = volume_db
 	voice.play()
 	return true
+
+
+func set_sfx_enabled(enabled: bool) -> void:
+	_sfx_enabled = enabled
+	if not enabled:
+		stop_all_sfx()
+
+
+func is_sfx_enabled() -> bool:
+	return _sfx_enabled
 
 
 func stop_all_sfx() -> void:
@@ -77,9 +157,20 @@ func stop_all_sfx() -> void:
 		voice.stop()
 
 
+func set_voice_volume_db(volume_db: float) -> void:
+	_voice_volume_db = volume_db
+	if _voice_player != null:
+		_voice_player.volume_db = volume_db
+
+
+func get_voice_volume_db() -> float:
+	return _voice_volume_db
+
+
 func stop_everything() -> void:
 	stop_music()
 	stop_all_sfx()
+	stop_voice()
 
 
 func _claim_voice() -> AudioStreamPlayer:
@@ -103,8 +194,13 @@ func set_music_volume_db(volume_db: float) -> void:
 
 
 func set_sfx_volume_db(volume_db: float) -> void:
+	_sfx_volume_db = volume_db
 	for voice: AudioStreamPlayer in _sfx_players:
 		voice.volume_db = volume_db
+
+
+func get_sfx_volume_db() -> float:
+	return _sfx_volume_db
 
 
 func is_muted() -> bool:

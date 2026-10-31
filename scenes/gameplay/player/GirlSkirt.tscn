@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/player/girl_skirt.gd" id="1_girl_skirt"]
+
+[node name="GirlSkirt" type="Node3D"]
+script = ExtResource("1_girl_skirt")

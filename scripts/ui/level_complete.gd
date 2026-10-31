@@ -5,7 +5,7 @@ extends Control
 ## results. Nothing is hardcoded, so the screen can never claim a score the learner did
 ## not earn, and a replay that scores worse still shows the stored best.
 
-const MAP_SCENE: String = "res://scenes/ui/VillageMap.tscn"
+const MAP_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 const PREVIEW_SCENE: String = "res://scenes/ui/LocationPreview.tscn"
 
 ## Set by the activity engine right before navigating here.
@@ -23,16 +23,26 @@ func _ready() -> void:
 
 	var margin: MarginContainer = MarginContainer.new()
 	UIKit.full_rect(margin)
-	margin.add_theme_constant_override("margin_left", int(UIKit.px(40)))
-	margin.add_theme_constant_override("margin_right", int(UIKit.px(40)))
-	margin.add_theme_constant_override("margin_top", int(UIKit.px(20)))
-	margin.add_theme_constant_override("margin_bottom", int(UIKit.px(20)))
+	margin.add_theme_constant_override("margin_left", int(UIKit.px(32)))
+	margin.add_theme_constant_override("margin_right", int(UIKit.px(32)))
+	margin.add_theme_constant_override("margin_top", int(UIKit.px(2)))
+	margin.add_theme_constant_override("margin_bottom", int(UIKit.px(2)))
 	add_child(margin)
 
+	var frame: VBoxContainer = VBoxContainer.new()
+	frame.add_theme_constant_override("separation", int(UIKit.px(2)))
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(frame)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	frame.add_child(scroll)
+
 	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", int(UIKit.px(10)))
+	column.add_theme_constant_override("separation", int(UIKit.px(2)))
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	margin.add_child(column)
+	scroll.add_child(column)
 
 	var journey_done: bool = bool(last_result.get("journey_complete", false))
 
@@ -46,27 +56,27 @@ func _ready() -> void:
 	banner_box.add_theme_constant_override("separation", int(UIKit.px(2)))
 	banner.add_child(banner_box)
 	if journey_done:
-		banner_box.add_child(UIKit.title_label("MISSION SUCCESSFUL!", 46))
+		banner_box.add_child(UIKit.title_label("MISSION SUCCESSFUL!", 26))
 	else:
-		banner_box.add_child(UIKit.title_label("MISSION COMPLETE", 44))
-	banner_box.add_child(UIKit.body_label(entry.display_name if entry != null else "Mission", 24))
+		banner_box.add_child(UIKit.title_label("MISSION COMPLETE", 24))
+	banner_box.add_child(UIKit.body_label(entry.display_name if entry != null else "Mission", 14))
 
 	var correct: int = int(last_result.get("correct", 0))
 	var total: int = int(last_result.get("total", 0))
 	var stars: int = int(last_result.get("stars", 0))
-	banner_box.add_child(UIKit.star_row(stars, 3, 48))
+	banner_box.add_child(UIKit.star_row(stars, 3, 28))
 
 	# --- parchment card with the real numbers -------------------------------
 	# padded_card, not card(): card()'s 20px/14px padding sits inside the border line the
 	# parchment art draws about 28.5px in, so the score, the progress captions and the
 	# journey line all sat on the contour.
-	var card: PanelContainer = UIKit.padded_card(36.0, 30.0)
+	var card: PanelContainer = UIKit.padded_card(40.0, 44.0)
 	column.add_child(card)
 	var body: VBoxContainer = VBoxContainer.new()
 	body.add_theme_constant_override("separation", int(UIKit.px(6)))
 	card.add_child(body)
 
-	body.add_child(UIKit.body_label("You got %d out of %d correct." % [correct, total], 26, true))
+	body.add_child(UIKit.body_label("You got %d out of %d correct." % [correct, total], 14, true))
 	if total > 0:
 		var attempt_pct: int = int(round(100.0 * float(correct) / float(total)))
 		body.add_child(UIKit.progress_bar(attempt_pct, "This attempt"))
@@ -93,7 +103,7 @@ func _ready() -> void:
 		body.add_child(UIKit.body_label(notice, 17, true))
 
 	if journey_done:
-		var finale: PanelContainer = UIKit.padded_card(36.0, 24.0)
+		var finale: PanelContainer = UIKit.padded_card(36.0, 44.0)
 		column.add_child(finale)
 		var finale_box: VBoxContainer = VBoxContainer.new()
 		finale_box.add_theme_constant_override("separation", int(UIKit.px(4)))
@@ -113,20 +123,22 @@ func _ready() -> void:
 	buttons.add_theme_constant_override("separation", int(UIKit.px(12)))
 	column.add_child(buttons)
 
-	var map_button: Button = UIKit.button("BACK TO MAP", false, Vector2(230, 82), 20)
+	var map_button: Button = UIKit.button("BACK TO MAP", false, Vector2(210, 74), 18)
 	map_button.pressed.connect(func() -> void: SceneRouter.goto_scene(MAP_SCENE))
 	buttons.add_child(map_button)
 
-	var replay: Button = UIKit.button("PLAY AGAIN", false, Vector2(230, 82), 20)
+	var replay: Button = UIKit.button("PLAY AGAIN", false, Vector2(210, 74), 18)
 	replay.pressed.connect(func() -> void: SceneRouter.goto_scene(PREVIEW_SCENE))
 	buttons.add_child(replay)
 
 	if entry != null and not entry.is_final:
 		var next_id: String = GameState.progression().unlocks_on_completion(entry.id)
 		if GameState.is_location_unlocked(next_id):
-			var next_button: Button = UIKit.button("NEXT MISSION", true, Vector2(260, 82), 21)
+			var next_button: Button = UIKit.button("NEXT MISSION", true, Vector2(230, 74), 19)
 			next_button.pressed.connect(func() -> void: SceneRouter.goto_scene(MAP_SCENE))
 			buttons.add_child(next_button)
+
+	pass
 
 
 func _on_replay() -> void:

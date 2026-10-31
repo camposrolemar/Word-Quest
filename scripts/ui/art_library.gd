@@ -30,6 +30,11 @@ const UI_ICON_PROGRESS: Texture2D = preload("res://assets/art/ui/menu_icon_progr
 const UI_ICON_REWARD: Texture2D = preload("res://assets/art/ui/menu_icon_reward.svg")
 const UI_ICON_SETTINGS: Texture2D = preload("res://assets/art/ui/menu_icon_settings.svg")
 const UI_ICON_TASK: Texture2D = preload("res://assets/art/ui/menu_icon_task.svg")
+## Word Corner activity badges that the menu set does not already cover: listening and
+## reading-a-sentence. Authored to the same 128x128 disc-and-contour recipe as the
+## menu_icon_* family, so the six activity cards share one icon weight.
+const UI_ACTIVITY_SOUND: Texture2D = preload("res://assets/art/ui/activity_icon_sound.svg")
+const UI_ACTIVITY_SENTENCE: Texture2D = preload("res://assets/art/ui/activity_icon_sentence.svg")
 const UI_PADLOCK: Texture2D = preload("res://assets/art/ui/padlock.svg")
 const UI_PARCHMENT: Texture2D = preload("res://assets/art/ui/parchment_panel.svg")
 const UI_STAR: Texture2D = preload("res://assets/art/ui/star.svg")
@@ -48,6 +53,16 @@ const UI_BTN_COMPACT_GREEN: Texture2D = preload("res://assets/art/ui/btn_compact
 ## and never the shape.
 const UI_CARD_CREAM: Texture2D = preload("res://assets/art/ui/card_cream.svg")
 const UI_CARD_GREEN: Texture2D = preload("res://assets/art/ui/card_green.svg")
+
+## Settings controls. Godot's engine-default CheckBox tick is a flat grey square and its
+## HSlider uses a plain grey grabber on an invisible track -- both read as foreign controls
+## dropped onto a parchment card, so the tick pair and the slider rail are hand-authored to
+## the same carved language as everything else.
+const UI_CHECKBOX_OFF: Texture2D = preload("res://assets/art/ui/checkbox_off.svg")
+const UI_CHECKBOX_ON: Texture2D = preload("res://assets/art/ui/checkbox_on.svg")
+const UI_SLIDER_TRACK: Texture2D = preload("res://assets/art/ui/slider_track.svg")
+const UI_SLIDER_FILL: Texture2D = preload("res://assets/art/ui/slider_fill.svg")
+const UI_SLIDER_THUMB: Texture2D = preload("res://assets/art/ui/slider_thumb.svg")
 ## Header banner board, authored at a header-friendly aspect instead of stretching
 ## wood_sign.svg (1024x320) across a 9:1 panel.
 const UI_SIGN_BOARD: Texture2D = preload("res://assets/art/ui/sign_board.svg")
@@ -65,6 +80,18 @@ const UI_HUB_PANEL: Texture2D = preload("res://assets/art/ui/hub_panel.svg")
 ## with a 30px slice instead of the 58px the general button art needs, so a row's minimum
 ## height stays small enough for five of them to fit under the profile board.
 const UI_HUB_ROW: Texture2D = preload("res://assets/art/ui/hub_row.svg")
+
+## The hub's redesigned action controls. The older row art has a heavy 8px contour on a
+## 128px-tall face, which read as a thick dark band once five full-width rows filled the
+## screen. These two faces keep the same carved language but use a 6px contour and a 28px
+## 9-slice so the hero button, the daily row and the three utility tiles can share one
+## lighter silhouette without any of them claiming a huge minimum height.
+const UI_HUB_BUTTON_GREEN: Texture2D = preload("res://assets/art/ui/hub_button_green.svg")
+const UI_HUB_BUTTON_CREAM: Texture2D = preload("res://assets/art/ui/hub_button_cream.svg")
+
+## Soft edge darkening for the hub background. A flat scrim would dull the school scene;
+## this keeps the middle bright while the cream boards keep their contrast at the edges.
+const UI_HUB_VIGNETTE: Texture2D = preload("res://assets/art/ui/hub_vignette.svg")
 
 const BG_FAR: Texture2D = preload("res://assets/art/backgrounds/village_far.svg")
 const BG_NEAR: Texture2D = preload("res://assets/art/backgrounds/village_near.svg")
@@ -107,7 +134,7 @@ const CHAR_SELECT_PLAQUE: Texture2D = preload("res://assets/art/backgrounds/char
 ## Green foliage "START MY JOURNEY" button, lettering baked in to match the reference.
 const CHAR_SELECT_START: Texture2D = preload("res://assets/art/backgrounds/char_select_start.png")
 
-## Hero figures for the landing page. Deliberately separate from the four roster
+## Hero figures for the landing page. Deliberately separate from the legacy 2D
 ## avatars: these are read at ~300px tall on the title screen, so they carry far more
 ## costume and face detail than the in-game map sprites need.
 const TITLE_BOY: Texture2D = preload("res://assets/art/characters/title_boy.svg")
@@ -168,11 +195,21 @@ const SIGN_MARGIN: float = 90.0
 const COMPACT_MARGIN: float = 40.0
 const CARD_ART_MARGIN: float = 44.0
 const HEADER_SIGN_MARGIN: float = 50.0
+## slider_track.svg / slider_fill.svg are authored 96x28 with their groove symmetric about
+## y=14, so a 14px vertical slice gives a top cap, a ZERO-height middle band and a bottom
+## cap that re-butt into the groove exactly as drawn. Slicing vertically any other amount
+## would scale one cap and duplicate the groove into both.
+const SLIDER_MARGIN_H: float = 28.0
+const SLIDER_MARGIN_V: float = 14.0
 ## hub_panel.svg draws a 26px corner radius inside a 10px contour, so a 32px slice clears
 ## the curve on every corner without cutting into the drop shadow.
 const HUB_PANEL_MARGIN: float = 32.0
 ## hub_row.svg draws a 24px corner radius inside an 8px contour; 30px clears it.
 const HUB_ROW_MARGIN: float = 30.0
+## hub_button_green/cream draw a 33px inner radius inside a 6px contour. A 28px slice
+## clears the curve while keeping two slice margins (56px) below the 60px height the
+## compact hub layout gives its smallest tile at 854x480.
+const HUB_BUTTON_MARGIN: float = 28.0
 
 ## Logo sign geometry, in the source SVG's own pixels. The wordmark is live text laid over
 ## this plank, so the title screen needs to know exactly where the sign's usable inner face
@@ -216,7 +253,10 @@ static func portrait(character_id: String) -> Texture2D:
 	match character_id:
 		"boy": return TITLE_BOY
 		"girl": return TITLE_GIRL
-		_: return character(character_id)
+		_:
+			# Legacy profile ids resolve to a current playable character rather than an
+			# unrelated old avatar, so the Hub portrait always matches the 3D village.
+			return TITLE_GIRL if CharacterProfiles.normalize_id(character_id) == "girl" else TITLE_BOY
 
 
 ## Returns the landmark art for a location id, or null when a location has none yet.
@@ -340,6 +380,49 @@ static func compact_button_styles(kind: String, tint: Color = Color.WHITE) -> Di
 	}
 
 
+## Theme icon pair for a CheckBox: carved parchment well, empty or carrying a bold green
+## tick. Applied as CheckBox/icons/unchecked and CheckBox/icons/checked.
+##
+## The surrounding stylebox is cleared separately (see SettingsScreen) so the parchment card
+## shows through and these two icons are the only marks the control draws. That is what the
+## engine default could not do: it paints its own grey rounded rectangle and then its own
+## grey tick on top, so both had to be replaced rather than just one.
+static func checkbox_icon(checked: bool) -> Texture2D:
+	return UI_CHECKBOX_ON if checked else UI_CHECKBOX_OFF
+
+
+## Carved rail and green fill for an HSlider, plus the knob icon.
+##
+## Returns the track and fill StyleBoxes and sets the three grabber icons on `slider`, so a
+## caller gets a fully dressed slider from one call. The track and the fill are the same
+## authored geometry, so they line up to the pixel however wide the control is.
+static func style_slider(slider: HSlider) -> void:
+	var track: StyleBoxTexture = _slice(
+		UI_SLIDER_TRACK, SLIDER_MARGIN_H, SLIDER_MARGIN_V, 0.0, 0.0, SLIDER_MARGIN_V, SLIDER_MARGIN_V)
+	# The vertical content margins MUST repeat the 14px slice margin. StyleBoxTexture's
+	# minimum height is texture_margin_top + content_margin_top, and HSlider draws the rail
+	# at exactly that minimum. Left at 0 the minimum was 14px while the margins totalled 28,
+	# so the box was smaller than its own caps and Godot drew nothing at all -- the rail was
+	# invisible and only the knob appeared. Horizontally they stay 0: there the slice margin
+	# alone supplies the correct minimum without inflating the track's width.
+	slider.add_theme_stylebox_override("slider", track)
+
+	var fill: StyleBoxTexture = _slice(
+		UI_SLIDER_FILL, SLIDER_MARGIN_H, SLIDER_MARGIN_V, 0.0, 0.0, SLIDER_MARGIN_V, SLIDER_MARGIN_V)
+	slider.add_theme_stylebox_override("grabber_area", fill)
+	slider.add_theme_stylebox_override("grabber_area_highlight", fill)
+
+	# Icons rather than grabber styleboxes: a knob is a disc, and 9-slicing a disc to build
+	# one produces the same smeared blob the button art originally had.
+	slider.add_theme_icon_override("grabber", UI_SLIDER_THUMB)
+	slider.add_theme_icon_override("grabber_highlight", UI_SLIDER_THUMB)
+	slider.add_theme_icon_override("grabber_pressed", UI_SLIDER_THUMB)
+	slider.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	# The rail is 28px tall and the knob 30px, so Godot's default grabber offset would centre
+	# a 30px knob on a 28px rail and clip it by 1px top and bottom.
+	slider.add_theme_constant_override("grabber_offset", 0)
+
+
 ## Character card face. `selected` only swaps the texture, so the selected card keeps the
 ## exact outline, corner radius and shadow of the other three.
 static func character_card_box(selected: bool) -> StyleBoxTexture:
@@ -375,6 +458,21 @@ static func footer_plank_box(pad_h: float = 30.0, pad_v: float = 10.0) -> StyleB
 	return _slice(UI_FOOTER_PLANK, FOOTER_PLANK_MARGIN, FOOTER_PLANK_MARGIN, pad_h, pad_h, pad_v, pad_v)
 
 
+## Footer plank sized so the hint message clears the painted bolts.
+##
+## footer_plank.svg is 1006px wide with its bolts at cx 52 / cx 972, r 12 and a 5px stroke, so
+## each bolt's painted outer edge sits 37.5px from its end of the art. The activity frame is
+## 1240px wide (1280 less the 20px page margins), which scales that art by ~1.233 and puts the
+## left bolt's outer edge at x~82 and the right bolt's at x~1180. footer_plank_box()'s flat 30px
+## padding therefore started the hint text at x=30 -- underneath the left bolt, which is what
+## made the message look like it was falling off the edge of the board.
+##
+## 92 clears the left bolt with ~10px to spare; 68 clears the right one, so CHECK still sits
+## inside the carved rim rather than straddling the bolt.
+static func footer_hint_box(pad_left: float = 92.0, pad_right: float = 68.0, pad_v: float = 10.0) -> StyleBoxTexture:
+	return _slice(UI_FOOTER_PLANK, FOOTER_PLANK_MARGIN, FOOTER_PLANK_MARGIN, pad_left, pad_right, pad_v, pad_v)
+
+
 ## Wide footer plank whose grain NEVER stretches.
 ##
 ## wood_sign.svg is 4:1, so 9-slicing it across a full-width footer squashed the middle band
@@ -391,8 +489,11 @@ static func plank_box(pad_h: float = 30.0, pad_v: float = 10.0) -> StyleBoxTextu
 
 ## The hub's cream profile board. Padded generously because it holds a portrait, three
 ## text rows and two counters, none of which can afford to touch the carved contour.
+## Horizontal padding was raised from 14 to 20 after the XP readout ran into the painted
+## contour at 1280x720: the label was correctly sized, but its right edge sat exactly on
+## the frame line.
 static func hub_panel_box() -> StyleBoxTexture:
-	return _slice(UI_HUB_PANEL, HUB_PANEL_MARGIN, HUB_PANEL_MARGIN, 14.0, 14.0, 10.0, 10.0)
+	return _slice(UI_HUB_PANEL, HUB_PANEL_MARGIN, HUB_PANEL_MARGIN, 20.0, 20.0, 12.0, 12.0)
 
 
 ## Hub menu-row states. The pressed states both darken AND sink by 3px, which is the depth
@@ -413,6 +514,25 @@ static func hub_row_styles() -> Dictionary:
 		"pressed": sink,
 		"hover_pressed": sink,
 		"disabled": muted,
+		"focus": StyleBoxEmpty.new(),
+	}
+
+
+## Hub action-button states. `kind` is "primary" (green) or "secondary" (parchment cream).
+## Content margins are deliberately separate from the 28px slice: the hero row carries an
+## icon and two lines, while a utility tile sets its own fuller padding in screen code.
+static func hub_button_styles(kind: String = "secondary") -> Dictionary:
+	var texture: Texture2D = UI_HUB_BUTTON_GREEN if kind == "primary" else UI_HUB_BUTTON_CREAM
+	return {
+		"normal": _slice(texture, HUB_BUTTON_MARGIN, HUB_BUTTON_MARGIN, 22.0, 22.0, 8.0, 8.0),
+		"hover": _slice(texture, HUB_BUTTON_MARGIN, HUB_BUTTON_MARGIN, 22.0, 22.0, 8.0, 8.0,
+			Color(1.06, 1.06, 1.04)),
+		"pressed": _slice(texture, HUB_BUTTON_MARGIN, HUB_BUTTON_MARGIN + 3.0, 22.0, 22.0, 11.0, 11.0,
+			Color(0.88, 0.87, 0.83)),
+		"hover_pressed": _slice(texture, HUB_BUTTON_MARGIN, HUB_BUTTON_MARGIN + 3.0, 22.0, 22.0, 11.0, 11.0,
+			Color(0.88, 0.87, 0.83)),
+		"disabled": _slice(texture, HUB_BUTTON_MARGIN, HUB_BUTTON_MARGIN, 22.0, 22.0, 8.0, 8.0,
+			Color(0.73, 0.71, 0.67, 0.85)),
 		"focus": StyleBoxEmpty.new(),
 	}
 
@@ -529,7 +649,19 @@ static func verify() -> Dictionary:
 		"btn_compact_green": UI_BTN_COMPACT_GREEN,
 		"card_cream": UI_CARD_CREAM,
 		"card_green": UI_CARD_GREEN,
+		"checkbox_off": UI_CHECKBOX_OFF,
+		"checkbox_on": UI_CHECKBOX_ON,
+		"slider_track": UI_SLIDER_TRACK,
+		"slider_fill": UI_SLIDER_FILL,
+		"slider_thumb": UI_SLIDER_THUMB,
 		"sign_board": UI_SIGN_BOARD,
+		"hub_panel": UI_HUB_PANEL,
+		"hub_row": UI_HUB_ROW,
+		"hub_button_green": UI_HUB_BUTTON_GREEN,
+		"hub_button_cream": UI_HUB_BUTTON_CREAM,
+		"activity_icon_sound": UI_ACTIVITY_SOUND,
+		"activity_icon_sentence": UI_ACTIVITY_SENTENCE,
+		"hub_vignette": UI_HUB_VIGNETTE,
 		"bg_char_select": BG_CHAR_SELECT,
 		"title_art": TITLE_ART,
 		"char_select_header": CHAR_SELECT_HEADER,

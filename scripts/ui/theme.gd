@@ -53,6 +53,18 @@ const COLOR_LOCKED: Color = Color(0.45, 0.44, 0.48)
 const COLOR_SUCCESS: Color = Color(0.24, 0.60, 0.30)
 const COLOR_WARNING: Color = Color(0.86, 0.56, 0.16)
 
+# --- judgement text on the activity footer's wooden plank -------------------------
+# COLOR_SUCCESS and COLOR_WARNING are FILLS (progress badges, the cluster drop target),
+# and they work as fills. They fail badly as text on the footer plank: sampling the rendered
+# footer gives plank luminance 0.305-0.541, which puts COLOR_SUCCESS at 1.21:1 and
+# COLOR_WARNING at 1.12:1 -- both effectively unreadable, and orange-on-amber-wood is the
+# worst pairing on the board. These are the text-weight equivalents, sampled against the
+# same plank and holding at least 4.3:1 across its whole grain range (4.68:1 / 7.79:1 dark
+# to light for the good tone, 4.38:1 / 7.29:1 for the retry tone), while still reading as
+# "went well" and "try again" rather than as two more shades of brown.
+const COLOR_FEEDBACK_GOOD: Color = Color(0.039, 0.204, 0.094)
+const COLOR_FEEDBACK_RETRY: Color = Color(0.376, 0.086, 0.071)
+
 const FONT_TITLE_PATH: String = "res://assets/fonts/Fredoka-Variable.ttf"
 const FONT_BODY_PATH: String = "res://assets/fonts/Nunito-Variable.ttf"
 

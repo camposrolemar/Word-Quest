@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: the Settings volume slider's carved track.
+
+     Authored 96x28 with a groove SYMMETRIC about y=14 on purpose. ArtLibrary slices this at
+     margin_v = 14, which gives a 14px top cap, a ZERO-height middle band and a 14px bottom
+     cap. At the authored height of 28 the two caps butt back together and the groove
+     reappears exactly as drawn, with no vertical scaling at all. Any groove that was not
+     centred on y=14 would be duplicated into both caps and smeared.
+
+     The horizontal slice is 28px, which is the full cap width, so the end caps carry the
+     rounded carved ends and only the straight middle band stretches. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="28" viewBox="0 0 96 28">
+  <defs>
+    <linearGradient id="trackWood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8A6136"/>
+      <stop offset="0.5" stop-color="#6E4A27"/>
+      <stop offset="1" stop-color="#54371C"/>
+    </linearGradient>
+  </defs>
+  <!-- Wooden rail. -->
+  <rect x="2" y="2" width="92" height="24" rx="12" fill="url(#trackWood)" stroke="#3A2314" stroke-width="5"/>
+  <!-- Recessed groove the thumb rides in. Top 8..14, bottom 14..20: centred on y=14. -->
+  <rect x="9" y="8" width="78" height="12" rx="6" fill="#3A2314"/>
+  <rect x="11" y="10" width="74" height="5" rx="2.5" fill="#241608" opacity="0.75"/>
+</svg>

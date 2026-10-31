@@ -19,9 +19,17 @@ const SAVE_PATH: String = "user://word_quest_save.json"
 const SAVE_VERSION: int = 2
 const MIN_SUPPORTED_VERSION: int = 1
 
+## The file this service reads and writes. Defaults to the player's real profile and is
+## only reassigned by a test harness that needs to prove it never touched that profile.
+##
+## `SAVE_PATH` stays the constant every caller quotes; this is the one path every method
+## actually opens, so a harness can point the whole service at `user://..._test.json`
+## before its first write and leave the real file byte-identical.
+var save_path: String = SAVE_PATH
+
 
 func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
+	return FileAccess.file_exists(save_path)
 
 
 func write_save(payload: Dictionary) -> bool:
@@ -29,9 +37,9 @@ func write_save(payload: Dictionary) -> bool:
 		"version": SAVE_VERSION,
 		"payload": payload,
 	}
-	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var file: FileAccess = FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
-		push_error("[SaveSystem] Cannot open '%s' for writing (error %d)." % [SAVE_PATH, FileAccess.get_open_error()])
+		push_error("[SaveSystem] Cannot open '%s' for writing (error %d)." % [save_path, FileAccess.get_open_error()])
 		save_written.emit(false)
 		return false
 	file.store_string(JSON.stringify(wrapped))
@@ -44,9 +52,9 @@ func read_save() -> Dictionary:
 	if not has_save():
 		save_loaded.emit(false)
 		return {}
-	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var file: FileAccess = FileAccess.open(save_path, FileAccess.READ)
 	if file == null:
-		push_error("[SaveSystem] Cannot open '%s' for reading (error %d)." % [SAVE_PATH, FileAccess.get_open_error()])
+		push_error("[SaveSystem] Cannot open '%s' for reading (error %d)." % [save_path, FileAccess.get_open_error()])
 		save_loaded.emit(false)
 		return {}
 	var raw: String = file.get_as_text()
@@ -129,7 +137,7 @@ static func _completed_flags(results: Dictionary) -> Dictionary:
 func delete_save() -> bool:
 	if not has_save():
 		return true
-	var absolute: String = ProjectSettings.globalize_path(SAVE_PATH)
+	var absolute: String = ProjectSettings.globalize_path(save_path)
 	var err: int = DirAccess.remove_absolute(absolute)
 	if err != OK:
 		push_error("[SaveSystem] Failed to delete save (error %d)." % err)

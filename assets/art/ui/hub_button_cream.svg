@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: hub secondary button / tile face.
+     Same silhouette-first geometry as hub_button_green.svg, in warm parchment cream.
+     Slice at 28px. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="160" viewBox="0 0 512 160">
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFBEF"/>
+      <stop offset="0.48" stop-color="#F8E8C2"/>
+      <stop offset="1" stop-color="#E4C88E"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.68"/>
+      <stop offset="0.7" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C9A25F" stop-opacity="0"/>
+      <stop offset="1" stop-color="#C9A25F" stop-opacity="0.4"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="512" height="160" rx="38" fill="#2A1A0C"/>
+  <rect x="6" y="5" width="500" height="149" rx="33" fill="url(#face)"/>
+  <rect x="6" y="5" width="500" height="149" rx="33" fill="none" stroke="#FFF7DD" stroke-width="3" opacity="0.65"/>
+  <path d="M34 10 H478 A26 26 0 0 1 504 32 V52 C 360 38, 152 58, 8 44 V32 A26 26 0 0 1 34 10 Z"
+        fill="url(#gloss)"/>
+  <path d="M10 128 C 150 140, 362 132, 502 142 V120 A30 30 0 0 0 502 154 H10 Z" fill="url(#shade)"/>
+</svg>

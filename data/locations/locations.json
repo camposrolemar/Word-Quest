@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "location_set_id": "wordquest_en3_village",
-  "title": "Maglanging Village — WORD QUEST Journey",
+  "title": "Maglanging Village \u00e2\u20ac\u201d WORD QUEST Journey",
   "journey_complete_unlocks_nothing": true,
   "locations": [
     {
@@ -12,7 +12,7 @@
       "difficulty": "easy",
       "unlock_requires": "",
       "is_final": false,
-      "instruction": "Welcome home! Match each picture to the word that names it. This is how you play WORD QUEST."
+      "instruction": "Welcome to Word Corner! Learn five little words: the, a, to, is, and it."
     },
     {
       "id": "road",
@@ -22,7 +22,7 @@
       "difficulty": "medium",
       "unlock_requires": "home",
       "is_final": false,
-      "instruction": "A wooden log blocks the road! Put the word cards in order to build each sentence and clear the way."
+      "instruction": "New learning content for this place is being prepared."
     },
     {
       "id": "church",
@@ -32,7 +32,7 @@
       "difficulty": "medium",
       "unlock_requires": "road",
       "is_final": false,
-      "instruction": "Read the sentence and choose the missing word. The villagers need your help."
+      "instruction": "New learning content for this place is being prepared."
     },
     {
       "id": "sari_sari_store",
@@ -42,7 +42,7 @@
       "difficulty": "medium",
       "unlock_requires": "church",
       "is_final": false,
-      "instruction": "At the store, match each word to its meaning and shop for the right thing."
+      "instruction": "New learning content for this place is being prepared."
     },
     {
       "id": "farm",
@@ -52,7 +52,7 @@
       "difficulty": "medium",
       "unlock_requires": "sari_sari_store",
       "is_final": false,
-      "instruction": "Search the sentences to find the target word hiding in plain sight."
+      "instruction": "New learning content for this place is being prepared."
     },
     {
       "id": "gymnasium",
@@ -62,7 +62,7 @@
       "difficulty": "hard",
       "unlock_requires": "farm",
       "is_final": false,
-      "instruction": "Sort the words into their sound groups and find the one that does not belong."
+      "instruction": "New learning content for this place is being prepared."
     },
     {
       "id": "libuacan_cold_spring",
@@ -72,7 +72,7 @@
       "difficulty": "hard",
       "unlock_requires": "gymnasium",
       "is_final": false,
-      "instruction": "Build each sentence with word tiles. Put the words in the right order to make it meaningful."
+      "instruction": "New learning content for this place is being prepared."
     },
     {
       "id": "school",
@@ -82,7 +82,7 @@
       "difficulty": "final",
       "unlock_requires": "libuacan_cold_spring",
       "is_final": true,
-      "instruction": "The final review! Show everything you learned to finish your WORD QUEST journey."
+      "instruction": "New learning content for this place is being prepared."
     }
   ]
 }

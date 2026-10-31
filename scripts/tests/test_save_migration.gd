@@ -14,12 +14,15 @@ const SaveSystemScript := preload("res://scripts/autoload/save_system.gd")
 ## A representative version 1 payload as the old build would have written it.
 const V1_PAYLOAD: String = '{"player_name":"Ana","character_id":"girl_1","level":3,"experience":40,"experience_to_next_level":200,"stars":5,"hearts":3,"unlocked_locations":["church"],"completed_missions":{"home":true},"competency_scores":{"EN3VWK-I-1":0.75}}'
 
-const SAVE_PATH: String = "user://word_quest_save.json"
-
 var _failures: int = 0
+## This test writes corrupt and unsupported save files on purpose. They go to a disposable
+## path: before this guard existed, the fixtures were written to the real profile and then
+## deleted, which is exactly how running the suite could wipe a player's progress.
+var _save: TestSaveGuard = null
 
 
 func _initialize() -> void:
+	_save = TestSaveGuard.new("test_save_migration")
 	print("== Version 1 payload migrates to version 2 ==")
 	var v1: Dictionary = _parse(V1_PAYLOAD)
 	_check(not v1.is_empty(), "the version 1 fixture parses")
@@ -67,21 +70,20 @@ func _initialize() -> void:
 	print("")
 	print("== Corrupt and unsupported saves fall back safely ==")
 	_write_raw('this is not json at all')
-	_check(SaveSystemScript.new().read_save().is_empty(), "a non-JSON save returns an empty payload instead of crashing")
+	_check(_read_save().is_empty(), "a non-JSON save returns an empty payload instead of crashing")
 	_write_raw('{"version":1,"payload":"not-a-dictionary"}')
-	_check(SaveSystemScript.new().read_save().is_empty(), "a malformed payload returns an empty payload")
+	_check(_read_save().is_empty(), "a malformed payload returns an empty payload")
 	_write_raw('{"version":99,"payload":{"player_name":"Ana"}}')
-	_check(SaveSystemScript.new().read_save().is_empty(), "a future version is refused safely")
+	_check(_read_save().is_empty(), "a future version is refused safely")
 	_write_raw('{"version":0,"payload":{}}')
-	_check(SaveSystemScript.new().read_save().is_empty(), "version 0 is refused safely")
+	_check(_read_save().is_empty(), "version 0 is refused safely")
 	_write_raw('{"payload":{}}')
-	_check(SaveSystemScript.new().read_save().is_empty(), "a missing version is refused safely")
+	_check(_read_save().is_empty(), "a missing version is refused safely")
 
 	print("")
 	print("== A real version 1 file is read back and migrated through the file API ==")
 	_write_raw('{"version":1,"payload":%s}' % V1_PAYLOAD)
-	var reader: Node = SaveSystemScript.new()
-	var from_disk: Dictionary = reader.read_save()
+	var from_disk: Dictionary = _read_save()
 	_check(not from_disk.is_empty(), "a version 1 save file is accepted, not discarded")
 	_check(str(from_disk.get("player_name", "")) == "Ana", "player_name survives the file round trip")
 	_check(from_disk.has("session_results"), "the file round trip yields migrated v2 fields")
@@ -89,13 +91,12 @@ func _initialize() -> void:
 	print("")
 	print("== A current version 2 file is read unchanged ==")
 	_write_raw('{"version":2,"payload":{"player_name":"Ana","session_results":{"home":{"completed":true,"best_correct":4,"best_total":5,"best_stars":3,"best_percent":80,"attempts":2}}}}')
-	var v2_payload: Dictionary = SaveSystemScript.new().read_save()
+	var v2_payload: Dictionary = _read_save()
 	_check(not v2_payload.is_empty(), "a version 2 save is accepted")
 	var stored: Dictionary = v2_payload.get("session_results", {}).get("home", {})
 	_check(int(stored.get("best_correct", 0)) == 4, "version 2 scores are read back intact")
 	_check(int(stored.get("attempts", 0)) == 2, "version 2 attempt counts are read back intact")
 
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 	_finish()
 
 
@@ -104,8 +105,20 @@ func _parse(text: String) -> Dictionary:
 	return parsed if typeof(parsed) == TYPE_DICTIONARY else {}
 
 
+## A SaveSystem instance pointed at this run's disposable file, so the fixtures below are
+## written and read next to each other without ever touching the real profile. The instance is
+## a Node, not RefCounted, so it is freed before returning; otherwise each corrupt-fixture read
+## leaves an orphan node for the runner to report at exit.
+func _read_save() -> Dictionary:
+	var reader: Node = SaveSystemScript.new()
+	reader.set("save_path", _save.path)
+	var payload: Dictionary = reader.read_save()
+	reader.free()
+	return payload
+
+
 func _write_raw(contents: String) -> void:
-	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var file: FileAccess = FileAccess.open(_save.path, FileAccess.WRITE)
 	if file == null:
 		_failures += 1
 		print("   FAIL could not write the test save file")
@@ -124,6 +137,8 @@ func _check(condition: bool, label: String) -> void:
 
 func _finish() -> void:
 	print("")
+	if not _save.finish():
+		_failures += 1
 	if _failures == 0:
 		print("RESULT: PASS - 0 error(s).")
 		quit(0)

@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "session_id": "session_6_gymnasium",
+  "location_id": "gymnasium",
+  "day_index": 6,
+  "title": "Day 6 - Gymnasium: Sorting and Odd One Out",
+  "activity_type": "cluster_sort",
+  "instructions": "Sort the words into their sound groups, then find the word that does not belong.",
+  "provenance_note": "The eleven CCVC words, the ten cluster baskets and the worked examples are all taken from the Day 6 'CCVC Sound Builder' / 'Cluster Sort Lab' sections of the pre-proposal (lines 390, 409, 423, 426). Word-to-cluster assignments follow the same first-two-letters rule the source demonstrates in its five examples (frog-fr, crab-cr, glow-gl, clap-cl, plan-pl). IMPORTANT GAP: the source defines CLUSTER SORTING but never defines an odd-one-out grouping, and no three of the eleven words share a single cluster, so a 3-vs-1 odd-one-out set cannot be derived from the verified data. The two odd_one_out items below are therefore marked placeholder and must be reviewed by the teacher.",
+  "items": [
+    {
+      "id": "gym_sort_01",
+      "kind": "cluster_sort",
+      "prompt": "Sort these words into their beginning-sound baskets.",
+      "tokens": ["frog", "crab", "glow", "clap", "plan"],
+      "clusters": {
+        "frog": "fr",
+        "crab": "cr",
+        "glow": "gl",
+        "clap": "cl",
+        "plan": "pl"
+      },
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "Cluster Sort Lab - worked examples (line 426)",
+      "competency_code": "EN3PWS-I-2"
+    },
+    {
+      "id": "gym_sort_02",
+      "kind": "cluster_sort",
+      "prompt": "Sort the rest of the words.",
+      "tokens": ["glad", "clam", "brag", "blot", "drop", "grip"],
+      "clusters": {
+        "glad": "gl",
+        "clam": "cl",
+        "brag": "br",
+        "blot": "bl",
+        "drop": "dr",
+        "grip": "gr"
+      },
+      "content_source": "preproposal",
+      "review_status": "verified",
+      "source_activity": "CCVC Sound Builder focus list (line 409)",
+      "competency_code": "EN3PWS-I-2",
+      "derived_fields": ["clusters"],
+      "derived_fields_note": "Cluster labels follow the first-two-letters rule the source demonstrates in its examples; the source does not tabulate all eleven assignments."
+    },
+    {
+      "id": "gym_odd_01",
+      "kind": "odd_one_out",
+      "prompt": "frog   glad   crab   plan",
+      "words": ["frog", "glad", "crab", "plan"],
+      "odd_word": "plan",
+      "rationale": "frog, glad and crab all begin with a consonant cluster; plan does not.",
+      "distractors": ["frog", "glad", "crab"],
+      "content_source": "placeholder",
+      "review_status": "needs_teacher_review",
+      "placeholder_reason": "The source specifies cluster sorting only and never defines an odd-one-out grouping. This set was drafted from the verified CCVC list; replace with approved classroom sets.",
+      "competency_code": "EN3PWS-I-2"
+    },
+    {
+      "id": "gym_odd_02",
+      "kind": "odd_one_out",
+      "prompt": "brag   drop   glow   grip",
+      "words": ["brag", "drop", "glow", "grip"],
+      "odd_word": "drop",
+      "rationale": "brag, glow and grip begin with consonant clusters; drop does not.",
+      "distractors": ["brag", "glow", "grip"],
+      "content_source": "placeholder",
+      "review_status": "needs_teacher_review",
+      "placeholder_reason": "The source specifies cluster sorting only and never defines an odd-one-out grouping. This set was drafted from the verified CCVC list; replace with approved classroom sets.",
+      "competency_code": "EN3PWS-I-2"
+    }
+  ]
+}

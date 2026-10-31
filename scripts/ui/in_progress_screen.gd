@@ -5,7 +5,7 @@ extends Control
 ## that is genuinely unlocked and genuinely unfinished, and it says the journey is done
 ## rather than pointing at a locked place.
 
-const MAP_SCENE: String = "res://scenes/ui/VillageMap.tscn"
+const MAP_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 const PREVIEW_SCENE: String = "res://scenes/ui/LocationPreview.tscn"
 const PROGRESS_SCENE: String = "res://scenes/ui/MyProgressScreen.tscn"
 
@@ -21,12 +21,12 @@ func _ready() -> void:
 	UIKit.full_rect(margin)
 	margin.add_theme_constant_override("margin_left", int(UIKit.px(34)))
 	margin.add_theme_constant_override("margin_right", int(UIKit.px(34)))
-	margin.add_theme_constant_override("margin_top", int(UIKit.px(16)))
-	margin.add_theme_constant_override("margin_bottom", int(UIKit.px(16)))
+	margin.add_theme_constant_override("margin_top", int(UIKit.px(2)))
+	margin.add_theme_constant_override("margin_bottom", int(UIKit.px(2)))
 	add_child(margin)
 
 	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", int(UIKit.px(8)))
+	column.add_theme_constant_override("separation", int(UIKit.px(2)))
 	margin.add_child(column)
 
 	column.add_child(UIKit.title_label("IN PROGRESS", 34))
@@ -41,8 +41,8 @@ func _ready() -> void:
 	var sign_style: StyleBoxTexture = ArtLibrary.sign_box(48.0)
 	sign_style.content_margin_left = UIKit.px(40.0)
 	sign_style.content_margin_right = UIKit.px(40.0)
-	sign_style.content_margin_top = UIKit.px(22.0)
-	sign_style.content_margin_bottom = UIKit.px(22.0)
+	sign_style.content_margin_top = UIKit.px(12.0)
+	sign_style.content_margin_bottom = UIKit.px(12.0)
 	sign_board.add_theme_stylebox_override("panel", sign_style)
 	column.add_child(sign_board)
 	var sign_box: VBoxContainer = VBoxContainer.new()
@@ -69,7 +69,7 @@ func _ready() -> void:
 	# padded_card, not card(): card()'s 20px/14px padding sits inside the border line the
 	# parchment art draws about 28.5px in, which put "Journey progress" and the status
 	# line straight onto the contour and made the right-hand DONE labels read as clipped.
-	var progress_card: PanelContainer = UIKit.padded_card(34.0, 30.0)
+	var progress_card: PanelContainer = UIKit.padded_card(44.0, 44.0)
 	column.add_child(progress_card)
 	var progress_box: VBoxContainer = VBoxContainer.new()
 	progress_box.add_theme_constant_override("separation", int(UIKit.px(6)))
@@ -90,7 +90,7 @@ func _ready() -> void:
 	UIKit.style_scrollbar(list_scroll)
 	column.add_child(list_scroll)
 
-	var list_card: PanelContainer = UIKit.padded_card(34.0, 26.0)
+	var list_card: PanelContainer = UIKit.padded_card(44.0, 44.0)
 	list_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Extra room on the right: the scrollbar sits over the card's right edge, and the
 	# right-aligned DONE/LOCKED labels were being drawn underneath it and read as "DON".
@@ -100,7 +100,7 @@ func _ready() -> void:
 	list_scroll.add_child(list_card)
 	var list: VBoxContainer = VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", int(UIKit.px(2)))
+	list.add_theme_constant_override("separation", int(UIKit.px(1)))
 	list_card.add_child(list)
 	for place: Location in progression.ordered_locations():
 		var completed: bool = GameState.is_mission_completed(place.id)
@@ -120,7 +120,7 @@ func _ready() -> void:
 		# viewport, and with horizontal scrolling disabled the status word was pushed past
 		# the card's right edge and read as a clipped "DON".
 		name_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name_line.custom_minimum_size = Vector2(UIKit.px(150.0), 0.0)
+		name_line.custom_minimum_size = Vector2(UIKit.px(180.0), 0.0)
 		name_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_line)
 		var state_label: Label = UIKit.body_label(state, 16, true)

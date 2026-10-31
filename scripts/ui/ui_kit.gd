@@ -21,6 +21,19 @@ const MAX_SCALE: float = 1.10
 ## Touch target floor from the project guidelines, before scaling.
 const MIN_TOUCH: Vector2 = Vector2(88, 88)
 
+## Physical-pixel touch floor for 3D world controls. AGENTS.md section 6: minimum touch
+## target 88x88 at 1280x720 base. Under `canvas_items` + `expand` stretch the logical canvas
+## is always 720 tall and merely widens, so one logical pixel = `window_height / 720` physical px.
+## 3D world uses this for its own controls; 2D screens still use uniform downscale (MIN_TOUCH).
+const MIN_TOUCH_PHYSICAL: float = 88.0
+## Upper bound on the converted logical size, so a very short window cannot let one control
+## eat the screen -- 854x480 wants 132 logical px, anything shorter stops being a game screen.
+const MAX_TOUCH_LOGICAL: float = 140.0
+## AGENTS.md section 6: critical UI stays out of the outer 5% of the viewport.
+const SAFE_FRACTION: float = 0.05
+## AGENTS.md section 6: minimum clearance between adjacent touch targets.
+const MIN_CLEARANCE: float = 16.0
+
 static var scale: float = 1.0
 ## Set by the layout test so a screen can be built and measured at a resolution the
 ## headless display is not actually using. Zero means "use the real viewport".
@@ -60,7 +73,43 @@ static func svec(value: Vector2) -> Vector2:
 
 
 static func sfont(size: int) -> int:
-	return maxi(11, int(round(float(size) * scale)))
+	return maxi(20, int(round(float(size) * scale)))
+## The logical size of a control whose *physical* size meets MIN_TOUCH_PHYSICAL at the window's
+## current height. Returns the floor itself at 720 tall or more. Used by 3D world controls.
+static func touch_size() -> float:
+	return touch_size_for_window_height(float(DisplayServer.window_get_size().y))
+
+
+## The same conversion for an arbitrary window height.
+static func touch_size_for_window_height(window_height: float) -> float:
+	if window_height <= 0.0:
+		return MIN_TOUCH_PHYSICAL
+	return clampf(
+		MIN_TOUCH_PHYSICAL * 720.0 / window_height, MIN_TOUCH_PHYSICAL, MAX_TOUCH_LOGICAL
+	)
+
+
+## The safe-area inset on one axis of the logical canvas, in logical pixels. Never below 24 px.
+## `horizontal` selects which axis of the OS-reported safe area to measure; it only
+## matters on a real device (headless/unknown displays report a zero screen size and
+## fall back to SAFE_FRACTION). SAFE_FRACTION remains the fallback when no real
+## safe-area information is available.
+static func safe_inset(axis_size: float, horizontal: bool = true) -> float:
+	var fraction: float = SAFE_FRACTION
+	var screen_size: Vector2i = DisplayServer.screen_get_size()
+	if screen_size.x > 0 and screen_size.y > 0:
+		var safe_area: Rect2i = DisplayServer.get_display_safe_area()
+		var measured: float = 0.0
+		if horizontal:
+			var left: float = float(safe_area.position.x) / float(screen_size.x)
+			var right: float = float(screen_size.x - safe_area.end.x) / float(screen_size.x)
+			measured = maxf(left, right)
+		else:
+			var top: float = float(safe_area.position.y) / float(screen_size.y)
+			var bottom: float = float(screen_size.y - safe_area.end.y) / float(screen_size.y)
+			measured = maxf(top, bottom)
+		fraction = maxf(fraction, measured)
+	return roundf(maxf(24.0, axis_size * fraction))
 
 
 static func font_title_face() -> Font:
@@ -73,6 +122,15 @@ static func font_body_face() -> Font:
 	return theme.font_body
 
 
+## Cached weight variations. font_body_medium() and font_display_face() are called once per
+## label, and each FontVariation is a real resource; without these caches a screen with 30
+## labels would allocate 30 variations on every rebuild. The underlying faces are the same
+## two .ttf files for the whole project, so one shared instance per weight is correct.
+static var _body_medium_cache: Font = null
+static var _body_regular_cache: Font = null
+static var _display_face_cache: Font = null
+
+
 ## The body face at a readable medium weight.
 ##
 ## font_body_face() hands back the raw variable font, which Godot opens at "Nunito
@@ -81,6 +139,8 @@ static func font_body_face() -> Font:
 ## font_display_face() pins the title face gives an intermediate weight without changing
 ## the family, so the face still matches the rest of the game.
 static func font_body_medium() -> Font:
+	if _body_medium_cache != null:
+		return _body_medium_cache
 	var base: Font = font_body_face()
 	if base == null:
 		return null
@@ -88,6 +148,23 @@ static func font_body_medium() -> Font:
 	variation.base_font = base
 	variation.variation_opentype = {2003265652: 600}
 	variation.variation_embolden = 0.02
+	_body_medium_cache = variation
+	return variation
+
+
+## The body face at a regular reading weight. The ExtraLight default is too faint for
+## controls sitting on textured wood or parchment at 854x480; 400 is the ordinary text
+## weight and is the right default for paragraphs and instructions.
+static func font_body_regular() -> Font:
+	if _body_regular_cache != null:
+		return _body_regular_cache
+	var base: Font = font_body_face()
+	if base == null:
+		return null
+	var variation: FontVariation = FontVariation.new()
+	variation.base_font = base
+	variation.variation_opentype = {2003265652: 400}
+	_body_regular_cache = variation
 	return variation
 
 
@@ -102,6 +179,8 @@ static func font_body_medium() -> Font:
 ## Additive: font_title_face() is untouched, so every existing screen keeps its current
 ## weight until it opts in by calling this.
 static func font_display_face() -> Font:
+	if _display_face_cache != null:
+		return _display_face_cache
 	var base: Font = font_title_face()
 	if base == null:
 		return null
@@ -109,6 +188,7 @@ static func font_display_face() -> Font:
 	variation.base_font = base
 	variation.variation_opentype = {2003265652: 700}
 	variation.variation_embolden = 0.04
+	_display_face_cache = variation
 	return variation
 
 
@@ -167,6 +247,84 @@ static func body_label(text: String, size: int = 24, dark: bool = false, do_wrap
 	return label
 
 
+## Heading at the heavy title weight. Identical to title_label() except it pins Fredoka to
+## wght 700 instead of opening at the font's Light default.
+##
+## This is the opt-in target for screen titles. title_label() is left exactly as it was, so
+## every screen that has not been migrated yet keeps its current rendering and the migration
+## can proceed one screen at a time with a screenshot between each.
+static func display_label(text: String, size: int = 48, colour: Color = UITheme.COLOR_TEXT_LIGHT, do_wrap: bool = false) -> Label:
+	var label: Label = title_label(text, size, colour, do_wrap)
+	var heavy: Font = font_display_face()
+	if heavy != null:
+		label.add_theme_font_override("font", heavy)
+	# title_label() always paints a dark outline, because it was written for CREAM text on
+	# wood and sky. On dark text over a parchment card that same dark outline sits inside the
+	# letterforms and fills the counters in, so "Player" and "Sound" read as smudged blobs
+	# rather than as headings. Luminance decides: dark ink gets no outline, light ink keeps
+	# the one it needs. Callers can still re-add it via add_theme_constant_override.
+	if colour.get_luminance() < 0.5:
+		label.add_theme_constant_override("outline_size", 0)
+	return label
+
+
+## Body copy at wght 600. The readable weight for a line of text a child has to actually
+## read: labels, captions, status lines and instructions on parchment or wood.
+static func body_medium_label(text: String, size: int = 24, dark: bool = false, do_wrap: bool = false) -> Label:
+	var label: Label = body_label(text, size, dark, do_wrap)
+	var medium: Font = font_body_medium()
+	if medium != null:
+		label.add_theme_font_override("font", medium)
+	return label
+
+
+## Body copy at wght 400, the ordinary reading weight. For paragraphs and any block of
+## several lines, where 600 would set a wall of bold and 200 (the raw default) fades out on
+## textured backgrounds at 854x480.
+static func body_regular_label(text: String, size: int = 24, dark: bool = false, do_wrap: bool = false) -> Label:
+	var label: Label = body_label(text, size, dark, do_wrap)
+	var regular: Font = font_body_regular()
+	if regular != null:
+		label.add_theme_font_override("font", regular)
+	return label
+
+
+## Dresses a CheckBox for a parchment card: the surface is cleared so the card shows
+## through, and the tick becomes the project's carved well rather than the engine's grey
+## square.
+##
+## Clearing the stylebox is the important half. Godot's default CheckBox paints its own
+## rounded rectangle AND its own tick, so overriding only the icon left a grey box with a
+## tick inside it -- a foreign control sitting on the storybook panel.
+static func style_checkbox(box: CheckBox) -> void:
+	var blank: StyleBoxFlat = StyleBoxFlat.new()
+	blank.bg_color = Color(0, 0, 0, 0)
+	blank.set_border_width_all(0)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		box.add_theme_stylebox_override(state, blank.duplicate())
+	box.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+
+	var off: Texture2D = ArtLibrary.checkbox_icon(false)
+	var on: Texture2D = ArtLibrary.checkbox_icon(true)
+	# Godot tints the *_disabled icons itself, so the same art is correct for both and the
+	# disabled Reminders row still reads as a checkbox rather than as a hole in the card.
+	box.add_theme_icon_override("unchecked", off)
+	box.add_theme_icon_override("unchecked_mirrored", off)
+	box.add_theme_icon_override("unchecked_disabled", off)
+	box.add_theme_icon_override("unchecked_mirrored_disabled", off)
+	box.add_theme_icon_override("checked", on)
+	box.add_theme_icon_override("checked_mirrored", on)
+	box.add_theme_icon_override("checked_disabled", on)
+	box.add_theme_icon_override("checked_mirrored_disabled", on)
+	# The art is authored 64x64 so the contour stays crisp, and Godot draws a CheckBox icon
+	# at its NATIVE size. Left alone that made a 64px well beside 21px text, which read as
+	# the main object on the row rather than as a tick. Cap it near the text height.
+	box.add_theme_constant_override("icon_max_width", int(px(30.0)))
+	# Mirrored variants exist for RTL layouts; the icons are symmetric, so both point at
+	# the same texture. This box only exists so the override list is complete and no
+	# unstyled engine icon can appear if Godot changes which key it prefers.
+
+
 # --- buttons -----------------------------------------------------------------
 
 ## Chunky storybook button. `min_size` is in design pixels and is scaled, and the result
@@ -213,7 +371,7 @@ static func answer_card(text: String, selected: bool, font_size: int = 26) -> Bu
 	node.focus_mode = Control.FOCUS_NONE
 	node.clip_text = false
 	node.toggle_mode = false
-	node.custom_minimum_size = Vector2(px(230.0), px(104.0))
+	node.custom_minimum_size = Vector2(px(230.0), px(83.0))
 
 	node.add_theme_font_override("font", theme.font_title)
 	node.add_theme_font_size_override("font_size", sfont(font_size))

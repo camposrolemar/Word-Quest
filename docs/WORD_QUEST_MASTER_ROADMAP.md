@@ -20,10 +20,29 @@ When uncertain, inspect and report instead of guessing.
 | Design resolution | **1280 × 720**, stretch `canvas_items`, aspect `expand` |
 | Target learners | **Grade 3** |
 | Subject | English — Vocabulary Development and correct sentence construction |
-| Visual direction | **Painterly / semi-realistic**, child-friendly, readable, consistent. **Not low-poly.** |
+| Visual direction | **Cartoon 3D, low-poly** *(amended 2026-10-15 — see §1.1)*. Original brief: painterly / semi-realistic, **not low-poly**. |
 
 Godot executable used for all verification:
 `C:\dev\godot\Godot.exe`
+
+### 1.1 Amendment — art direction (2026-10-15, user-approved)
+
+The visual direction in §1 was **changed by explicit user approval on
+2026-10-15**.
+
+| | |
+|---|---|
+| **Was** | Painterly / semi-realistic. **Not low-poly.** |
+| **Now** | **Cartoon 3D, low-poly.** Zero-cost CC0 asset packs. |
+| **Scope of change** | The **3D world, characters, props and environments**. |
+| **Unchanged** | The **2D UI design language** in `AGENTS.md` §7 (wooden signposts, parchment panels, foliage sprigs, chunky buttons, gold stars, padlocks) and the reference layouts. |
+| **Unchanged** | The **reading activities remain 2D overlays** on the 3D world, so text size, contrast and the 88 x 88 touch-target rule are preserved. |
+| **Unchanged** | **GL Compatibility** renderer. No Vulkan-only features. |
+| **Budget** | **Zero cost.** Free / CC0 only. No paid Pro, Extra, or Source tiers. |
+
+The original painterly wording is **retained above as the historical record**
+of the first approved brief. This amendment supersedes it wherever the two
+disagree.
 
 ---
 
@@ -455,7 +474,8 @@ Shared activity engine, answer validation, hints/retry behavior, feedback, scori
 ### Phase 4 — World and unique locations
 Location environments, local landmarks, distinct location tasks, locking/unlocking, anti-bypass
 protection.
-- Location-specific task environments in the painterly/semi-realistic direction, not low-poly.
+- Location-specific task environments in the **Cartoon 3D, low-poly** direction per the §1.1
+  amendment (originally written as painterly/semi-realistic, not low-poly).
 - Locking/unlocking wired to the authoritative progression service.
 - **Anti-bypass protection**: direct access to a locked session is rejected even if a scene is
   loaded manually or navigation is circumvented.
@@ -619,10 +639,14 @@ Every "verified" row below was produced by a command that was actually executed;
    `definition` and `example_sentence` as verbatim from the source. Downgrading verified source
    material to "placeholder" would have understated the curriculum, so the Home items cite the
    word bank. No wording was invented.
-2. **The village map is 2D, not 3D.** Phase 4 mentions stylized 3D environments. A 2D top-down
-   village was chosen because the brief's hard requirement is a *controllable character with
-   collision and touch controls*, which 2D delivers reliably under GL Compatibility on the
-   target device class. The painterly direction is preserved in colour, signage and layout.
+2. **The village map was 2D, not 3D** *(superseded 2026-10-15 — see §1.1)*. Phase 4 mentions
+   stylized 3D environments. A 2D top-down village was chosen because the brief's hard
+   requirement is a *controllable character with collision and touch controls*, which 2D
+   delivers reliably under GL Compatibility on the target device class. The painterly direction
+   is preserved in colour, signage and layout.
+   **Update:** the user approved Cartoon 3D on **2026-10-15**. The 2D village map is retained as
+   the recoverable baseline while a 3D world is prototyped; the 2D map remains the shipping
+   scene until the 3D prototype is reviewed and approved.
 3. **Church uses all thirteen validated challenges.** The final directive lists
    `g3_d1_fill_01`-`05`, `g3_d4_choose_01`-`03` and `g3_d5_context_01`-`05` for Day 3, so all
    thirteen play at the Church. The Farm Word Hunt uses the five Day 5 sentences as a different
@@ -704,3 +728,4 @@ stop** rather than attempting to repair Git automatically. Never run `git reset 
 |---|---|---|
 | 2026-10-13 | Initial creation from the approved master roadmap | Rolemar Campos |
 | 2026-10-13 | Phase 0-7 implementation complete; milestone tracker, deviations, and verification commands updated with actually-executed results | Rolemar Campos |
+| 2026-10-15 | **§1.1 amendment: art direction changed from painterly/semi-realistic to Cartoon 3D, low-poly** on explicit user approval. §1, §9 Phase 4 and §11 deviation #2 updated to match. Zero-cost (CC0/free) asset policy recorded. | Rolemar Campos |

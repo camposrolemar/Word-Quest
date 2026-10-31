@@ -18,7 +18,7 @@ extends Control
 ## CLEAR its own 9-slice rim, and the briefing is a two-column block so the copy has a
 ## readable measure.
 
-const MAP_SCENE: String = "res://scenes/ui/VillageMap.tscn"
+const MAP_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 const ACTIVITY_SCENE: String = "res://scenes/gameplay/ActivitySession.tscn"
 
 const ACTIVITY_LABELS: Dictionary = {
@@ -65,9 +65,14 @@ func _ready() -> void:
 	margin.add_theme_constant_override("margin_bottom", int(UIKit.px(26.0)))
 	add_child(margin)
 
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	margin.add_child(scroll)
+
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", int(UIKit.px(14.0)))
-	margin.add_child(column)
+	scroll.add_child(column)
 
 	column.add_child(UIKit.spacer(0.0, true))
 	column.add_child(_build_sign())
@@ -84,10 +89,12 @@ func _ready() -> void:
 ## two short pieces of content instead of spanning the whole screen as a thin ribbon.
 func _build_sign() -> Control:
 	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", int(UIKit.px(26.0)))
 
 	var board: PanelContainer = PanelContainer.new()
+	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var box: StyleBoxTexture = ArtLibrary.sign_box(48.0)
 	# sign_box() pairs a 48px 9-slice with thin content margins, which put the lettering
 	# straight onto the carved rim. These clear it with room to spare on every side.
@@ -100,11 +107,12 @@ func _build_sign() -> Control:
 	row.add_child(board)
 
 	var inner: HBoxContainer = HBoxContainer.new()
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inner.add_theme_constant_override("separation", int(UIKit.px(26.0)))
 	inner.alignment = BoxContainer.ALIGNMENT_CENTER
 	board.add_child(inner)
 
-	var name_label: Label = UIKit.title_label(_entry.display_name.to_upper(), 44)
+	var name_label: Label = UIKit.display_label(_entry.display_name.to_upper(), 44)
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_label.custom_minimum_size = Vector2(0.0, UIKit.px(56.0))
 	inner.add_child(name_label)
@@ -119,12 +127,13 @@ func _build_sign() -> Control:
 	inner.add_child(rule)
 
 	var rating: VBoxContainer = VBoxContainer.new()
+	rating.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rating.add_theme_constant_override("separation", int(UIKit.px(2.0)))
 	rating.alignment = BoxContainer.ALIGNMENT_CENTER
 	rating.custom_minimum_size = Vector2(UIKit.px(150.0), 0.0)
 	inner.add_child(rating)
 
-	var caption: Label = UIKit.body_label("BEST SCORE", 14, false)
+	var caption: Label = UIKit.body_medium_label("BEST SCORE", 14, false)
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rating.add_child(caption)
 	rating.add_child(UIKit.star_row(GameState.best_stars(_entry.id), 3, 34))
@@ -138,12 +147,14 @@ func _build_sign() -> Control:
 ## long line, and the illustration gives the screen something to look at.
 func _build_body() -> Control:
 	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", int(UIKit.px(16.0)))
 	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	row.add_child(_build_art_panel())
 
 	var briefing: PanelContainer = PanelContainer.new()
+	briefing.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var card: StyleBoxTexture = ArtLibrary.card_box()
 	# card_box() pairs a 28px 9-slice with 20px of content padding, so every line of copy
 	# started inside the parchment's own border line. These clear it.
@@ -157,6 +168,7 @@ func _build_body() -> Control:
 	row.add_child(briefing)
 
 	var body: VBoxContainer = VBoxContainer.new()
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_theme_constant_override("separation", int(UIKit.px(10.0)))
 	briefing.add_child(body)
 
@@ -164,7 +176,7 @@ func _build_body() -> Control:
 	body.add_child(_eyebrow("DAY %d MISSION" % _entry.day_index))
 
 	# 2. The prominent mission title.
-	var title: Label = UIKit.title_label(
+	var title: Label = UIKit.display_label(
 		str(ACTIVITY_LABELS.get(_entry.activity_type, _entry.activity_type)),
 		30, UITheme.COLOR_TEXT_DARK)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -173,7 +185,7 @@ func _build_body() -> Control:
 	body.add_child(title)
 
 	# 3. The readable description, on its own line of the hierarchy.
-	var instruction: Label = UIKit.body_label(_entry.instruction, 19, true)
+	var instruction: Label = UIKit.body_regular_label(_entry.instruction, 19, true)
 	instruction.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	instruction.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	instruction.custom_minimum_size = Vector2(UIKit.px(320.0), UIKit.px(52.0))
@@ -238,7 +250,7 @@ func _build_status() -> Control:
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(icon)
 
-	var label: Label = UIKit.body_label(text, 17, false)
+	var label: Label = UIKit.body_medium_label(text, 17, false)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	# Left-aligned so a long score stays one tidy line next to its icon. The default is
 	# centred, which wrapped "best 5 of 5 correct (100%)" into a ragged second line.
@@ -257,6 +269,7 @@ func _build_status() -> Control:
 ## where they are before they commit to the activity.
 func _build_art_panel() -> Control:
 	var frame: PanelContainer = UIKit.picture_frame()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	frame.custom_minimum_size = Vector2(UIKit.px(ART_PANEL), UIKit.px(ART_PANEL))
 
@@ -286,6 +299,7 @@ func _build_art_panel() -> Control:
 
 func _build_actions() -> Control:
 	var buttons: HBoxContainer = HBoxContainer.new()
+	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", int(UIKit.px(20.0)))
 
@@ -303,7 +317,7 @@ func _build_actions() -> Control:
 		var padlock: TextureRect = ArtLibrary.sprite(ArtLibrary.UI_PADLOCK, Vector2(UIKit.px(30.0), UIKit.px(30.0)))
 		padlock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		locked_row.add_child(padlock)
-		var why: Label = UIKit.body_label(_progression.access_message(_entry.id, GameState.unlocked_locations), 17, false)
+		var why: Label = UIKit.body_medium_label(_progression.access_message(_entry.id, GameState.unlocked_locations), 17, false)
 		why.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		why.custom_minimum_size = Vector2(UIKit.px(260.0), UIKit.px(60.0))
@@ -319,8 +333,8 @@ func _build_unknown() -> void:
 	column.add_theme_constant_override("separation", int(UIKit.px(16.0)))
 	add_child(column)
 
-	column.add_child(UIKit.title_label("NO MISSION SELECTED", 40))
-	column.add_child(UIKit.body_label("Head back to the village map and walk to a place.", 20))
+	column.add_child(UIKit.display_label("NO MISSION SELECTED", 40))
+	column.add_child(UIKit.body_regular_label("Head back to the village map and walk to a place.", 20))
 	var back: Button = UIKit.button("BACK TO MAP", true, Vector2(280, 88), 20)
 	back.pressed.connect(func() -> void: SceneRouter.goto_scene(MAP_SCENE))
 	column.add_child(back)
@@ -328,5 +342,8 @@ func _build_unknown() -> void:
 
 func _on_play() -> void:
 	if _entry == null or not _unlocked:
+		return
+	if _entry.id == "home":
+		SceneRouter.goto_scene("res://scenes/ui/HomeWordCorner.tscn")
 		return
 	SceneRouter.goto_scene(ACTIVITY_SCENE)

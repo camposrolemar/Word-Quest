@@ -1,0 +1,53 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/gameplay/prototype/village_3d.gd" id="1_village"]
+[ext_resource type="Script" path="res://scripts/gameplay/prototype/player_3d.gd" id="2_player"]
+[ext_resource type="Script" path="res://scripts/gameplay/prototype/follow_camera_3d.gd" id="3_camera"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_proto"]
+sky_top_color = Color(0.32, 0.62, 0.94, 1)
+sky_horizon_color = Color(0.62, 0.78, 0.88, 1)
+sky_curve = 0.18
+ground_bottom_color = Color(0.26, 0.40, 0.24, 1)
+ground_horizon_color = Color(0.38, 0.52, 0.32, 1)
+sun_angle_max = 25.0
+
+[sub_resource type="Sky" id="Sky_proto"]
+sky_material = SubResource("SkyMaterial_proto")
+
+[sub_resource type="Environment" id="Environment_proto"]
+background_mode = 2
+sky = SubResource("Sky_proto")
+ambient_light_source = 3
+ambient_light_energy = 0.4
+tonemap_mode = 2
+fog_enabled = false
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape_proto"]
+radius = 0.35
+height = 1.7
+
+[node name="Village3DPrototype" type="Node3D"]
+script = ExtResource("1_village")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_proto")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+shadow_enabled = true
+directional_shadow_max_distance = 60.0
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Player" type="CharacterBody3D" parent="."]
+script = ExtResource("2_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+shape = SubResource("CapsuleShape_proto")
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("3_camera")
+target_path = NodePath("../Player")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+fov = 62.0

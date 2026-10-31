@@ -140,6 +140,30 @@ specification**. Match its layouts and element arrangements. Do not
 substitute a generic modern dashboard, flat minimalist UI, or an unrelated art
 style.
 
+### 7.1 Approved art direction: Cartoon 3D *(amended 2026-10-15, user-approved)*
+
+The original brief specified a *painterly / semi-realistic, not low-poly*
+art direction. On **2026-10-15** the user **explicitly approved a change to
+Cartoon 3D** for this project. That approval supersedes the painterly rule for
+the **3D world, characters, props and environments**.
+
+What this changes and what it does not:
+
+- **3D content** (village, characters, buildings, props, effects) is
+  **low-poly Cartoon 3D**. Stylised, chunky forms, bright readable colours.
+- **2D UI** keeps the design language above unchanged: wooden signposts,
+  parchment panels, foliage sprigs, chunky rounded buttons, gold stars,
+  padlocks. The reference layouts still govern menus, activity overlays and
+  results screens.
+- The **reading activities stay 2D overlays** on the 3D world so that text
+  size, contrast and the 88 x 88 touch-target rule are never compromised by
+  3D perspective, distance or lighting.
+- Rendering must remain **GL Compatibility** safe. No Vulkan-only features.
+
+**Historical note:** the earlier "painterly / not low-poly" wording is retained
+in `docs/WORD_QUEST_MASTER_ROADMAP.md` as the record of the original approved
+brief, with the amendment recorded alongside it.
+
 **Reference document content (verified):**
 
 | Source image | Content |
@@ -239,3 +263,16 @@ run, say so.
   texture-compression, and Android settings are stable and need a demonstrated
   reason to change.
 - Ask before installing software, packages, plugins, or skills.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
+
+Rules:
+- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).

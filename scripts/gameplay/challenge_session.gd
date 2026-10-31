@@ -9,12 +9,20 @@ extends RefCounted
 ## different mechanics instead of one generic question template. Every item must also
 ## carry provenance (`content_source` / `review_status`) so placeholder teaching copy
 ## is never presented as verified curriculum.
+##
+## A session may also be *explicitly empty*: `"content_status": "awaiting_new_content"`
+## with `"items": []`. That is a valid placeholder for a location whose old teaching
+## content was removed and whose replacement has not been supplied yet. The marker is
+## required precisely so a truncated file cannot masquerade as a finished placeholder.
 
 const SUPPORTED_SCHEMA_VERSIONS: Array[int] = [1]
 
+const CONTENT_STATUS_AWAITING: String = "awaiting_new_content"
+const VALID_CONTENT_STATUSES: PackedStringArray = ["", CONTENT_STATUS_AWAITING]
+
 ## Mechanics the session layer understands. `sentence_challenge` reuses the existing
-## validated SentenceChallenge shape, so the original thirteen Church items keep their
-## IDs and answer keys untouched.
+## validated SentenceChallenge shape; the old Church items were removed with the rest of
+## the teaching content and will be replaced by the next content pass.
 const VALID_ITEM_KINDS: PackedStringArray = [
 	"picture_match",
 	"sequence",
@@ -41,6 +49,9 @@ var location_id: String = ""
 var day_index: int = 0
 var title: String = ""
 var activity_type: String = ""
+## "" for a normal session, or CONTENT_STATUS_AWAITING for a location that has no
+## replacement teaching content yet.
+var content_status: String = ""
 var instructions: String = ""
 var items: Array[Dictionary] = []
 var errors: PackedStringArray = PackedStringArray()
@@ -82,6 +93,7 @@ func _load(path: String) -> void:
 	day_index = int(root.get("day_index", 0))
 	title = str(root.get("title", "")).strip_edges()
 	activity_type = str(root.get("activity_type", "")).strip_edges()
+	content_status = str(root.get("content_status", "")).strip_edges()
 	instructions = str(root.get("instructions", "")).strip_edges()
 
 	if session_id.is_empty():
@@ -94,6 +106,8 @@ func _load(path: String) -> void:
 		errors.append("'instructions' is empty or missing.")
 	if day_index < Location.MIN_DAY_INDEX or day_index > Location.MAX_DAY_INDEX:
 		errors.append("'day_index' %d is outside %d-%d." % [day_index, Location.MIN_DAY_INDEX, Location.MAX_DAY_INDEX])
+	if not VALID_CONTENT_STATUSES.has(content_status):
+		errors.append("'content_status' must be one of %s, found '%s'." % [str(VALID_CONTENT_STATUSES), content_status])
 
 	var raw_items: Variant = root.get("items", null)
 	if typeof(raw_items) != TYPE_ARRAY:
@@ -107,8 +121,14 @@ func _load(path: String) -> void:
 		if not accepted.is_empty():
 			items.append(accepted)
 
-	if items.is_empty():
-		errors.append("'%s' contains no usable items." % path)
+	# An empty session is only acceptable when the file says so out loud. A file whose
+	# items were lost or half-written must still fail validation rather than quietly
+	# render as "content coming soon".
+	var awaiting: bool = content_status == CONTENT_STATUS_AWAITING
+	if items.is_empty() and not awaiting:
+		errors.append("'%s' contains no usable items and is not marked '%s'." % [path, CONTENT_STATUS_AWAITING])
+	if not items.is_empty() and awaiting:
+		errors.append("'%s' is marked '%s' but still contains items." % [path, CONTENT_STATUS_AWAITING])
 	if errors.is_empty():
 		loaded = true
 
@@ -341,6 +361,15 @@ func is_valid() -> bool:
 
 func item_count() -> int:
 	return items.size()
+
+
+## True when this location is deliberately waiting for replacement teaching content.
+func is_awaiting_content() -> bool:
+	return loaded and content_status == CONTENT_STATUS_AWAITING and items.is_empty()
+
+
+func has_content() -> bool:
+	return not items.is_empty()
 
 
 func placeholder_count() -> int:

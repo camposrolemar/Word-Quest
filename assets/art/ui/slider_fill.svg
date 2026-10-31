@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: the filled portion of the Settings volume slider.
+
+     Same 96x28 geometry and the same symmetric-about-y=14 groove as slider_track.svg, so
+     the two line up to the pixel and the fill can never appear one pixel proud of its
+     groove. This is the project's action green, matching the primary buttons. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="28" viewBox="0 0 96 28">
+  <defs>
+    <linearGradient id="fillGreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#63C165"/>
+      <stop offset="0.5" stop-color="#3D943F"/>
+      <stop offset="1" stop-color="#2C6E2F"/>
+    </linearGradient>
+  </defs>
+  <!-- Inset by 3px inside the groove so the dark rail stays visible around the fill. -->
+  <rect x="9" y="9" width="78" height="10" rx="5" fill="url(#fillGreen)"/>
+  <rect x="14" y="11" width="68" height="3" rx="1.5" fill="#9BE09C" opacity="0.55"/>
+</svg>

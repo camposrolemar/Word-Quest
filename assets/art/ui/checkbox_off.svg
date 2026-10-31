@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: the Settings checkbox, OFF state.
+
+     A carved parchment well with a dark-brown contour, matching the card it sits on. Godot's
+     engine-default CheckBox tick is a flat grey square, which read as a foreign control
+     dropped onto the storybook panel, so both states are hand-authored as
+     CheckBox/icons/unchecked and CheckBox/icons/checked instead.
+
+     The face is inset by 4px on every side so the painted contour sits wholly inside the
+     64x64 icon box and never clips when Godot scales the icon to the font height. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="well" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#F3EAD2"/>
+      <stop offset="1" stop-color="#DCCFAE"/>
+    </linearGradient>
+  </defs>
+  <!-- Recessed well: a darker inner plate the tick will sit in. -->
+  <rect x="5" y="5" width="54" height="54" rx="15" fill="#B9A57C"/>
+  <rect x="9" y="9" width="46" height="46" rx="12" fill="url(#well)" stroke="#3A2314" stroke-width="6"/>
+  <!-- Inner shade along the top edge sells the recess. -->
+  <path d="M14 18 Q32 12 50 18" fill="none" stroke="#9C8A63" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+</svg>

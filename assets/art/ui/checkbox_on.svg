@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ: the Settings checkbox, ON state.
+
+     Identical carved well to checkbox_off.svg, plus a bold green tick. Deliberately the
+     project's action green (#3D943F family) so an enabled control reads as part of the
+     same palette as the primary buttons, and the tick is thick and round-capped so a
+     Grade 3 learner can identify it at 854x480 without relying on colour alone.
+
+     The tick is drawn as a single stroked path rather than two rects so it stays legible
+     when Godot scales the icon down to the CheckBox font height. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="wellOn" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#F6EED8"/>
+      <stop offset="1" stop-color="#DED2B2"/>
+    </linearGradient>
+    <linearGradient id="tickGreen" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#5CB85F"/>
+      <stop offset="1" stop-color="#2E7A31"/>
+    </linearGradient>
+  </defs>
+  <rect x="5" y="5" width="54" height="54" rx="15" fill="#B9A57C"/>
+  <rect x="9" y="9" width="46" height="46" rx="12" fill="url(#wellOn)" stroke="#3A2314" stroke-width="6"/>
+  <!-- Green glow inside the well so the lit state is obvious before the tick is read. -->
+  <rect x="13" y="13" width="38" height="38" rx="9" fill="#CFE8C6" opacity="0.75"/>
+  <path d="M21 33 L29 41 L44 24" fill="none" stroke="url(#tickGreen)" stroke-width="9"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- WQ Word Corner activity icon: Listen and Tap. A speaker with sound waves on a teal
+     disc, drawn in the same chunky badge language as menu_icon_*.svg: 128x128, dark
+     contour, coloured disc, cream glyph. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="disc" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#8FE3D6"/><stop offset="1" stop-color="#1E8C86"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="58" fill="url(#disc)" stroke="#3A2314" stroke-width="8"/>
+  <!-- speaker -->
+  <path d="M28 52 H44 L70 30 V98 L44 76 H28 Z"
+        fill="#FFF9EC" stroke="#3A2314" stroke-width="7" stroke-linejoin="round"/>
+  <!-- sound waves -->
+  <g stroke="#FFF9EC" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M82 46 C 92 56, 92 72, 82 82"/>
+    <path d="M96 34 C 112 50, 112 78, 96 94"/>
+  </g>
+</svg>

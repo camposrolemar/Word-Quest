@@ -29,6 +29,10 @@ var completed_missions: Dictionary = {}
 var competency_scores: Dictionary = {}
 ## location_id -> { completed, best_correct, best_total, best_stars, best_percent, attempts }
 var session_results: Dictionary = {}
+## Home Word Corner (Session 1) per-activity progress. Stored separately so the
+## generic session_results record (which only keeps one best per location) is not
+## overloaded and old saves still migrate cleanly.
+var home_word_corner: Dictionary = {}
 var active_session_id: String = ""
 var journey_complete: bool = false
 
@@ -46,6 +50,13 @@ func _ready() -> void:
 		push_warning("[GameState] Location bank did not load; progression features are unavailable.")
 	else:
 		unlocked_locations = _progression.fresh_unlocked_ids()
+	# Restore the player's saved progress exactly once, right here at startup. SaveSystem is
+	# registered before GameState, so the file is available; load_progress() reads it through
+	# the normal v1->v2 migration path, keeps every stored value when the payload is valid,
+	# and falls back to these in-memory defaults only when the file is missing or unreadable.
+	# Nothing on screen needs to (or should) load the save again after this.
+	if SaveSystem.has_save():
+		load_progress()
 
 
 func progression() -> ProgressionService:
@@ -58,6 +69,8 @@ func has_profile() -> bool:
 	return player_name != "" and character_id != ""
 
 
+## Updates the in-memory profile only. Screens that confirm a user edit call
+## `save_progress()` afterwards; tests and throwaway profiles must not write the real save.
 func set_profile(name_text: String, character: String) -> bool:
 	var clean_name: String = name_text.strip_edges()
 	var clean_character: String = character.strip_edges()
@@ -225,6 +238,7 @@ func to_dictionary() -> Dictionary:
 		"completed_missions": completed_missions.duplicate(true),
 		"competency_scores": competency_scores.duplicate(true),
 		"session_results": session_results.duplicate(true),
+		"home_word_corner": home_word_corner.duplicate(true),
 		"active_session_id": active_session_id,
 		"journey_complete": journey_complete,
 	}
@@ -292,6 +306,11 @@ func apply_save(data: Dictionary) -> void:
 
 	active_session_id = str(data.get("active_session_id", ""))
 
+	home_word_corner.clear()
+	var stored_home: Variant = data.get("home_word_corner", {})
+	if typeof(stored_home) == TYPE_DICTIONARY:
+		home_word_corner = (stored_home as Dictionary).duplicate(true)
+
 	_reconcile_unlocks()
 	journey_complete = is_journey_complete()
 	profile_changed.emit()
@@ -330,6 +349,7 @@ func reset_progress() -> void:
 	completed_missions.clear()
 	competency_scores.clear()
 	session_results.clear()
+	home_word_corner.clear()
 	active_session_id = ""
 	journey_complete = false
 	unlocked_locations = []

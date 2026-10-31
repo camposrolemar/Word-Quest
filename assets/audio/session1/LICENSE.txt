@@ -1,0 +1,39 @@
+WORD QUEST - Session 1 audio assets
+===================================
+
+VOICE (assets/audio/session1/voice/*.mp3)
+-----------------------------------------
+Generated 2026-10-30 with ttsMP3.com (https://ttsmp3.com/), which synthesises
+Amazon Polly voices. Terms as published by ttsMP3.com at generation time:
+
+  "MP3 files created with ttsMP3 may be used in commercial and non-commercial
+   projects such as YouTube videos, presentations, e-learning and apps."
+  "A credit is not required."
+
+Verify https://ttsmp3.com/faq before each distribution: terms can change.
+
+Files:
+  word_the.mp3                  -> "the"
+  word_a.mp3                    -> "a"
+  word_to.mp3                   -> "to"
+  word_is.mp3                   -> "is"
+  word_it.mp3                   -> "it"
+  sentence_it_is_a_bag.mp3      -> "It is a bag."
+  sentence_the_bag_is_here.mp3  -> "The bag is here."
+  sentence_i_go_to_the_room.mp3 -> "I go to the room."
+  sentence_it_is_a_toy.mp3      -> "It is a toy."
+  sentence_it_is_a_book.mp3     -> "It is a book."
+Voice: Joanna (en-US).
+
+SOUND EFFECTS (assets/audio/session1/sfx/*.ogg)
+-----------------------------------------------
+Kenney Interface Sounds 1.0 - https://kenney.nl/assets/interface-sounds
+License: Creative Commons Zero (CC0) - http://creativecommons.org/publicdomain/zero/1.0/
+"free to use in personal, educational and commercial projects."
+Crediting Kenney / www.kenney.nl is appreciated but not mandatory.
+
+  ui_click.ogg          <- click_002.ogg
+  answer_correct.ogg    <- confirmation_001.ogg
+  answer_incorrect.ogg  <- error_004.ogg
+  star_reward.ogg       <- confirmation_002.ogg
+  activity_complete.ogg <- confirmation_003.ogg

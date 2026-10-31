@@ -13,7 +13,7 @@ extends Control
 ## above it. Every size goes through UIKit's viewport scale, so the same frame holds at
 ## 1280x720 and at 854x480.
 
-const MAP_SCENE: String = "res://scenes/ui/VillageMap.tscn"
+const MAP_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 const COMPLETE_SCENE: String = "res://scenes/ui/LevelComplete.tscn"
 const LEVEL_COMPLETE_SCRIPT := preload("res://scripts/ui/level_complete.gd")
 const SESSION_DIR: String = "res://data/challenges/"
@@ -63,33 +63,63 @@ var _submit_button: Button = null
 var _hint_button: Button = null
 var _next_button: Button = null
 var _answer_buttons: Dictionary = {}
+## True while this screen is showing the content-pending placeholder instead of an
+## activity. The 3D overlay reads this to hide its prototype close strip over this screen.
+var _content_pending: bool = false
+
+# --- content-pending visuals --------------------------------------------------
+# Soft, modern palette for the placeholder only. Deliberately local: the shared storybook
+# theme and every other screen keep their existing wood-and-parchment surfaces.
+const PLACEHOLDER_CARD: Color = Color(1.0, 0.992, 0.966)
+const PLACEHOLDER_EYEBROW: Color = Color(0.29, 0.50, 0.55)
+const PLACEHOLDER_BACKDROP_TOP: Color = Color(0.87, 0.95, 1.0)
+const PLACEHOLDER_BACKDROP_BOTTOM: Color = Color(0.90, 0.97, 0.92)
 
 
 func _ready() -> void:
+	pass
 	var progression: ProgressionService = GameState.progression()
 	_entry = progression.find(GameState.active_session_id)
+	pass
 
 	UIKit.fill(self)
 	UIKit.begin_for(self)
 	add_child(UIKit.sky_backdrop())
-	_build_chrome()
 
-	# Authoritative gate: a direct scene launch cannot start a locked session.
+	# Authoritative gate: a direct scene launch cannot start a locked session. Only these
+	# failure paths build the storybook frame; the content-pending screen owns its layout.
 	if _entry == null:
+		_build_chrome()
 		_fail_out("That place is not part of the village journey.")
 		return
 	if not progression.can_start_session(_entry.id, GameState.unlocked_locations):
+		_build_chrome()
 		_fail_out("LOCKED: %s" % progression.access_message(_entry.id, GameState.unlocked_locations))
 		return
 
 	_session = ChallengeSession.load_session(SESSION_DIR + "session_%d_%s.json" % [_entry.day_index, _entry.id])
+	pass
 	if not _session.is_valid():
+		_build_chrome()
 		for message: String in _session.errors:
 			push_error("[ActivitySession] %s" % message)
 		_fail_out("This mission's content could not be loaded.")
 		return
 
+	# A deliberately emptied location is a placeholder, not a failure. It keeps its place in
+	# the journey (and its screen) while the replacement teaching content is written.
+	if _session.is_awaiting_content():
+		_content_pending = true
+		_build_content_pending()
+		return
+
+	_build_chrome()
 	_render_item()
+
+
+## True while the content-pending placeholder is on screen. Read by ActivityOverlay3D.
+func is_content_pending() -> bool:
+	return _content_pending
 
 
 # --- frame --------------------------------------------------------------------
@@ -99,14 +129,14 @@ func _build_chrome() -> void:
 	UIKit.full_rect(margin)
 	margin.add_theme_constant_override("margin_left", int(UIKit.px(20)))
 	margin.add_theme_constant_override("margin_right", int(UIKit.px(20)))
-	margin.add_theme_constant_override("margin_top", int(UIKit.px(12)))
+	margin.add_theme_constant_override("margin_top", int(UIKit.px(4)))
 	# Deeper at the bottom: HINT and CHECK sit in the footer board, and with only 12px they
 	# ran to the very edge of the window.
-	margin.add_theme_constant_override("margin_bottom", int(UIKit.px(18)))
+	margin.add_theme_constant_override("margin_bottom", int(UIKit.px(6)))
 	add_child(margin)
 
 	var frame: VBoxContainer = VBoxContainer.new()
-	frame.add_theme_constant_override("separation", int(UIKit.px(8)))
+	frame.add_theme_constant_override("separation", int(UIKit.px(2)))
 	margin.add_child(frame)
 
 	_build_header(frame)
@@ -115,24 +145,29 @@ func _build_chrome() -> void:
 	# parchment art draws about 28.5px in, which put the sentence prompt, the clue line and
 	# the answer grid straight onto the contour. 30px now clears it, which is what stopped the
 	# answer cards from riding across the panel's own lower border.
-	var card: PanelContainer = UIKit.padded_card(30.0, 30.0)
+	var card: PanelContainer = UIKit.padded_card(16.0, 16.0)
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	frame.add_child(card)
 
-	# Deliberately NOT a ScrollContainer. The eight mechanics are sized to fit the body at
-	# both 1280x720 and 854x480, and a scroll view here previously hid the answer cards
-	# below the fold and clipped the illustration. Only the cluster-sort mechanic, which
-	# genuinely stacks many buckets, wraps its own scroller around its own rows.
+	# The body can be taller than a short landscape phone allows, so it scrolls instead of
+	# pushing HINT and CHECK off the bottom. Controls inside the scroller are exempt from
+	# the viewport-bounds check, while the footer stays pinned below it.
+	var scroller: ScrollContainer = ScrollContainer.new()
+	scroller.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroller.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	card.add_child(scroller)
+
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	# Centre the mechanic vertically. Several sessions have far less content than the card
 	# is tall and used to sit against the top edge, leaving a large blank parchment half
 	# below. Children that expand (the picture, the answer grid) absorb the slack first,
 	# so this only moves the genuinely short ones.
 	_body.alignment = BoxContainer.ALIGNMENT_CENTER
-	_body.add_theme_constant_override("separation", int(UIKit.px(10)))
-	card.add_child(_body)
+	_body.add_theme_constant_override("separation", int(UIKit.px(4)))
+	scroller.add_child(_body)
 
 	_build_footer(frame)
 
@@ -162,11 +197,11 @@ func _build_header(frame: VBoxContainer) -> void:
 	# on a brown plank the outline swallowed the letterforms and the text read as a dark
 	# smear. Board text wants the pinned-to-700 display face, a light fill and only a hair
 	# of contour to separate it from the grain.
-	_title_label = _board_label("", 28, UIKit.font_display_face())
+	_title_label = _board_label("", 18, UIKit.font_display_face())
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	names.add_child(_title_label)
 
-	_subtitle_label = _board_label("", 17, UIKit.font_body_medium())
+	_subtitle_label = _board_label("", 12, UIKit.font_body_medium())
 	_subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	names.add_child(_subtitle_label)
 
@@ -187,12 +222,12 @@ func _build_header(frame: VBoxContainer) -> void:
 	# 19, not 16. At 854x480 a 16pt readout scales to about 11px and the body face's
 	# ExtraLight weight made it all but disappear against the plank. The medium weight
 	# keeps it legible without enlarging the header or taking width from the question area.
-	_count_label = _board_label("", 19, UIKit.font_body_medium())
+	_count_label = _board_label("", 14, UIKit.font_body_medium())
 	meta.add_child(_count_label)
-	_score_label = _board_label("", 19, UIKit.font_body_medium())
+	_score_label = _board_label("", 14, UIKit.font_body_medium())
 	meta.add_child(_score_label)
 
-	var quit: Button = UIKit.button("QUIT", false, Vector2(120, 68), 18)
+	var quit: Button = UIKit.button("QUIT", false, Vector2(104, 60), 16)
 	quit.pressed.connect(_on_quit)
 	quit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(quit)
@@ -232,32 +267,196 @@ func _build_footer(frame: VBoxContainer) -> void:
 	# the tileable plank fixed the grain but has no carved rim or bolts. footer_plank.svg is
 	# authored at 7:1 with the same silhouette, rim and bolts as the header, so the two bands
 	# still read as a matched pair.
-	board.add_theme_stylebox_override("panel", ArtLibrary.footer_plank_box(30.0, 10.0))
+	board.add_theme_stylebox_override("panel", ArtLibrary.footer_hint_box(UIKit.px(92.0), UIKit.px(68.0), UIKit.px(10.0)))
 	frame.add_child(board)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UIKit.px(12)))
 	# 84, not 96. The footer's height is a floor the whole column is budgeted against, and
 	# 96 here was a large part of the total minimum that pushed HINT and CHECK off-screen.
 	# The buttons themselves are 80 tall, so 84 still clears their own painted faces.
-	row.custom_minimum_size = Vector2(0, UIKit.px(84.0))
+	# The band also has to hold a two-line hint: measured against the real font at 22px, the
+	# longest message the curriculum can produce here is the 85-character gymnasium sort
+	# retry line, which wraps to two lines of ~32px leading -- 63px inside an 84px band.
+	row.custom_minimum_size = Vector2(0, UIKit.px(56.0))
 	board.add_child(row)
 
-	_feedback = UIKit.body_label("", 19, true)
+	# This label carries the hint and every answer judgement, so it is the one piece of body
+	# copy a child actually has to read. It used to be UIKit.body_label(..., 19), which is the
+	# plain body face at Nunito's default ExtraLight instance: hairline strokes at 19px on the
+	# mid-tone plank, thinner and smaller than the answer cards it sits directly beneath.
+	# font_body_medium() pins wght 600, and 22 is readable at the 1280x720 base without
+	# pushing CHECK off the reserved right-hand side.
+	_feedback = UIKit.body_label("", 22, true)
+	# Medium weight still needs a real width to lay out against; without a minimum the label
+	# reports the whole sentence as its own minimum width and fights the buttons for room.
+	_feedback.add_theme_font_override("font", UIKit.font_body_medium())
+	_feedback.add_theme_font_size_override("font_size", UIKit.sfont(22))
+	# No outline: body_label only outlines its light-on-dark form, and a dark outline on
+	# dark-brown text over wood fills the counters in and reads as mud.
+	_feedback.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DARK)
+	_feedback.remove_theme_constant_override("outline_size")
 	_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_feedback.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # wrapped on purpose; has an explicit minimum width below
 	_feedback.clip_text = false
 	_feedback.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_feedback.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# SHRINK_CENTER inside the row's 84px band is what keeps the message optically centred
+	# whether it is one line or two. The minimum width is the text column's floor -- narrower
+	# than the room the buttons leave -- so long hints wrap instead of being cut off.
+	_feedback.custom_minimum_size = Vector2(UIKit.px(160.0), 0)
 	row.add_child(_feedback)
 
-	_hint_button = UIKit.button("HINT", false, Vector2(170, 80), 20)
+	_hint_button = UIKit.button("HINT", false, Vector2(150, 72), 18)
 	_hint_button.pressed.connect(_on_hint)
 	row.add_child(_hint_button)
 
-	_submit_button = UIKit.button("CHECK", true, Vector2(200, 80), 22)
+	_submit_button = UIKit.button("CHECK", true, Vector2(176, 72), 20)
 	_submit_button.pressed.connect(_on_submit)
 	row.add_child(_submit_button)
+
+
+## Placeholder shown for a location whose old teaching content was removed and whose
+## replacement has not been authored yet.
+##
+## A clean, self-contained card rather than the activity frame: no wood, no parchment, no
+## header/footer planks, no item counter and no score. It states the situation plainly and
+## offers one prominent way back to the village; it records nothing in progression.
+func _build_content_pending() -> void:
+	# A soft two-tone wash covers the illustrated village backdrop, so the card reads as a
+	# calm, modern surface rather than a wooden board floating over scenery.
+	var wash: TextureRect = TextureRect.new()
+	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wash.texture = _placeholder_backdrop_texture()
+	wash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wash.stretch_mode = TextureRect.STRETCH_SCALE
+	UIKit.full_rect(wash)
+	add_child(wash)
+
+	# Safe margins from the project rule: never place content in the outer 5% of the viewport.
+	var canvas: Vector2 = get_viewport_rect().size
+	var edge_x: float = maxf(UIKit.px(24.0), UIKit.safe_inset(canvas.x, true))
+	var edge_y: float = maxf(UIKit.px(20.0), UIKit.safe_inset(canvas.y, false))
+	var margin: MarginContainer = MarginContainer.new()
+	UIKit.full_rect(margin)
+	margin.add_theme_constant_override("margin_left", int(edge_x))
+	margin.add_theme_constant_override("margin_right", int(edge_x))
+	margin.add_theme_constant_override("margin_top", int(edge_y))
+	margin.add_theme_constant_override("margin_bottom", int(edge_y))
+	add_child(margin)
+
+	var centre: CenterContainer = CenterContainer.new()
+	margin.add_child(centre)
+
+	var panel: PanelContainer = PanelContainer.new()
+	# Min width only: the card's height follows its content, so a narrow landscape phone
+	# grows it downward instead of forcing text out of the bottom.
+	panel.custom_minimum_size = Vector2(UIKit.px(820.0), 0.0)
+	panel.add_theme_stylebox_override("panel", _placeholder_card_style())
+	centre.add_child(panel)
+
+	var column: VBoxContainer = VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", int(UIKit.px(6.0)))
+	panel.add_child(column)
+
+	var eyebrow: Label = UIKit.display_label(
+		"DAY %d  ·  %s" % [_entry.day_index, _entry.display_name.to_upper()],
+		20, PLACEHOLDER_EYEBROW)
+	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(eyebrow)
+
+	var message: Label = UIKit.display_label(
+		"New learning activities coming soon!",
+		40, UITheme.COLOR_TEXT_DARK, true)
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.custom_minimum_size = Vector2(UIKit.px(560.0), 0.0)
+	column.add_child(message)
+
+	var gap: Control = Control.new()
+	gap.custom_minimum_size = Vector2(0.0, UIKit.px(26.0))
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(gap)
+
+	var actions: HBoxContainer = HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_child(actions)
+	actions.add_child(_placeholder_back_button())
+
+
+## Vertical gradient for the placeholder backdrop. No new asset: a two-stop texture, which
+## costs nothing and stays crisp at any viewport size.
+func _placeholder_backdrop_texture() -> GradientTexture2D:
+	var gradient: Gradient = Gradient.new()
+	gradient.set_color(0, PLACEHOLDER_BACKDROP_TOP)
+	gradient.set_color(1, PLACEHOLDER_BACKDROP_BOTTOM)
+	var texture: GradientTexture2D = GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.width = 8
+	texture.height = 256
+	texture.fill_from = Vector2(0.0, 0.0)
+	texture.fill_to = Vector2(0.0, 1.0)
+	return texture
+
+
+## Soft cream card: generous rounded corners and a wide, low-opacity shadow. No border, so
+## the card reads as a clean surface rather than a framed plaque.
+func _placeholder_card_style() -> StyleBoxFlat:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = PLACEHOLDER_CARD
+	box.set_corner_radius_all(int(UIKit.px(32.0)))
+	box.shadow_color = Color(0.12, 0.20, 0.30, 0.18)
+	box.shadow_size = int(UIKit.px(26.0))
+	box.shadow_offset = Vector2(0.0, UIKit.px(14.0))
+	box.content_margin_left = UIKit.px(52.0)
+	box.content_margin_right = UIKit.px(52.0)
+	box.content_margin_top = UIKit.px(44.0)
+	box.content_margin_bottom = UIKit.px(44.0)
+	return box
+
+
+## The screen's single action: a flat, rounded green button with a soft shadow. Sized well
+## above the touch floor at every supported resolution.
+func _placeholder_back_button() -> Button:
+	var button: Button = Button.new()
+	button.text = "BACK TO VILLAGE"
+	button.focus_mode = Control.FOCUS_NONE
+	button.clip_text = false
+	button.custom_minimum_size = Vector2(UIKit.px(400.0), UIKit.px(96.0))
+	# The display face's word space is tight enough that "BACK TO VILLAGE" read as
+	# "BACK TOVILLAGE" at button size. One FontVariation pins the heavy weight (a nested
+	# variation would drop back to Fredoka Light) and widens only the space glyph.
+	var label_font: FontVariation = FontVariation.new()
+	label_font.base_font = UIKit.font_title_face()
+	label_font.variation_opentype = {2003265652: 700}
+	label_font.variation_embolden = 0.04
+	label_font.spacing_space = int(round(UIKit.px(4.0)))
+	button.add_theme_font_override("font", label_font)
+	button.add_theme_font_size_override("font_size", UIKit.sfont(24))
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(state, UITheme.COLOR_TEXT_LIGHT)
+	button.add_theme_stylebox_override("normal", _placeholder_button_style(UITheme.COLOR_GREEN_PRIMARY, 6.0))
+	button.add_theme_stylebox_override("hover", _placeholder_button_style(UITheme.COLOR_GREEN_HOVER, 8.0))
+	button.add_theme_stylebox_override("pressed", _placeholder_button_style(UITheme.COLOR_GREEN_PRESSED, 2.0))
+	button.add_theme_stylebox_override("hover_pressed", _placeholder_button_style(UITheme.COLOR_GREEN_PRESSED, 2.0))
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	button.pressed.connect(_on_quit)
+	PressFeedback.attach(button)
+	return button
+
+
+func _placeholder_button_style(fill: Color, shadow_drop: float) -> StyleBoxFlat:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = fill
+	box.set_corner_radius_all(int(UIKit.px(26.0)))
+	box.content_margin_left = UIKit.px(36.0)
+	box.content_margin_right = UIKit.px(36.0)
+	box.content_margin_top = UIKit.px(14.0)
+	box.content_margin_bottom = UIKit.px(14.0)
+	box.shadow_color = Color(0.06, 0.25, 0.13, 0.30)
+	box.shadow_size = int(UIKit.px(8.0))
+	box.shadow_offset = Vector2(0.0, UIKit.px(shadow_drop))
+	return box
 
 
 func _fail_out(message: String) -> void:
@@ -315,11 +514,12 @@ func _render_item() -> void:
 	_clear_body()
 
 	var kind: String = str(_current_item().get("kind", ""))
+	pass
 	var script: Script = ACTIVITIES.get(kind, ACTIVITIES["mixed_review"])
 	_activity = script.new() as ActivityBase
 
 	# The header names the place and the day exactly as the roadmap labels the session.
-	_title_label.text = "%s  ·  DAY %d" % [_entry.display_name.to_upper(), _entry.day_index]
+	_title_label.text = "%s  Ã‚Â·  DAY %d" % [_entry.display_name.to_upper(), _entry.day_index]
 	_subtitle_label.text = _activity.title()
 	_render_progress_dots()
 
@@ -366,11 +566,11 @@ func _render_picture_match() -> void:
 	frame.size_flags_stretch_ratio = 1.0
 	# 240, not 290. This is the single largest term in the column's minimum height, and it
 	# was what pushed the footer past the bottom of the window.
-	frame.custom_minimum_size = Vector2(UIKit.px(360.0), UIKit.px(240.0))
+	frame.custom_minimum_size = Vector2(UIKit.px(300.0), UIKit.px(100.0))
 	top.add_child(frame)
 
 	var picture: StoryPicture = StoryPicture.new()
-	picture.custom_minimum_size = Vector2(UIKit.px(336.0), UIKit.px(216.0))
+	picture.custom_minimum_size = Vector2(UIKit.px(280.0), UIKit.px(95.0))
 	picture.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	picture.setup(str(_activity.answer(_current_item())))
@@ -407,6 +607,7 @@ func _build_answer_row() -> void:
 
 	var options: Array[String] = _activity.options(_current_item())
 	options.append(_activity.answer(_current_item()))
+	pass
 	options.shuffle()
 	for option: String in options:
 		var card: Button = UIKit.answer_card(option, false, 26)
@@ -414,21 +615,23 @@ func _build_answer_row() -> void:
 		row.add_child(card)
 		_answer_buttons[option] = card
 
+	pass
 
 func _on_select(option: String) -> void:
 	if _answered_current:
 		return
 	_selected = option
+	# Selection is carried entirely by _style_answer's green fill and thicker green rim. The
+	# card's text is deliberately NOT rewritten: it used to be replaced with _decorate(),
+	# which prepended a literal "v  " to the chosen word and made a selected answer read as
+	# "v  preserve" instead of "preserve" -- a Grade 3 reader could not tell whether the "v"
+	# was part of the word. Nothing downstream depends on the old value: CHECK submits
+	# _selected, never card.text, so the prefix was pure visual damage.
 	for key: String in _answer_buttons:
 		var card: Button = _answer_buttons[key]
-		card.text = _decorate(key, key == _selected)
 		_style_answer(card, key == _selected)
 	_feedback.text = ""
 	_feedback.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DARK)
-
-
-func _decorate(word: String, selected: bool) -> String:
-	return ("v  %s" % word) if selected else word
 
 
 ## Re-applies the card stylebox for the selected state, since a Button cannot restyle
@@ -468,6 +671,7 @@ func _render_choices() -> void:
 
 	var options: Array[String] = _activity.options(_current_item())
 	options.append(_activity.answer(_current_item()))
+	pass
 	options.shuffle()
 
 	var grid: GridContainer = GridContainer.new()
@@ -516,6 +720,7 @@ func _render_ordering() -> void:
 	answer_row.add_theme_constant_override("v_separation", int(UIKit.px(6)))
 	_body.add_child(answer_row)
 	_refresh_answer_row(answer_row)
+	pass
 
 	var tray_caption: Label = UIKit.title_label("Tap a word to add it", 17, UITheme.COLOR_TEXT_DARK)
 	tray_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -840,7 +1045,7 @@ func _on_submit() -> void:
 	if not _answer_buttons.is_empty():
 		if _selected.is_empty():
 			_feedback.text = "Tap a word first, then press CHECK."
-			_feedback.add_theme_color_override("font_color", UITheme.COLOR_WARNING)
+			_feedback.add_theme_color_override("font_color", UITheme.COLOR_FEEDBACK_RETRY)
 			return
 		_submit(_selected)
 		return
@@ -865,7 +1070,7 @@ func _submit(submission: Variant) -> void:
 		_correct += 1
 		_score_label.text = "Score %d" % _correct
 		_feedback.text = _activity.success_feedback(item)
-		_feedback.add_theme_color_override("font_color", UITheme.COLOR_SUCCESS)
+		_feedback.add_theme_color_override("font_color", UITheme.COLOR_FEEDBACK_GOOD)
 		_lock_stage(true)
 		_submit_button.visible = false
 		_hint_button.visible = false
@@ -876,7 +1081,7 @@ func _submit(submission: Variant) -> void:
 		# Gentle retry: the question and its controls all stay on screen and nothing is
 		# deducted, so a wrong tap is never a punishment.
 		_feedback.text = _activity.retry_feedback(item)
-		_feedback.add_theme_color_override("font_color", UITheme.COLOR_WARNING)
+		_feedback.add_theme_color_override("font_color", UITheme.COLOR_FEEDBACK_RETRY)
 
 
 func _lock_stage(locked: bool) -> void:

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "session_id": "session_1_home",
+  "location_id": "home",
+  "day_index": 1,
+  "title": "Day 1 - Home",
+  "activity_type": "picture_match",
+  "content_status": "awaiting_new_content",
+  "instructions": "New learning content for this place is being prepared.",
+  "notes": "The previous Day 1 picture-matching items were removed on 2026-10-27. The location, mechanic and progression wiring are unchanged; replacement content will be supplied separately.",
+  "items": []
+}

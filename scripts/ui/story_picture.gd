@@ -19,6 +19,7 @@ static func art_for(word: String) -> String:
 		"guardians": return "guardians"
 		"preserve": return "preserve"
 		"mythical": return "mythical"
+		"the", "a", "to", "is", "it": return "dam"
 		_: return "unknown"
 
 

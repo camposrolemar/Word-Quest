@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/tools/rasterize_branding_icons.gd" id="1_rasterize"]
+
+[node name="RasterizeBrandingIcons" type="Node"]
+script = ExtResource("1_rasterize")
