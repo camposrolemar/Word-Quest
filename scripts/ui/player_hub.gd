@@ -60,16 +60,14 @@ var _star_label: Label = null
 var _heart_label: Label = null
 var _mission_label: Label = null
 var _showcase_figure: TextureRect = null
-## The illustrated school art: the hub's first frame, and its fallback if the live village
-## behind it cannot be built.
+## The illustrated school art, kept dormant and revealed only if the live village behind
+## the menu cannot be built. It is never shown during a successful normal transition.
 var _backdrop_art: TextureRect = null
 ## The shared VillageWorld instance rendered behind the menu. Scenery only -- see the
 ## hub_mode contract in village_world.gd.
 var _world_backdrop: Node3D = null
 ## Off-screen viewport holding the showcase figure's little 3D scene.
 var _character_viewport: SubViewport = null
-## Shared feathered alpha map for the showcase's grass patch.
-static var _ground_patch_cache: ImageTexture = null
 var _rewards_overlay: Control = null
 var _loading_overlay: Control = null
 var _loading_bar: ProgressBar = null
@@ -151,12 +149,12 @@ func _ready() -> void:
 	_start_village_backdrop()
 
 
-## The real 3D village behind everything, with the school illustration kept as the first
-## frame and as the fallback. The illustration paints while the hub's own UI comes up and
-## dissolves once the live village is in the tree: 3D always renders behind 2D in the root
-## viewport, so layering them costs no extra render target. The soft vignette stays because
-## it keeps the centre bright while giving the cream boards contrast at the edges of
-## whatever happens to be behind them.
+## The real 3D village behind everything, with the school illustration kept as a dormant
+## fallback. The world is built inside _ready(), before this screen's first frame, so the
+## illustration is never painted on a successful arrival. It is revealed only when that
+## build fails, which is the one case where showing flat art beats showing nothing. The
+## soft vignette stays because it keeps the centre bright while giving the cream boards
+## contrast at the edges of whatever happens to be behind them.
 func _build_backdrop() -> Control:
 	var host: Control = Control.new()
 	host.name = "Backdrop"
@@ -169,6 +167,8 @@ func _build_backdrop() -> Control:
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UIKit.full_rect(art)
+	# Dormant until _start_village_backdrop() proves the 3D world could not be built.
+	art.visible = false
 	host.add_child(art)
 	_backdrop_art = art
 
@@ -188,29 +188,30 @@ func _build_backdrop() -> Control:
 	return host
 
 
-## Builds the live village behind the menu, after this screen's own first frame has painted.
+## Builds the live village behind the menu before this screen's first frame is shown.
 ##
-## Instantiating the world is roughly a second of main-thread work, so paying it inside
-## _ready() would delay every arrival at the hub: from Character Select, from the title, and
-## from each return out of the village. A one-shot Timer *child* rather than a scene-tree
-## timer means leaving the hub inside that window frees the coroutine with it, exactly as the
-## village prewarm above does.
+## Instantiating the world is roughly a second of main-thread work, but doing it here is the
+## only way to guarantee the 3D village is already attached when PlayerHub becomes visible:
+## any deferred build leaves the flat illustration, or a blank frame, on screen first. The
+## fallback art stays hidden unless this fails, so a failed load still has something to show.
 func _start_village_backdrop() -> void:
 	if DisplayServer.get_name() == "headless" or Engine.is_editor_hint():
 		# Nothing renders headlessly, so a 3D backdrop would only add the world's full build
 		# cost to every layout test that instantiates this screen.
+		_show_backdrop_fallback()
 		return
-	var timer: Timer = Timer.new()
-	timer.one_shot = true
-	timer.wait_time = 0.05
-	add_child(timer)
-	timer.start()
-	await timer.timeout
-	if not is_inside_tree():
+	if _build_village_backdrop():
 		return
-	if SceneRouter.is_changing_scene():
+	_show_backdrop_fallback()
+
+
+## Reveals the illustrated fallback at full opacity. Only reached when the live world could
+## not be built; normal arrivals never show it.
+func _show_backdrop_fallback() -> void:
+	if _backdrop_art == null:
 		return
-	_build_village_backdrop()
+	_backdrop_art.modulate.a = 1.0
+	_backdrop_art.show()
 
 
 ## Instances the shared VillageWorld scene as the hub's backdrop.
@@ -221,31 +222,29 @@ func _start_village_backdrop() -> void:
 ## overlay and input. The scene's own Player node is freed before the tree is entered, so
 ## its model is never constructed twice and the hub ends up holding exactly one live
 ## character: the showcase figure below.
-func _build_village_backdrop() -> void:
+##
+## Returns true once the world is in the tree. Every failure path returns false so the
+## caller can reveal the fallback instead of leaving the hub backgroundless.
+func _build_village_backdrop() -> bool:
 	var packed: PackedScene = ResourceLoader.load(MAP_SCENE) as PackedScene
 	if packed == null:
 		push_warning("PlayerHub: '%s' failed to load; keeping the illustrated backdrop." % MAP_SCENE)
-		return
+		return false
 	var world: Node = packed.instantiate()
 	if world == null:
 		push_warning("PlayerHub: '%s' failed to instantiate; keeping the illustrated backdrop." % MAP_SCENE)
-		return
+		return false
 	if not (world is Node3D):
 		push_warning("PlayerHub: '%s' is not a Node3D world; keeping the illustrated backdrop." % MAP_SCENE)
 		world.free()
-		return
+		return false
 	var avatar: Node = world.get_node_or_null("Player")
 	if avatar != null:
 		avatar.free()
 	world.set("hub_mode", true)
 	_world_backdrop = world as Node3D
 	add_child(_world_backdrop)
-	# The illustration was this screen's first frame; dissolve it over the village that is
-	# now behind it so the background arrives rather than cuts.
-	if _backdrop_art != null:
-		var fade: Tween = create_tween()
-		fade.tween_property(_backdrop_art, "modulate:a", 0.0, 0.4)
-		fade.tween_callback(_backdrop_art.hide)
+	return true
 
 
 # =============================================================================
@@ -947,13 +946,13 @@ func _build_showcase() -> Control:
 
 ## The showcase's live 3D figure.
 ##
-## A second viewport, not a second world: it owns a tiny scene of its own -- one Player3D,
-## one patch of village grass, one light -- so the character is framed exactly inside its
-## panel at any window size while the village behind the menu still renders once, in the root
-## viewport. `own_world_3d` is what stops that tiny scene drawing the village a second time,
-## and `transparent_bg` lets the panel and the village show around the figure instead of a
-## rectangle of sky. The figure is configured through the very function the village uses, so
-## the cap, hair, backpack and colours are always the saved character choice.
+## A second viewport, not a second world: it owns a tiny scene of its own -- one Player3D
+## and one light -- so the character is framed exactly inside its panel at any window size
+## while the village behind the menu still renders once, in the root viewport. `own_world_3d`
+## is what stops that tiny scene drawing the village a second time, and `transparent_bg`
+## lets the panel and the village show around the figure instead of a rectangle of sky. The
+## figure is configured through the very function the village uses, so the cap, hair,
+## backpack and colours are always the saved character choice.
 func _build_character_stage() -> void:
 	var viewport: SubViewport = SubViewport.new()
 	viewport.name = "CharacterStage"
@@ -974,35 +973,16 @@ func _build_character_stage() -> void:
 	viewport.add_child(world_environment)
 
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	# The village's own key light, pose and energy for the same reason as the grass colour:
-	# a figure lit differently from the world behind it reads as pasted on rather than as
-	# standing in it.
+	# The village's own key light and energy, so the figure reads as standing in the same
+	# sunlight as the world behind it rather than as a differently lit cut-out.
 	sun.rotation_degrees = Vector3(-52.0, -38.0, 0.0)
 	sun.light_energy = 0.78
 	sun.light_color = Color(1.0, 0.97, 0.9)
-	sun.shadow_enabled = true
+	# No shadow: this light exists only to shade the figure, and the ground plane that would
+	# have received its cast shadow lives in the village, not in this transparent viewport.
+	# A shadow here landed as an oversized smear to the figure's right.
+	sun.shadow_enabled = false
 	viewport.add_child(sun)
-
-	# A patch of the village's own grass colour, so the figure stands on ground instead of in
-	# mid-air and the sun has somewhere to put its contact shadow. One small lit patch in one
-	# small viewport is well inside the "shadows sparingly" rule.
-	var ground: MeshInstance3D = MeshInstance3D.new()
-	var disc: CylinderMesh = CylinderMesh.new()
-	disc.top_radius = 2.1
-	disc.bottom_radius = 2.1
-	disc.height = 0.1
-	disc.radial_segments = 40
-	ground.mesh = disc
-	var grass: StandardMaterial3D = StandardMaterial3D.new()
-	grass.albedo_color = Color(0.23, 0.41, 0.185)
-	grass.albedo_texture = _ground_patch_texture()
-	grass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	grass.roughness = 0.95
-	grass.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	ground.material_override = grass
-	ground.position = Vector3(0.0, -0.05, 0.0)
-	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	viewport.add_child(ground)
 
 	var camera: Camera3D = Camera3D.new()
 	camera.fov = 45.0
@@ -1043,27 +1023,6 @@ func _layout_character_stage() -> void:
 		wanted *= 960.0 / longest
 	_character_viewport.size = Vector2i(
 		maxi(2, int(round(wanted.x))), maxi(2, int(round(wanted.y))))
-
-
-## Radial alpha ramp for the grass patch, generated rather than shipped.
-##
-## A plain cylinder rim reads as a podium sitting on top of the scene; feathering the outer
-## quarter of the disc lets the patch dissolve into whatever the village shows behind it.
-## Built once and cached, because the hub is re-entered far more often than it changes.
-static func _ground_patch_texture() -> ImageTexture:
-	if _ground_patch_cache != null:
-		return _ground_patch_cache
-	const SIZE: int = 128
-	var image: Image = Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
-	for y: int in SIZE:
-		for x: int in SIZE:
-			var offset: Vector2 = Vector2(
-				(x + 0.5) / float(SIZE) - 0.5, (y + 0.5) / float(SIZE) - 0.5) * 2.0
-			var radius: float = offset.length()
-			var alpha: float = 1.0 - smoothstep(0.66, 1.0, radius)
-			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
-	_ground_patch_cache = ImageTexture.create_from_image(image)
-	return _ground_patch_cache
 
 
 # =============================================================================
