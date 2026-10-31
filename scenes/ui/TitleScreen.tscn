@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/TitleScreen.gd" id="1_title"]
 
 [node name="TitleScreen" type="Control"]
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -10,9 +11,13 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_title")
 
-; Opaque base, and the parent that hosts the illustration the script adds. It stays the
-; FIRST root child so the painted art is always behind everything else.
-[node name="SchoolBackdrop" type="ColorRect" parent="."]
+; Sky base and the first-frame illustration host: the loading layer, never the background.
+; It stays the FIRST child so the painted fallback is always behind every control. Once the
+; real village is in the tree this WHOLE node is faded out by the script -- the opaque fill
+; included, because 2D draws over 3D and leaving it in place hid the village completely. If
+; the world cannot be built it simply stays, so the screen never shows a blank grey frame.
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -20,78 +25,3 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.247059, 0.713725, 0.960784, 1)
 mouse_filter = 2
-
-; ===================== transparent hit targets =====================
-; Every anchor below is a FRACTION, measured off the 1672x941 illustration
-; (title_reference_art.png) and mapped through the same KEEP_ASPECT_COVERED scale the art
-; uses, so the targets stay on the painted boards at any window size instead of at one
-; resolution only.
-;
-; The illustration already contains the PLAY, Settings and Credits boards AND their lettering,
-; so these buttons draw nothing in their normal state: an empty stylebox means the artwork
-; shows through untouched. Hover, pressed and focus add a thin highlight ring, which is the
-; only thing this screen ever draws on top of the art.
-;
-; Measured source rects on the artwork:
-;   PLAY     x 600..1152, y 646..828
-;   Settings x 1382..1650, y 618..727
-;   Credits  x 1382..1650, y 747..857
-
-[node name="ButtonContainer" type="Control" parent="."]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-; mouse_filter 0 is MOUSE_FILTER_STOP and is REQUIRED: 2 is MOUSE_FILTER_IGNORE, which makes
-; a control completely transparent to the mouse. Every decorative node in this scene is set
-; to 2, and these three buttons had once been given the same value, so PLAY, Settings and
-; Credits could not be clicked at all. The navigation test missed it because it fired the
-; pressed signal directly rather than through real hit-testing.
-;
-; No custom_minimum_size: the art decides the size, and a minimum larger than the anchored
-; rect would make the button grow about its centre and drift off the painted board.
-[node name="PlayButton" type="Button" parent="ButtonContainer"]
-anchor_left = 0.3589
-anchor_top = 0.6865
-anchor_right = 0.6890
-anchor_bottom = 0.8799
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 0
-text = ""
-
-[node name="SmallButtons" type="Control" parent="ButtonContainer"]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-; The two painted corner boards are 109 and 105 source px tall, which is 83 and 84 logical px
-; at the 1280x720 design size - just under the 88px touch floor. These two rects are grown
-; vertically to exactly 88px (0.1222) about each board's centre, then pushed apart so the gap
-; between them is 0.022 = 16px, the project minimum spacing. The overhang past the painted
-; edges is 7px, over background foliage, and cannot produce a stray click.
-[node name="SettingsButton" type="Button" parent="ButtonContainer/SmallButtons"]
-anchor_left = 0.8266
-anchor_top = 0.6470
-anchor_right = 0.9868
-anchor_bottom = 0.7692
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 0
-text = ""
-
-[node name="CreditsButton" type="Button" parent="ButtonContainer/SmallButtons"]
-anchor_left = 0.8266
-anchor_top = 0.7912
-anchor_right = 0.9868
-anchor_bottom = 0.9134
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 0
-text = ""
