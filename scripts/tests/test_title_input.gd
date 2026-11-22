@@ -51,9 +51,9 @@ func _ready() -> void:
 	for frame: int in 4:
 		await get_tree().process_frame
 
+	# The landing page now offers exactly one route -- PLAY -- so that is the only control
+	# this test can honestly exercise. Settings lives on the Player Hub, not here.
 	await _check_clickable(title, "ButtonContainer/PlayButton", "PLAY")
-	await _check_clickable(title, "ButtonContainer/SmallButtons/SettingsButton", "Settings")
-	await _check_clickable(title, "ButtonContainer/SmallButtons/CreditsButton", "Credits")
 	_check_no_decorative_blockers(title)
 
 	_report()
@@ -143,7 +143,7 @@ func _report() -> void:
 		_failures += 1
 	print("")
 	if _failures == 0:
-		print("RESULT: PASS - PLAY, Settings and Credits all receive real mouse input.")
+		print("RESULT: PASS - PLAY receives real mouse input.")
 		get_tree().quit(0)
 		return
 	print("RESULT: FAIL - %d assertion(s) failed." % _failures)

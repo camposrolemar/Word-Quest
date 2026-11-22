@@ -15,7 +15,7 @@ const ROSTER: Array = CharacterProfiles.ROSTER
 func _ready() -> void:
 	UIKit.fill(self)
 	UIKit.begin_for(self)
-	add_child(UIKit.sky_backdrop())
+	add_child(UIKit.calm_backdrop())
 
 	var margin: MarginContainer = MarginContainer.new()
 	UIKit.full_rect(margin)
@@ -52,17 +52,17 @@ func _ready() -> void:
 	inner.add_child(UIKit.display_label("SETTINGS", 34))
 
 	# --- player ------------------------------------------------------------
-	# 44 on BOTH axes. The vertical figure clears parchment_panel.svg's painted contour,
-	# measured column by column on a real render at dx 23..27, with room for the descenders
-	# a Label draws below its own box. The horizontal figure was 32, which cleared the same
-	# contour by only 4px -- roughly one glyph side-bearing -- and that is why the section
-	# labels sat hard against the side borders. 44 matches Credits and leaves ~16px.
+	# 44 on BOTH axes. The vertical figure was measured against the painted contour the old
+	# parchment texture drew (column by column on a real render at dx 23..27), with room left
+	# for the descenders a Label draws below its own box. The horizontal figure was 32, which
+	# cleared that contour by only 4px -- roughly one glyph side-bearing -- and that is why
+	# the section labels sat hard against the side borders. 44 matches Credits and leaves ~16px.
 	var profile_card: PanelContainer = UIKit.padded_card(44.0, 44.0)
 	inner.add_child(profile_card)
 	var profile: VBoxContainer = VBoxContainer.new()
 	profile.add_theme_constant_override("separation", int(UIKit.px(4)))
 	profile_card.add_child(profile)
-	var profile_title: Label = UIKit.display_label("Player", 22, UITheme.COLOR_TEXT_DARK)
+	var profile_title: Label = UIKit.display_label("PLAYER NAME", 22, UITheme.COLOR_TEXT_DARK)
 	profile_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	profile.add_child(profile_title)
 
@@ -85,7 +85,7 @@ func _ready() -> void:
 	name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	identity_row.add_child(name_input)
 
-	var save_profile: Button = UIKit.button("SAVE PLAYER", true, Vector2(230, 88), 20)
+	var save_profile: Button = UIKit.button("SAVE NAME", true, Vector2(230, 88), 20)
 	# Read the live id rather than the value captured at build time: pressing a character
 	# button updates GameState.character_id, and SAVE PLAYER must persist that new choice.
 	save_profile.pressed.connect(
@@ -101,7 +101,7 @@ func _ready() -> void:
 	var sound: VBoxContainer = VBoxContainer.new()
 	sound.add_theme_constant_override("separation", int(UIKit.px(4)))
 	sound_card.add_child(sound)
-	var sound_title: Label = UIKit.display_label("Sound", 22, UITheme.COLOR_TEXT_DARK)
+	var sound_title: Label = UIKit.display_label("SOUND", 22, UITheme.COLOR_TEXT_DARK)
 	sound_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	sound.add_child(sound_title)
 
@@ -142,22 +142,30 @@ func _ready() -> void:
 	var slider: HSlider = HSlider.new()
 	slider.min_value = -40.0
 	slider.max_value = 6.0
-	slider.value = 0.0
+	slider.value = AudioManager.get_music_volume_db()
 	slider.custom_minimum_size = Vector2(UIKit.px(300.0), UIKit.px(_min_touch_height()))
-	# The carved rail, green fill and knob. Without this the slider fell back to the theme's
-	# empty styleboxes, so the track was invisible and the only mark was a grey grabber.
 	ArtLibrary.style_slider(slider)
-	# A visible gold ring when the slider has keyboard focus, matching every button's
-	# focus affordance. The slider's own grabber already signals drag state.
 	var slider_focus: StyleBoxFlat = StyleBoxFlat.new()
 	slider_focus.bg_color = Color(0, 0, 0, 0)
 	slider_focus.set_border_width_all(5)
 	slider_focus.border_color = UITheme.COLOR_GOLD_STAR
 	slider_focus.set_corner_radius_all(12)
 	slider.add_theme_stylebox_override("focus", slider_focus)
-	slider.value_changed.connect(func(db: float) -> void: AudioManager.set_music_volume_db(db))
+
+	var volume_percent: Label = UIKit.body_medium_label("100%", 16, true)
+	volume_percent.custom_minimum_size = Vector2(UIKit.px(48.0), 0.0)
+	volume_percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	volume_percent.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+	var update_volume_percent: Callable = func(db: float) -> void:
+		var pct: int = int(round((db - slider.min_value) / (slider.max_value - slider.min_value) * 100.0))
+		pct = clampi(pct, 0, 100)
+		volume_percent.text = "%d%%" % pct
+		AudioManager.set_music_volume_db(db)
+	update_volume_percent.call(slider.value)
+	slider.value_changed.connect(update_volume_percent)
 	volume_row.add_child(slider)
-	# sound note omitted for vertical fit
+	volume_row.add_child(volume_percent)
 
 	# --- notifications: shown honestly as unavailable ----------------------
 	var notify_card: PanelContainer = UIKit.padded_card(44.0, 44.0)
@@ -177,7 +185,7 @@ func _ready() -> void:
 	# No PressFeedback on the disabled toggle: a ring that can never be earned by a tap
 	# would imply the control works, and the note beside it already says it does not.
 	notify.add_child(notify_toggle)
-	var notify_note: Label = UIKit.body_regular_label("Not available - this build has no notification system.", 16, true)
+	var notify_note: Label = UIKit.body_regular_label("Reminders are not available yet.", 16, true)
 	notify_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	notify_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# BOTH of these, deliberately. An autowrapping Label reports a minimum width of about

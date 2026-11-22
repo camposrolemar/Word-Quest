@@ -10327,17 +10327,6 @@
       "source_location": "L800"
     },
     {
-      "id": "scripts_tests_colors",
-      "label": "_colors.py",
-      "_origin": "ast",
-      "community": 156,
-      "community_name": "_colors.py",
-      "file_type": "code",
-      "norm_label": "_colors.py",
-      "source_file": "scripts/tests/_colors.py",
-      "source_location": "L1"
-    },
-    {
       "id": "docs_village_world_design_original_line_5014",
       "label": "Original line 5014",
       "_origin": "ast",
@@ -12135,7 +12124,7 @@
       "node_kind": "heading",
       "norm_label": "checkbox view",
       "source_file": "docs/WORD_QUEST_MASTER_ROADMAP.md",
-      "source_location": "L656"
+      "source_location": "L657"
     },
     {
       "id": "docs_word_quest_master_roadmap_deliberate_omissions_unchanged_from_6_3",
@@ -13683,7 +13672,7 @@
       "node_kind": "heading",
       "norm_label": "10. preserving existing work",
       "source_file": "AGENTS.md",
-      "source_location": "L255"
+      "source_location": "L274"
     },
     {
       "id": "agents_1_project_identity",
@@ -13707,7 +13696,7 @@
       "node_kind": "heading",
       "norm_label": "2. gdscript conventions",
       "source_file": "AGENTS.md",
-      "source_location": "L33"
+      "source_location": "L52"
     },
     {
       "id": "agents_3_naming_and_folder_layout",
@@ -13719,7 +13708,7 @@
       "node_kind": "heading",
       "norm_label": "3. naming and folder layout",
       "source_file": "AGENTS.md",
-      "source_location": "L49"
+      "source_location": "L68"
     },
     {
       "id": "agents_4_architecture_separation",
@@ -13731,7 +13720,7 @@
       "node_kind": "heading",
       "norm_label": "4. architecture separation",
       "source_file": "AGENTS.md",
-      "source_location": "L81"
+      "source_location": "L100"
     },
     {
       "id": "agents_5_autoload_singletons",
@@ -13743,7 +13732,7 @@
       "node_kind": "heading",
       "norm_label": "5. autoload singletons",
       "source_file": "AGENTS.md",
-      "source_location": "L99"
+      "source_location": "L118"
     },
     {
       "id": "agents_6_mobile_touch_ui_rules",
@@ -13755,7 +13744,7 @@
       "node_kind": "heading",
       "norm_label": "6. mobile & touch ui rules",
       "source_file": "AGENTS.md",
-      "source_location": "L120"
+      "source_location": "L139"
     },
     {
       "id": "agents_7_1_approved_art_direction_cartoon_3d_amended_2026_10_15_user_approved",
@@ -13767,7 +13756,7 @@
       "node_kind": "heading",
       "norm_label": "7.1 approved art direction: cartoon 3d *(amended 2026-10-15, user-approved)*",
       "source_file": "AGENTS.md",
-      "source_location": "L143"
+      "source_location": "L162"
     },
     {
       "id": "agents_7_visual_fidelity_authoritative_reference",
@@ -13779,7 +13768,7 @@
       "node_kind": "heading",
       "norm_label": "7. visual fidelity \u2014 authoritative reference",
       "source_file": "AGENTS.md",
-      "source_location": "L136"
+      "source_location": "L155"
     },
     {
       "id": "agents_8_error_handling_and_validation",
@@ -13791,7 +13780,7 @@
       "node_kind": "heading",
       "norm_label": "8. error handling and validation",
       "source_file": "AGENTS.md",
-      "source_location": "L214"
+      "source_location": "L233"
     },
     {
       "id": "agents_9_testing",
@@ -13803,7 +13792,7 @@
       "node_kind": "heading",
       "norm_label": "9. testing",
       "source_file": "AGENTS.md",
-      "source_location": "L227"
+      "source_location": "L246"
     },
     {
       "id": "agents_agents_md_word_quest_secret_sentence_mission",
@@ -13827,7 +13816,7 @@
       "node_kind": "heading",
       "norm_label": "graphify",
       "source_file": "AGENTS.md",
-      "source_location": "L267"
+      "source_location": "L286"
     },
     {
       "id": "docs_village_world_design_clear_of_the_play_area_instead_of_drifting_toward_it",
@@ -14487,7 +14476,7 @@
       "node_kind": "heading",
       "norm_label": "12. phase 0 \u2014 actual verified evidence",
       "source_file": "docs/WORD_QUEST_MASTER_ROADMAP.md",
-      "source_location": "L668"
+      "source_location": "L669"
     },
     {
       "id": "docs_word_quest_master_roadmap_13_how_to_resume_work",
@@ -14499,7 +14488,7 @@
       "node_kind": "heading",
       "norm_label": "13. how to resume work",
       "source_file": "docs/WORD_QUEST_MASTER_ROADMAP.md",
-      "source_location": "L687"
+      "source_location": "L688"
     },
     {
       "id": "docs_word_quest_master_roadmap_14_document_control",
@@ -14511,7 +14500,7 @@
       "node_kind": "heading",
       "norm_label": "14. document control",
       "source_file": "docs/WORD_QUEST_MASTER_ROADMAP.md",
-      "source_location": "L715"
+      "source_location": "L716"
     },
     {
       "id": "docs_word_quest_master_roadmap_1_1_amendment_art_direction_2026_10_15_user_approved",
@@ -14595,7 +14584,7 @@
       "node_kind": "heading",
       "norm_label": "if the repository state is unexpected",
       "source_file": "docs/WORD_QUEST_MASTER_ROADMAP.md",
-      "source_location": "L708"
+      "source_location": "L709"
     },
     {
       "id": "docs_word_quest_master_roadmap_revision_history",
@@ -14607,7 +14596,7 @@
       "node_kind": "heading",
       "norm_label": "revision history",
       "source_file": "docs/WORD_QUEST_MASTER_ROADMAP.md",
-      "source_location": "L726"
+      "source_location": "L727"
     },
     {
       "id": "docs_word_quest_master_roadmap_word_quest_secret_sentence_mission_master_roadmap",
@@ -14864,8 +14853,9 @@
     {
       "id": "collections",
       "label": "collections",
+      "_origin": "semantic",
       "community": 156,
-      "community_name": "_colors.py",
+      "community_name": "collections",
       "external": true,
       "file_type": "concept",
       "norm_label": "collections",
@@ -14875,8 +14865,9 @@
     {
       "id": "numpy",
       "label": "numpy",
-      "community": 156,
-      "community_name": "_colors.py",
+      "_origin": "semantic",
+      "community": 157,
+      "community_name": "numpy",
       "external": true,
       "file_type": "concept",
       "norm_label": "numpy",
@@ -14886,8 +14877,9 @@
     {
       "id": "pil",
       "label": "pil",
-      "community": 156,
-      "community_name": "_colors.py",
+      "_origin": "semantic",
+      "community": 158,
+      "community_name": "pil",
       "external": true,
       "file_type": "concept",
       "norm_label": "pil",
@@ -14896,42 +14888,6 @@
     }
   ],
   "links": [
-    {
-      "source": "scripts_tests_colors",
-      "target": "numpy",
-      "relation": "imports",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "import",
-      "source_file": "scripts/tests/_colors.py",
-      "source_location": "L2",
-      "weight": 1.0
-    },
-    {
-      "source": "scripts_tests_colors",
-      "target": "collections",
-      "relation": "imports_from",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "import",
-      "source_file": "scripts/tests/_colors.py",
-      "source_location": "L3",
-      "weight": 1.0
-    },
-    {
-      "source": "scripts_tests_colors",
-      "target": "pil",
-      "relation": "imports_from",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "import",
-      "source_file": "scripts/tests/_colors.py",
-      "source_location": "L8",
-      "weight": 1.0
-    },
     {
       "source": "agents",
       "target": "agents_agents_md_word_quest_secret_sentence_mission",
@@ -14951,7 +14907,29 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L143",
+      "source_location": "L162",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_agents_md_word_quest_secret_sentence_mission",
+      "target": "agents_4_architecture_separation",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": "L100",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_agents_md_word_quest_secret_sentence_mission",
+      "target": "agents_5_autoload_singletons",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": "L118",
       "weight": 1.0
     },
     {
@@ -14962,7 +14940,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L120",
+      "source_location": "L139",
       "weight": 1.0
     },
     {
@@ -14973,7 +14951,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L136",
+      "source_location": "L155",
       "weight": 1.0
     },
     {
@@ -14984,7 +14962,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L214",
+      "source_location": "L233",
       "weight": 1.0
     },
     {
@@ -14995,7 +14973,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L227",
+      "source_location": "L246",
       "weight": 1.0
     },
     {
@@ -15006,7 +14984,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L255",
+      "source_location": "L274",
       "weight": 1.0
     },
     {
@@ -15017,7 +14995,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L267",
+      "source_location": "L286",
       "weight": 1.0
     },
     {
@@ -15028,7 +15006,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L33",
+      "source_location": "L52",
       "weight": 1.0
     },
     {
@@ -15039,7 +15017,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L49",
+      "source_location": "L68",
       "weight": 1.0
     },
     {
@@ -15051,28 +15029,6 @@
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
       "source_location": "L8",
-      "weight": 1.0
-    },
-    {
-      "source": "agents_agents_md_word_quest_secret_sentence_mission",
-      "target": "agents_4_architecture_separation",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "AGENTS.md",
-      "source_location": "L81",
-      "weight": 1.0
-    },
-    {
-      "source": "agents_agents_md_word_quest_secret_sentence_mission",
-      "target": "agents_5_autoload_singletons",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "AGENTS.md",
-      "source_location": "L99",
       "weight": 1.0
     },
     {
@@ -27788,7 +27744,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/WORD_QUEST_MASTER_ROADMAP.md",
-      "source_location": "L656",
+      "source_location": "L657",
       "weight": 1.0
     },
     {
@@ -27799,7 +27755,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/WORD_QUEST_MASTER_ROADMAP.md",
-      "source_location": "L708",
+      "source_location": "L709",
       "weight": 1.0
     },
     {
@@ -27810,7 +27766,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/WORD_QUEST_MASTER_ROADMAP.md",
-      "source_location": "L726",
+      "source_location": "L727",
       "weight": 1.0
     },
     {
@@ -28415,7 +28371,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/WORD_QUEST_MASTER_ROADMAP.md",
-      "source_location": "L668",
+      "source_location": "L669",
       "weight": 1.0
     },
     {
@@ -28426,7 +28382,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/WORD_QUEST_MASTER_ROADMAP.md",
-      "source_location": "L687",
+      "source_location": "L688",
       "weight": 1.0
     },
     {
@@ -28437,7 +28393,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/WORD_QUEST_MASTER_ROADMAP.md",
-      "source_location": "L715",
+      "source_location": "L716",
       "weight": 1.0
     },
     {
@@ -28453,5 +28409,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "0bd264c0fc8836c7e55c78fda0ad8ce3ba76d539"
+  "built_at_commit": "e0b7e194b670a61f175b4e42bc26be91ebce9731"
 }

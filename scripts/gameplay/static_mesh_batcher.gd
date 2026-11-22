@@ -55,6 +55,7 @@ static func batch(scene: Node3D, root_names: Array[String] = []) -> Dictionary:
 			var root: Node3D = scene.get_node_or_null(root_name) as Node3D
 			if root != null:
 				_gather(root, root_name, to_batch, groups, originals, material_keys, stats)
+
 	if groups.is_empty():
 		last_batch_ms = float(Time.get_ticks_usec() - batch_start) / 1000.0
 		return stats
@@ -118,6 +119,125 @@ static func batch(scene: Node3D, root_names: Array[String] = []) -> Dictionary:
 		stats["batched_meshes"] = int(stats["batched_meshes"]) + 1
 	last_batch_ms = float(Time.get_ticks_usec() - batch_start) / 1000.0
 	return stats
+
+
+## Frame-sliced variant of `batch()` for windowed play.
+##
+## The merge is identical, but it runs after the destination has painted its first frame and
+## spreads the expensive `SurfaceTool.append_from()` work across frames. Originals stay
+## visible until every replacement exists, so the learner sees exactly the same village;
+## only the draw-call count is higher for the ~0.4 s the slicing lasts. A headless run has
+## nothing to render, so callers keep using `batch()` there and tests still observe the
+## finished batches on the first check.
+##
+## The scene may be freed mid-slice (the learner navigated away). Every await re-checks the
+## instance before touching it.
+static func batch_incremental(
+	scene: Node3D,
+	root_names: Array[String] = [],
+	frame_budget_ms: float = 6.0
+) -> Dictionary:
+	var stats: Dictionary = {
+		"batched_meshes": 0,
+		"batched_surfaces": 0,
+		"batched_triangles": 0,
+		"groups": 0,
+		"skipped_meshes": 0,
+		"skip_reasons": {},
+	}
+	if scene == null or not scene.is_inside_tree():
+		return stats
+
+	# One frame of the finished scene first: this coroutine must never delay the transition.
+	await scene.get_tree().process_frame
+	if not is_instance_valid(scene) or not scene.is_inside_tree():
+		return stats
+
+	var batch_start: int = Time.get_ticks_usec()
+	var groups: Dictionary = {}
+	var originals: Array[MeshInstance3D] = []
+	var material_keys: Dictionary = {}
+	var to_batch: Transform3D = scene.global_transform.affine_inverse()
+	var slice_start: int = Time.get_ticks_usec()
+	if root_names.is_empty():
+		_gather(scene, "World", to_batch, groups, originals, material_keys, stats)
+	else:
+		for root_name: String in root_names:
+			var root: Node3D = scene.get_node_or_null(root_name) as Node3D
+			if root != null:
+				_gather(root, root_name, to_batch, groups, originals, material_keys, stats)
+			# The gather is also main-thread work; slice it between authored roots so the
+			# first frame after arrival is never followed by one long inspection hitch.
+			if Time.get_ticks_usec() - slice_start >= int(frame_budget_ms * 1000.0):
+				await scene.get_tree().process_frame
+				if not is_instance_valid(scene) or not scene.is_inside_tree():
+					return stats
+				slice_start = Time.get_ticks_usec()
+	if groups.is_empty():
+		last_batch_ms = float(Time.get_ticks_usec() - batch_start) / 1000.0
+		return stats
+
+	var root_meshes: Dictionary = {}
+	slice_start = Time.get_ticks_usec()
+	for key: String in groups:
+		var group: Dictionary = groups[key]
+		var entries: Array = group.get("entries", [])
+		if entries.is_empty():
+			continue
+		var root_label: String = str(group.get("root", "World"))
+		var merged: ArrayMesh = root_meshes.get(root_label, null) as ArrayMesh
+		if merged == null:
+			merged = ArrayMesh.new()
+			root_meshes[root_label] = merged
+		var before: int = merged.get_surface_count()
+		var surface_tool: SurfaceTool = SurfaceTool.new()
+		surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for entry: Dictionary in entries:
+			surface_tool.append_from(
+				entry["mesh"] as Mesh,
+				int(entry["surface"]),
+				entry["transform"] as Transform3D
+			)
+		var material: Material = group.get("material") as Material
+		if material != null:
+			surface_tool.set_material(material)
+		surface_tool.commit(merged)
+		if merged.get_surface_count() != before + 1:
+			# Same safety rule as the synchronous batch: no partial replacements.
+			_clear_merged(scene, root_meshes)
+			return stats
+		stats["groups"] = int(stats["groups"]) + 1
+		stats["batched_surfaces"] = int(stats["batched_surfaces"]) + entries.size()
+		if Time.get_ticks_usec() - slice_start >= int(frame_budget_ms * 1000.0):
+			await scene.get_tree().process_frame
+			if not is_instance_valid(scene) or not scene.is_inside_tree():
+				return stats
+			slice_start = Time.get_ticks_usec()
+
+	var batch_root: Node3D = Node3D.new()
+	batch_root.name = BATCH_ROOT_NAME
+	var made: Array[MeshInstance3D] = []
+	for root_label: String in root_meshes:
+		var instance: MeshInstance3D = MeshInstance3D.new()
+		instance.name = "Batch_%s" % root_label
+		instance.mesh = root_meshes[root_label] as ArrayMesh
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		made.append(instance)
+	scene.add_child(batch_root)
+	for instance: MeshInstance3D in made:
+		batch_root.add_child(instance)
+	for original: MeshInstance3D in originals:
+		if is_instance_valid(original):
+			original.visible = false
+			stats["batched_meshes"] = int(stats["batched_meshes"]) + 1
+	last_batch_ms = float(Time.get_ticks_usec() - batch_start) / 1000.0
+	return stats
+
+
+## Drops the temporary ArrayMeshes of an abandoned incremental batch so a failed slice does
+## not keep duplicate geometry alive for the rest of the session.
+static func _clear_merged(_scene: Node3D, root_meshes: Dictionary) -> void:
+	root_meshes.clear()
 
 
 static func _gather(

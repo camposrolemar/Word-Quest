@@ -639,14 +639,15 @@ Every "verified" row below was produced by a command that was actually executed;
    `definition` and `example_sentence` as verbatim from the source. Downgrading verified source
    material to "placeholder" would have understated the curriculum, so the Home items cite the
    word bank. No wording was invented.
-2. **The village map was 2D, not 3D** *(superseded 2026-10-15 — see §1.1)*. Phase 4 mentions
-   stylized 3D environments. A 2D top-down village was chosen because the brief's hard
-   requirement is a *controllable character with collision and touch controls*, which 2D
-   delivers reliably under GL Compatibility on the target device class. The painterly direction
-   is preserved in colour, signage and layout.
-   **Update:** the user approved Cartoon 3D on **2026-10-15**. The 2D village map is retained as
-   the recoverable baseline while a 3D world is prototyped; the 2D map remains the shipping
-   scene until the 3D prototype is reviewed and approved.
+2. **The village map was 2D, not 3D** *(superseded 2026-10-15 — see §1.1; retired
+   2026-11-07)*. Phase 4 mentions stylized 3D environments. A 2D top-down village was
+   chosen because the brief's hard requirement is a *controllable character with collision
+   and touch controls*, which 2D delivers reliably under GL Compatibility on the target
+   device class. The painterly direction is preserved in colour, signage and layout.
+   **Update:** the user approved Cartoon 3D on **2026-10-15**, and the production 3D
+   village (`res://scenes/gameplay/VillageWorld.tscn`) is now the official and only
+   village. The legacy 2D village (`res://scenes/ui/VillageMap.tscn`) was removed on
+   **2026-11-07**; it must not be used for new development, tests or tools.
 3. **Church uses all thirteen validated challenges.** The final directive lists
    `g3_d1_fill_01`-`05`, `g3_d4_choose_01`-`03` and `g3_d5_context_01`-`05` for Day 3, so all
    thirteen play at the Church. The Farm Word Hunt uses the five Day 5 sentences as a different

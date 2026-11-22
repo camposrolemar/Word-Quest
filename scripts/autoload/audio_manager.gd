@@ -189,6 +189,10 @@ func _sfx_voices_circular() -> AudioStreamPlayer:
 	return _sfx_players[_next_voice]
 
 
+func get_music_volume_db() -> float:
+	if _music_player != null:
+		return _music_player.volume_db
+	return 0.0
 func set_music_volume_db(volume_db: float) -> void:
 	_music_player.volume_db = volume_db
 

@@ -18,8 +18,8 @@ extends Node
 const MAP_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 const TITLE_SCENE: String = "res://scenes/ui/TitleScreen.tscn"
 const PROGRESS_SCENE: String = "res://scenes/ui/MyProgressScreen.tscn"
-const IN_PROGRESS_SCENE: String = "res://scenes/ui/InProgressScreen.tscn"
 const SETTINGS_SCENE: String = "res://scenes/ui/SettingsScreen.tscn"
+const DAILY_WARMUP_SCENE: String = "res://scenes/ui/HomeWordCorner.tscn"
 const MIN_TOUCH: float = 56.0
 
 ## button name -> expected requested path ("" means "opens an overlay, no scene change")
@@ -27,7 +27,7 @@ const NAV_TARGETS: Dictionary = {
 	"HomeButton": TITLE_SCENE,
 	"AdventureMapButton": MAP_SCENE,
 	"ContinueAdventureButton": MAP_SCENE,
-	"DailyTaskButton": IN_PROGRESS_SCENE,
+	"DailyTaskButton": DAILY_WARMUP_SCENE,
 	"ProgressTile": PROGRESS_SCENE,
 	"RewardTile": "",
 	"SettingsTile": SETTINGS_SCENE,

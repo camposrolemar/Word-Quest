@@ -49,6 +49,7 @@ func _ready() -> void:
 
 
 func goto_scene(path: String) -> bool:
+	# Restore original synchronous behavior to prevent cold-start deadlocks.
 	if _is_changing or _fade_in_progress:
 		push_warning("[SceneRouter] A scene change is already in progress; ignoring request for '%s'." % path)
 		return false
@@ -73,8 +74,6 @@ func goto_scene(path: String) -> bool:
 		scene_change_failed.emit(path)
 		return false
 
-	# A host is showing another scene as an overlay. Validation has already run, so a typo
-	# still fails loudly; the request itself goes back to the host so its world survives.
 	if has_return_host():
 		scene_change_requested.emit(path)
 		_return_handler.call(path)
@@ -94,37 +93,8 @@ func goto_scene(path: String) -> bool:
 ## Returns false (and falls back to instant navigation) when busy or when a return host
 ## is registered, so overlays and async loading are never affected.
 func goto_scene_faded(path: String) -> bool:
-	if _is_changing or _fade_in_progress or _async_pending:
-		push_warning("[SceneRouter] A scene change is already in progress; ignoring faded request for '%s'." % path)
-		return false
-	if has_return_host():
-		# Overlay host owns the visuals; do not animate over it.
-		return goto_scene(path)
-	if not path.begins_with("res://"):
-		push_error("[SceneRouter] Scene path must start with 'res://'. Got '%s'." % path)
-		scene_change_failed.emit(path)
-		return false
-	var packed: Resource = ResourceLoader.load(path)
-	if packed == null:
-		push_error("[SceneRouter] Scene not found: '%s'." % path)
-		scene_change_failed.emit(path)
-		return false
-	if not (packed is PackedScene):
-		push_error("[SceneRouter] '%s' is a %s, not a PackedScene." % [path, packed.get_class()])
-		scene_change_failed.emit(path)
-		return false
-
-	_pending_path = path
-	_pending_packed = packed as PackedScene
-	_is_changing = true
-	_fade_in_progress = true
-	scene_change_requested.emit(path)
-	_create_fade_overlay()
-	var tween: Tween = create_tween()
-	tween.tween_property(_fade_overlay, "color:a", 1.0, 0.12) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_callback(_on_fade_in_complete)
-	return true
+	# Redirect to async for a consistent branded loading experience.
+	return goto_scene_async(path)
 
 
 func _create_fade_overlay() -> void:
@@ -160,7 +130,60 @@ func _cleanup_fade_overlay() -> void:
 	_fade_in_progress = false
 
 
-# --- return host ---------------------------------------------------------------
+# --- Loading Overlay (Async) ----------------------------------------------------
+
+var _loading_screen: CanvasLayer = null
+var _async_loading: bool = false
+## A skeleton that appears for a 15 ms screen is a flash, not feedback. The overlay is only
+## built once the load has actually been slow (or the destination is already known to be
+## heavy because it was prewarmed), so light screens switch with no loading card at all.
+const LOADING_OVERLAY_DELAY_MS: int = 120
+var _async_started_ms: int = 0
+var _async_show_loading: bool = false
+
+## Internal helper to manage the branded loading overlay.
+func _create_loading_overlay(path: String = "") -> void:
+	if _loading_screen != null and is_instance_valid(_loading_screen):
+		return
+
+	var scene_res = load("res://scenes/ui/LoadingScreen.tscn")
+	if scene_res == null:
+		push_error("[SceneRouter] LoadingScreen scene not found!")
+		return
+
+	_loading_screen = scene_res.instantiate()
+	if _loading_screen != null and "destination" in _loading_screen:
+		_loading_screen.destination = path
+	get_tree().root.add_child(_loading_screen)
+
+func _update_loading_progress(ratio: float) -> void:
+	if _loading_screen != null and _loading_screen.has_method("update_progress"):
+		_loading_screen.update_progress(ratio)
+
+func _hide_loading_overlay() -> void:
+	if _loading_screen == null:
+		return
+	var screen: CanvasLayer = _loading_screen
+	_loading_screen = null
+	if is_instance_valid(screen) and screen.has_method("fade_out"):
+		screen.fade_out()
+	elif is_instance_valid(screen):
+			screen.queue_free()
+	# Fallback guarantee: ensure removal even if fade tween fails to fire its callback.
+	# The timer outlives the overlay's own 0.25s fade, so it must not hold the overlay in a
+	# lambda capture: a strong capture on a freed node makes the timeout itself error out
+	# ("Lambda capture at index 0 was freed"). A WeakRef keeps the guard callable clean.
+	var tree: SceneTree = get_tree()
+	if tree != null:
+		var weak: WeakRef = weakref(screen)
+		var timer: SceneTreeTimer = tree.create_timer(0.45)
+		timer.timeout.connect(func() -> void:
+			var leftover: Object = weak.get_ref()
+			if leftover != null and is_instance_valid(leftover):
+				if leftover is Node:
+					(leftover as Node).queue_free()
+		)
+
 
 ## Registers `host` as the target for every subsequent navigation request. `handler` is called
 ## with the requested path and is responsible for deciding what the learner sees next.
@@ -255,12 +278,23 @@ func goto_scene_async(path: String, progress: Callable = Callable()) -> bool:
 		# existing synchronous hand-off rather than introducing a second loading policy.
 		return goto_scene(path)
 
+	# Same-scene guard: don't start a load for the scene we are already in.
+	if get_tree().current_scene != null and get_tree().current_scene.scene_file_path == path:
+		push_warning("[SceneRouter] Target scene '%s' is already the current scene; ignoring request." % path)
+		return false
+
+	_async_started_ms = Time.get_ticks_msec()
+	_async_show_loading = false
+
 	if _prewarm_path == path and _prewarm_state == PrewarmState.READY and _prewarm_scene != null:
 		_async_path = path
 		_async_progress = progress
 		_async_pending = true
 		_async_last_progress = -1.0
 		_is_changing = true
+		# A prewarmed destination is by definition one the caller expects to be expensive.
+		_async_show_loading = true
+		_create_loading_overlay(path)
 		scene_change_requested.emit(path)
 		_notify_async_progress(1.0)
 		_finish_async_change()
@@ -272,6 +306,8 @@ func goto_scene_async(path: String, progress: Callable = Callable()) -> bool:
 		_async_pending = true
 		_async_last_progress = -1.0
 		_is_changing = true
+		_async_show_loading = true
+		_create_loading_overlay(path)
 		scene_change_requested.emit(path)
 		_notify_async_progress(0.0)
 		set_process(true)
@@ -280,6 +316,8 @@ func goto_scene_async(path: String, progress: Callable = Callable()) -> bool:
 	var error: int = ResourceLoader.load_threaded_request(path, "PackedScene", true)
 	if error != OK:
 		push_warning("[SceneRouter] Could not start threaded load for '%s' (error %d)." % [path, error])
+		_hide_loading_overlay()
+		_is_changing = false # Ensure guard is released on immediate failure
 		return false
 	_prewarm_path = path
 	_prewarm_scene = null
@@ -312,10 +350,15 @@ func _process(_delta: float) -> void:
 	var status: int = ResourceLoader.load_threaded_get_status(_prewarm_path, progress)
 	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		if _async_pending and _async_path == _prewarm_path:
+			if not _async_show_loading \
+					and Time.get_ticks_msec() - _async_started_ms >= LOADING_OVERLAY_DELAY_MS:
+				_async_show_loading = true
+				_create_loading_overlay(_async_path)
 			var ratio: float = 0.0
 			if progress.size() > 0:
 				ratio = float(progress[0])
 			_notify_async_progress(ratio)
+			_update_loading_progress(ratio)
 		if Time.get_ticks_msec() - _prewarm_started_ms > ASYNC_TIMEOUT_MS:
 			if _async_pending:
 				_fail_async(_prewarm_path, "timed out after %d ms" % ASYNC_TIMEOUT_MS)
@@ -340,6 +383,7 @@ func _process(_delta: float) -> void:
 		scene_prewarmed.emit(_prewarm_path)
 		if _async_pending and _async_path == _prewarm_path:
 			_notify_async_progress(1.0)
+			_update_loading_progress(1.0)
 			_finish_async_change()
 	else:
 		if _async_pending:
@@ -360,6 +404,10 @@ func _finish_async_change() -> void:
 	if packed == null:
 		_fail_async(target, "the prewarmed PackedScene is missing")
 		return
+	# A load that only proved expensive at the very end still gets a card before the
+	# destination's instantiation, so a heavy scene never blocks behind the old screen.
+	if _async_show_loading:
+		_create_loading_overlay(target)
 	_async_pending = false
 	_async_progress = Callable()
 	_async_path = ""
@@ -386,6 +434,7 @@ func _fail_async(path: String, reason: String) -> void:
 	_async_progress = Callable()
 	_async_path = ""
 	_async_last_progress = -1.0
+	_async_show_loading = false
 	_is_changing = false
 	_pending_path = ""
 	_pending_packed = null
@@ -411,6 +460,11 @@ func _perform_change() -> void:
 		error = get_tree().change_scene_to_packed(packed)
 	else:
 		error = get_tree().change_scene_to_file(target)
+
+	# The loading overlay fades out over ~0.3s via _hide_loading_overlay(), which keeps
+	# it visible long enough for the destination to mount and render its first frame.
+	_hide_loading_overlay()
+
 	_is_changing = false
 	if _prewarm_path == target:
 		_clear_prewarm()

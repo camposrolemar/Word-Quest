@@ -397,11 +397,11 @@ static func answer_card(text: String, selected: bool, font_size: int = 26) -> Bu
 
 
 
-## A framed slot that holds the storybook illustration. A thin carved slice, so the
-## picture keeps as much of the card as possible.
+## A framed slot that holds the storybook illustration. The shared cream panel with a
+## thin contour, so the picture keeps as much of the card as possible.
 static func picture_frame() -> PanelContainer:
 	var node: PanelContainer = PanelContainer.new()
-	var box: StyleBoxTexture = ArtLibrary.sign_box(20.0)
+	var box: StyleBoxFlat = ArtLibrary.sign_box()
 	box.content_margin_left = 10.0
 	box.content_margin_right = 10.0
 	box.content_margin_top = 10.0
@@ -412,16 +412,16 @@ static func picture_frame() -> PanelContainer:
 
 # --- containers --------------------------------------------------------------
 
-## Parchment card with roomier padding than card().
+## Cream card with roomier padding than card().
 ##
-## card() pads by 20px/14px, which sits INSIDE the border line parchment_panel.svg draws
-## about 28.5px in, so labels land on the contour. Raising card()'s padding globally was
-## tried and rejected: it pushed the Settings mute row into the header and shoved HINT and
-## CHECK off the bottom of the 854x480 layout. So this is an opt-in, screen-local card and
-## card() keeps its current behaviour for every other caller.
+## The shared card used to be a 9-sliced parchment whose painted contour sat about 28.5px
+## inside the art, so card()'s 20px/14px padding landed labels on that line and every
+## caller had to opt into a roomier box instead. The surface is now a flat 2px contour,
+## so these margins are plain breathing room rather than a clearance requirement -- the
+## generous defaults are kept because they are what the audited screens were measured at.
 static func padded_card(horizontal: float = 34.0, vertical: float = 32.0) -> PanelContainer:
 	var node: PanelContainer = PanelContainer.new()
-	var box: StyleBoxTexture = ArtLibrary.card_box().duplicate() as StyleBoxTexture
+	var box: StyleBoxFlat = ArtLibrary.card_box().duplicate() as StyleBoxFlat
 	box.content_margin_left = px(horizontal)
 	box.content_margin_right = px(horizontal)
 	box.content_margin_top = px(vertical)
@@ -430,21 +430,20 @@ static func padded_card(horizontal: float = 34.0, vertical: float = 32.0) -> Pan
 	return node
 
 
-## Parchment content card with a wooden border. The workhorse of the activity and
-## result screens.
+## Cream content card. The workhorse of the activity and result screens.
 static func card() -> PanelContainer:
 	var node: PanelContainer = PanelContainer.new()
 	node.add_theme_stylebox_override("panel", ArtLibrary.card_box())
 	return node
 
 
-## Plain wood frame, for banners and headers.
+## Plain cream frame, for banners and headers.
 static func panel(parchment: bool = true) -> PanelContainer:
 	var node: PanelContainer = PanelContainer.new()
 	if parchment:
 		node.add_theme_stylebox_override("panel", ArtLibrary.card_box())
 	else:
-		node.add_theme_stylebox_override("panel", ArtLibrary.sign_box(48.0))
+		node.add_theme_stylebox_override("panel", ArtLibrary.sign_box())
 	return node
 
 
@@ -517,7 +516,7 @@ static func hsep() -> HSeparator:
 
 static func _sep_line() -> StyleBoxFlat:
 	var line: StyleBoxFlat = StyleBoxFlat.new()
-	line.bg_color = UITheme.COLOR_PARCHMENT_DARK
+	line.bg_color = UITheme.COLOR_CARD_EDGE
 	line.content_margin_top = 2
 	line.content_margin_bottom = 2
 	line.corner_radius_top_left = 2
@@ -591,6 +590,19 @@ static func star_row(filled: int, total: int = 3, size: int = 40) -> HBoxContain
 ## still get the plain painter via flat_backdrop().
 static func sky_backdrop() -> Control:
 	return VillageBackdrop.create()
+
+
+## The calm page behind every text-heavy screen: a soft vertical gradient sky, two hazy
+## clouds, a low-contrast meadow ridge and a few distant treetops.
+##
+## This is the backdrop the approved Word Corner hub and Daily Word Warm-Up already use,
+## and the one In Progress, My Progress, Level Complete, Settings, Credits and the
+## activity sessions moved to when their carved-wood surfaces were replaced. Contrast is
+## kept well below the cream panels' so no body copy is ever asked to compete with it.
+static func calm_backdrop() -> Control:
+	var backdrop: CalmPageBackdrop = CalmPageBackdrop.new()
+	full_rect(backdrop)
+	return backdrop
 
 
 ## The composed illustrated village scene: palms, the school and the framing foliage, all

@@ -29,6 +29,16 @@ signal closed
 
 const ACTIVITY_SCENE: String = "res://scenes/gameplay/ActivitySession.tscn"
 const HOME_SCENE: String = "res://scenes/ui/HomeWordCorner.tscn"
+## Road, Church and Sari-Sari Store share the four-step Word Trail screen. It is hosted and
+## torn down exactly like ActivitySession; the village, camera and player position survive.
+const WORD_TRAIL_SCENE: String = "res://scenes/ui/WordTrailSession.tscn"
+const WORD_TRAIL_LOCATIONS: Array[String] = [
+	"road", "church", "sari_sari_store",
+	"gymnasium", "farm", "libuacan_cold_spring", "school",
+]
+## The Home door opens the Day 1 selection screen first; its own nine cards are reached
+## through the two choices on it.
+const HOME_ACTIVITY_SCENE: String = "res://scenes/ui/HomeActivitySelect.tscn"
 
 ## Screens that belong to the activity round trip: a navigation request for one of these keeps
 ## the overlay open and swaps the hosted screen, exactly as the shipped 2D flow would have
@@ -38,7 +48,9 @@ const HOME_SCENE: String = "res://scenes/ui/HomeWordCorner.tscn"
 const HOSTED_SCREENS: Array[String] = [
 	"res://scenes/ui/LevelComplete.tscn",
 	"res://scenes/ui/LocationPreview.tscn",
+	"res://scenes/ui/HomeActivitySelect.tscn",
 	"res://scenes/ui/HomeWordCorner.tscn",
+	"res://scenes/ui/WordTrailSession.tscn",
 ]
 
 ## Hosted screens whose own buttons already return the learner to the village. The prototype
@@ -47,7 +59,9 @@ const HOSTED_SCREENS: Array[String] = [
 const SELF_NAVIGATING_SCREENS: Array[String] = [
 	"res://scenes/ui/LevelComplete.tscn",
 	"res://scenes/ui/LocationPreview.tscn",
+	"res://scenes/ui/HomeActivitySelect.tscn",
 	"res://scenes/ui/HomeWordCorner.tscn",
+	"res://scenes/ui/WordTrailSession.tscn",
 ]
 
 var _screen: Control = null
@@ -89,7 +103,11 @@ func open(location_id: String) -> bool:
 	# The exact handoff the shipped 2D flow uses before entering the activity scene.
 	GameState.active_session_id = location_id
 	_chrome_forced_hidden = false
-	var scene_path: String = HOME_SCENE if location_id == "home" else ACTIVITY_SCENE
+	var scene_path: String = ACTIVITY_SCENE
+	if location_id == "home":
+		scene_path = HOME_ACTIVITY_SCENE
+	elif WORD_TRAIL_LOCATIONS.has(location_id):
+		scene_path = WORD_TRAIL_SCENE
 	if not _show_screen(scene_path):
 		_location_id = ""
 		GameState.active_session_id = ""
@@ -110,7 +128,7 @@ func open(location_id: String) -> bool:
 	move_child(_chrome, get_child_count() - 1)
 	_apply_chrome_visibility()
 	print("ActivityOverlay3D: opened '%s' on %s (router -> return host '%s')" % [
-		location_id, ACTIVITY_SCENE.get_file(), SceneRouter.return_host_name(),
+		location_id, scene_path.get_file(), SceneRouter.return_host_name(),
 	])
 	return true
 

@@ -1,0 +1,888 @@
+{
+  "schema_version": 1,
+  "location_id": "gymnasium",
+  "day_index": 6,
+  "title": "Gym Word Badges",
+  "content_status": "source_verified",
+  "target_words": [
+    "her",
+    "she",
+    "said",
+    "thank",
+    "you"
+  ],
+  "learning_competency": "Identify high-frequency words accurately in meaningful sentences and simple conversations.",
+  "learning_objectives": [
+    "Identify at least 4 of 5 target words.",
+    "Find target words in a two-sentence scene and in speech bubbles.",
+    "Practice teamwork and encourage others."
+  ],
+  "daily": {
+    "title": "My Daily Word Warm-Up",
+    "time": "5 minutes",
+    "instructions": "Listen carefully to the word spoken by the app. Choose the correct word from the two choices. Read the word aloud after answering. Tap REPLAY if needed.",
+    "encouragement": "Great job! Keep practicing your gym words!",
+    "items": [
+      {
+        "kind": "listen_choice",
+        "spoken": "her",
+        "choices": [
+          "her",
+          "she"
+        ],
+        "answer": "her"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "she",
+        "choices": [
+          "you",
+          "she"
+        ],
+        "answer": "she"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "said",
+        "choices": [
+          "said",
+          "thank"
+        ],
+        "answer": "said"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "thank",
+        "choices": [
+          "you",
+          "thank"
+        ],
+        "answer": "thank"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "you",
+        "choices": [
+          "her",
+          "you"
+        ],
+        "answer": "you"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "she",
+        "choices": [
+          "she",
+          "said"
+        ],
+        "answer": "she"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "her",
+        "choices": [
+          "you",
+          "her"
+        ],
+        "answer": "her"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "thank",
+        "choices": [
+          "thank",
+          "she"
+        ],
+        "answer": "thank"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "you",
+        "choices": [
+          "said",
+          "you"
+        ],
+        "answer": "you"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "said",
+        "choices": [
+          "her",
+          "said"
+        ],
+        "answer": "said"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "step1",
+      "label": "LEARN",
+      "title": "Gym Word Badges",
+      "content_status": "source_verified",
+      "instructions": "Welcome to the Gym Word Badges! In this activity, you will learn five important words. Look at the word badge displayed on the screen. Tap the badge to hear the word pronounced. Listen carefully and repeat the word aloud. Read the example sentence below the word. Tap the speaker icon again if you need to hear the word. Continue until you finish all 20 items.",
+      "remember": "Listen, look, and read carefully. You may repeat an item whenever you need more practice.",
+      "parts": [
+        {
+          "title": "Gym Word Badges",
+          "instructions": "Tap the badge to hear the word, then read the sentence aloud.",
+          "items": [
+            {
+              "kind": "learn_card",
+              "word": "her",
+              "sentence": "I gave the ball to her."
+            },
+            {
+              "kind": "learn_card",
+              "word": "she",
+              "sentence": "She can run."
+            },
+            {
+              "kind": "learn_card",
+              "word": "said",
+              "sentence": "She said hello."
+            },
+            {
+              "kind": "learn_card",
+              "word": "thank",
+              "sentence": "Thank you for helping."
+            },
+            {
+              "kind": "learn_card",
+              "word": "you",
+              "sentence": "You can do it."
+            },
+            {
+              "kind": "learn_card",
+              "word": "she",
+              "sentence": "She is happy."
+            },
+            {
+              "kind": "learn_card",
+              "word": "her",
+              "sentence": "This is her bag."
+            },
+            {
+              "kind": "learn_card",
+              "word": "you",
+              "sentence": "I see you."
+            },
+            {
+              "kind": "learn_card",
+              "word": "said",
+              "sentence": "He said thank you."
+            },
+            {
+              "kind": "learn_card",
+              "word": "thank",
+              "sentence": "Thank her for the help."
+            },
+            {
+              "kind": "learn_card",
+              "word": "you",
+              "sentence": "You are kind."
+            },
+            {
+              "kind": "learn_card",
+              "word": "her",
+              "sentence": "I helped her."
+            },
+            {
+              "kind": "learn_card",
+              "word": "she",
+              "sentence": "She likes to play."
+            },
+            {
+              "kind": "learn_card",
+              "word": "said",
+              "sentence": "She said yes."
+            },
+            {
+              "kind": "learn_card",
+              "word": "thank",
+              "sentence": "Thank you, teacher."
+            },
+            {
+              "kind": "learn_card",
+              "word": "you",
+              "sentence": "Can you help?"
+            },
+            {
+              "kind": "learn_card",
+              "word": "she",
+              "sentence": "She can jump."
+            },
+            {
+              "kind": "learn_card",
+              "word": "her",
+              "sentence": "I will help her."
+            },
+            {
+              "kind": "learn_card",
+              "word": "said",
+              "sentence": "He said hello."
+            },
+            {
+              "kind": "learn_card",
+              "word": "thank",
+              "sentence": "We thank you."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step2",
+      "label": "EXPLORE",
+      "title": "Gym Word Hunt",
+      "content_status": "source_verified",
+      "instructions": "Welcome to the Gym Word Hunt! In this activity, you will search for high-frequency words. Listen carefully to the word spoken by the app. Read the three word choices displayed on the screen. Tap the word that matches the spoken word. If your answer is correct, you will earn a star. If your answer is incorrect, review the choices and try again. Continue until you complete all 20 items.",
+      "remember": "Look at each word carefully before choosing your answer.",
+      "parts": [
+        {
+          "title": "Gym Word Hunt",
+          "instructions": "Listen, then tap the word that matches what you heard.",
+          "items": [
+            {
+              "kind": "listen_choice",
+              "spoken": "her",
+              "choices": [
+                "she",
+                "her",
+                "you"
+              ],
+              "answer": "her"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "she",
+              "choices": [
+                "said",
+                "she",
+                "thank"
+              ],
+              "answer": "she"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "said",
+              "choices": [
+                "you",
+                "her",
+                "said"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "thank",
+              "choices": [
+                "thank",
+                "she",
+                "her"
+              ],
+              "answer": "thank"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "you",
+              "choices": [
+                "said",
+                "you",
+                "thank"
+              ],
+              "answer": "you"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "she",
+              "choices": [
+                "her",
+                "you",
+                "she"
+              ],
+              "answer": "she"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "her",
+              "choices": [
+                "thank",
+                "her",
+                "said"
+              ],
+              "answer": "her"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "you",
+              "choices": [
+                "you",
+                "she",
+                "her"
+              ],
+              "answer": "you"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "said",
+              "choices": [
+                "she",
+                "thank",
+                "said"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "thank",
+              "choices": [
+                "her",
+                "thank",
+                "you"
+              ],
+              "answer": "thank"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "her",
+              "choices": [
+                "said",
+                "she",
+                "her"
+              ],
+              "answer": "her"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "she",
+              "choices": [
+                "she",
+                "thank",
+                "you"
+              ],
+              "answer": "she"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "you",
+              "choices": [
+                "her",
+                "said",
+                "you"
+              ],
+              "answer": "you"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "thank",
+              "choices": [
+                "you",
+                "she",
+                "thank"
+              ],
+              "answer": "thank"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "said",
+              "choices": [
+                "said",
+                "her",
+                "thank"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "she",
+              "choices": [
+                "you",
+                "she",
+                "said"
+              ],
+              "answer": "she"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "her",
+              "choices": [
+                "her",
+                "thank",
+                "she"
+              ],
+              "answer": "her"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "you",
+              "choices": [
+                "said",
+                "you",
+                "her"
+              ],
+              "answer": "you"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "thank",
+              "choices": [
+                "thank",
+                "said",
+                "she"
+              ],
+              "answer": "thank"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "said",
+              "choices": [
+                "her",
+                "said",
+                "you"
+              ],
+              "answer": "said"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step3",
+      "label": "SIMULATE",
+      "title": "Gym Word Hunt",
+      "content_status": "source_verified",
+      "status_notes": [
+        "The source uses the same 20 Gym Word Hunt items and answer key from EXPLORE for SIMULATE; the identical approved item set is repeated here on purpose, not by oversight. The sim screen presents the activity as a simulated Gym Word Hunt."
+      ],
+      "instructions": "Welcome to the simulated Gym Word Hunt! The same approved word hunt activity is played here so you can keep practicing. Listen carefully to the word spoken by the app. Read the three word choices displayed on the screen. Tap the word that matches the spoken word. If your answer is incorrect, review the choices and try again. Continue until you complete all 20 items.",
+      "remember": "Look at each word carefully before choosing your answer.",
+      "parts": [
+        {
+          "title": "Gym Word Hunt",
+          "instructions": "Listen, then tap the word that matches what you heard.",
+          "items": [
+            {
+              "kind": "listen_choice",
+              "spoken": "her",
+              "choices": [
+                "she",
+                "her",
+                "you"
+              ],
+              "answer": "her"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "she",
+              "choices": [
+                "said",
+                "she",
+                "thank"
+              ],
+              "answer": "she"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "said",
+              "choices": [
+                "you",
+                "her",
+                "said"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "thank",
+              "choices": [
+                "thank",
+                "she",
+                "her"
+              ],
+              "answer": "thank"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "you",
+              "choices": [
+                "said",
+                "you",
+                "thank"
+              ],
+              "answer": "you"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "she",
+              "choices": [
+                "her",
+                "you",
+                "she"
+              ],
+              "answer": "she"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "her",
+              "choices": [
+                "thank",
+                "her",
+                "said"
+              ],
+              "answer": "her"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "you",
+              "choices": [
+                "you",
+                "she",
+                "her"
+              ],
+              "answer": "you"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "said",
+              "choices": [
+                "she",
+                "thank",
+                "said"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "thank",
+              "choices": [
+                "her",
+                "thank",
+                "you"
+              ],
+              "answer": "thank"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "her",
+              "choices": [
+                "said",
+                "she",
+                "her"
+              ],
+              "answer": "her"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "she",
+              "choices": [
+                "she",
+                "thank",
+                "you"
+              ],
+              "answer": "she"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "you",
+              "choices": [
+                "her",
+                "said",
+                "you"
+              ],
+              "answer": "you"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "thank",
+              "choices": [
+                "you",
+                "she",
+                "thank"
+              ],
+              "answer": "thank"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "said",
+              "choices": [
+                "said",
+                "her",
+                "thank"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "she",
+              "choices": [
+                "you",
+                "she",
+                "said"
+              ],
+              "answer": "she"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "her",
+              "choices": [
+                "her",
+                "thank",
+                "she"
+              ],
+              "answer": "her"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "you",
+              "choices": [
+                "said",
+                "you",
+                "her"
+              ],
+              "answer": "you"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "thank",
+              "choices": [
+                "thank",
+                "said",
+                "she"
+              ],
+              "answer": "thank"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "said",
+              "choices": [
+                "her",
+                "said",
+                "you"
+              ],
+              "answer": "said"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step4",
+      "label": "PLAY",
+      "title": "Kind Words Challenge",
+      "content_status": "source_verified",
+      "instructions": "Welcome to the Kind Words Challenge! In this activity, you will practice reading words used in simple conversations. Listen carefully to the short conversation or sentence presented by the app. Read the sentence and identify the missing word. Choose the correct word from the three choices. Check your answer and read the completed sentence aloud. Pay attention to the meaning of the sentence and use a polite voice when reading expressions such as \"Thank you.\" Continue until you complete all 20 items.",
+      "remember": "Read carefully and choose the word that makes the sentence complete and meaningful.",
+      "parts": [
+        {
+          "title": "Kind Words Challenge",
+          "instructions": "Choose the word that completes the sentence.",
+          "items": [
+            {
+              "kind": "fill_blank",
+              "sentence": "_____ helped her friend.",
+              "choices": [
+                "She",
+                "Thank",
+                "You"
+              ],
+              "answer": "She"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "She _____ hello.",
+              "choices": [
+                "her",
+                "said",
+                "you"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "_____ you for helping me!",
+              "choices": [
+                "Her",
+                "She",
+                "Thank"
+              ],
+              "answer": "Thank"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "I gave the ball to _____.",
+              "choices": [
+                "her",
+                "said",
+                "thank"
+              ],
+              "answer": "her"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Can _____ help me?",
+              "choices": [
+                "she",
+                "you",
+                "said"
+              ],
+              "answer": "you"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "_____ is playing at the gym.",
+              "choices": [
+                "Thank",
+                "She",
+                "Her"
+              ],
+              "answer": "She"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "He _____ thank you.",
+              "choices": [
+                "said",
+                "her",
+                "you"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Please thank _____ for me.",
+              "choices": [
+                "she",
+                "her",
+                "said"
+              ],
+              "answer": "her"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "_____ are very kind.",
+              "choices": [
+                "You",
+                "Her",
+                "Said"
+              ],
+              "answer": "You"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "_____ helped the child.",
+              "choices": [
+                "Thank",
+                "She",
+                "You"
+              ],
+              "answer": "She"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "She _____ yes.",
+              "choices": [
+                "you",
+                "said",
+                "her"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "I can help _____.",
+              "choices": [
+                "her",
+                "thank",
+                "said"
+              ],
+              "answer": "her"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "_____ you, coach!",
+              "choices": [
+                "She",
+                "Her",
+                "Thank"
+              ],
+              "answer": "Thank"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "_____ can run fast.",
+              "choices": [
+                "She",
+                "Her",
+                "Thank"
+              ],
+              "answer": "She"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "The girl _____ thank you.",
+              "choices": [
+                "her",
+                "said",
+                "you"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "I will help _____.",
+              "choices": [
+                "she",
+                "her",
+                "said"
+              ],
+              "answer": "her"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "_____, can you pass the ball?",
+              "choices": [
+                "Her",
+                "Thank",
+                "You"
+              ],
+              "answer": "You"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "She said, \"_____ you!\"",
+              "choices": [
+                "her",
+                "thank",
+                "she"
+              ],
+              "answer": "thank"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "The coach spoke to _____.",
+              "choices": [
+                "she",
+                "her",
+                "thank"
+              ],
+              "answer": "her"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "\"Thank _____ for your help,\" she said.",
+              "choices": [
+                "you",
+                "her",
+                "said"
+              ],
+              "answer": "you"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "session_id": "day_6_gymnasium"
+}

@@ -17,9 +17,8 @@ const TARGETS: Array = [
 	{"name": "01_title", "scene": "res://scenes/ui/TitleScreen.tscn"},
 	{"name": "02_character_select", "scene": "res://scenes/ui/CharacterSelect.tscn"},
 	{"name": "03_player_hub", "scene": "res://scenes/ui/PlayerHub.tscn"},
-	# LEGACY: production navigation now returns to the 3D VillageWorld, captured by
-	# scripts/tools/capture_world.gd. This entry keeps the retired 2D map inspectable.
-	{"name": "04_map_legacy_2d", "scene": "res://scenes/ui/VillageMap.tscn"},
+	# OFFICIAL VILLAGE: the production 3D village is captured by
+	# scripts/tools/capture_world.gd. The retired 2D map capture was removed with the scene.
 	{"name": "05_day1_home", "scene": "res://scenes/gameplay/ActivitySession.tscn", "session": "home"},
 	{"name": "06_day2_road", "scene": "res://scenes/gameplay/ActivitySession.tscn", "session": "road"},
 	{"name": "07_day3_church", "scene": "res://scenes/gameplay/ActivitySession.tscn", "session": "church"},
@@ -34,6 +33,9 @@ const TARGETS: Array = [
 	{"name": "16_settings", "scene": "res://scenes/ui/SettingsScreen.tscn"},
 	{"name": "17_credits", "scene": "res://scenes/ui/CreditsScreen.tscn"},
 	{"name": "18_level_complete", "scene": "res://scenes/ui/LevelComplete.tscn"},
+	{"name": "19_home_word_corner", "scene": "res://scenes/ui/HomeWordCorner.tscn"},
+	{"name": "20_daily_word_warmup", "scene": "res://scenes/ui/HomeWordCorner.tscn", "entry_view": "daily"},
+	{"name": "21_home_activity_select", "scene": "res://scenes/ui/HomeActivitySelect.tscn"},
 ]
 
 ## Godot consumes --resolution as an engine argument, so OS.get_cmdline_args() never
@@ -87,6 +89,10 @@ func _capture(target: Dictionary) -> void:
 
 	if target.has("session"):
 		GameState.active_session_id = str(target["session"])
+	# A requested HomeWordCorner view (e.g. the Daily Word Warm-Up) is handed over the same
+	# way production does it: the static is read in the scene's _ready() and reset there.
+	if target.has("entry_view"):
+		HomeWordCorner.entry_view = str(target["entry_view"])
 
 	# Render into the REAL window viewport rather than an offscreen SubViewport, so the
 	# PNG is exactly what a player sees on screen at the real window size.

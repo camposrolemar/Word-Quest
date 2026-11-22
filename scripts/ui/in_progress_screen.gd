@@ -15,7 +15,7 @@ func _ready() -> void:
 
 	UIKit.fill(self)
 	UIKit.begin_for(self)
-	add_child(UIKit.sky_backdrop())
+	add_child(UIKit.calm_backdrop())
 
 	var margin: MarginContainer = MarginContainer.new()
 	UIKit.full_rect(margin)
@@ -29,20 +29,23 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", int(UIKit.px(2)))
 	margin.add_child(column)
 
-	column.add_child(UIKit.title_label("IN PROGRESS", 34))
+	column.add_child(UIKit.display_label("IN PROGRESS", 34, UITheme.COLOR_TEXT_DARK))
 
 	var mission_id: String = GameState.current_mission_id()
 	var entry: Location = progression.find(mission_id) if mission_id != "" else null
 
-	# --- the active mission, as a wooden sign board -------------------------
+	# --- the active mission, as a cream sign panel --------------------------
 	var sign_board: PanelContainer = PanelContainer.new()
-	# sign_box() pads 16px vertically, inside the plank's carved rim about 31px in, which
-	# put the day line and the instruction on the rim itself.
-	var sign_style: StyleBoxTexture = ArtLibrary.sign_box(48.0)
+	# The shared cream panel. Its content margins are the real padding now -- there is no
+	# carved rim left to stay clear of -- so these are pure breathing room: 40 horizontal
+	# and 16 vertical, comfortably past the 14px the layout test requires (2px border plus
+	# the ink allowance). The wooden build shipped 12px vertical, so the extra 4px a side is
+	# funded by the journey bar below, whose 44px was contour clearance no longer needed.
+	var sign_style: StyleBoxFlat = ArtLibrary.sign_box()
 	sign_style.content_margin_left = UIKit.px(40.0)
 	sign_style.content_margin_right = UIKit.px(40.0)
-	sign_style.content_margin_top = UIKit.px(12.0)
-	sign_style.content_margin_bottom = UIKit.px(12.0)
+	sign_style.content_margin_top = UIKit.px(16.0)
+	sign_style.content_margin_bottom = UIKit.px(16.0)
 	sign_board.add_theme_stylebox_override("panel", sign_style)
 	column.add_child(sign_board)
 	var sign_box: VBoxContainer = VBoxContainer.new()
@@ -50,26 +53,30 @@ func _ready() -> void:
 	sign_board.add_child(sign_box)
 
 	if entry == null:
-		sign_box.add_child(UIKit.title_label("ALL SESSIONS FINISHED", 34))
-		sign_box.add_child(UIKit.body_label("The School was your last mission. Visit the village map to replay any place you like.", 19))
+		sign_box.add_child(UIKit.display_label("ALL SESSIONS FINISHED", 34, UITheme.COLOR_TEXT_DARK))
+		var finished: Label = UIKit.body_label("The School was your last mission. Visit the village map to replay any place you like.", 19, true)
+		finished.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		sign_box.add_child(finished)
 	else:
-		var day_line: Label = UIKit.body_label("DAY %d OF 8" % entry.day_index, 18)
+		var day_line: Label = UIKit.body_label("DAY %d OF 8" % entry.day_index, 18, true)
 		day_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		sign_box.add_child(day_line)
-		var name_line: Label = UIKit.title_label(entry.display_name, 34)
+		var name_line: Label = UIKit.display_label(entry.display_name, 34, UITheme.COLOR_TEXT_DARK)
 		name_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		sign_box.add_child(name_line)
-		var instruction: Label = UIKit.body_label(entry.instruction, 18)
+		var instruction: Label = UIKit.body_label(entry.instruction, 18, true)
 		instruction.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		instruction.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sign_box.add_child(instruction)
 		sign_box.add_child(UIKit.star_row(GameState.best_stars(entry.id), 3, 24))
 
 	# --- journey bar --------------------------------------------------------
-	# padded_card, not card(): card()'s 20px/14px padding sits inside the border line the
-	# parchment art draws about 28.5px in, which put "Journey progress" and the status
-	# line straight onto the contour and made the right-hand DONE labels read as clipped.
-	var progress_card: PanelContainer = UIKit.padded_card(44.0, 44.0)
+	# padded_card keeps the roomier box these figures were measured with horizontally;
+	# vertically it drops from 44 to 32 because the 44 existed to stand off the painted
+	# parchment contour that the flat surface no longer has. That 12px a side is what pays
+	# for the sign panel's extra breathing room above, so the column's minimum stays inside
+	# an 800x360 window.
+	var progress_card: PanelContainer = UIKit.padded_card(40.0, 32.0)
 	column.add_child(progress_card)
 	var progress_box: VBoxContainer = VBoxContainer.new()
 	progress_box.add_theme_constant_override("separation", int(UIKit.px(6)))
@@ -94,7 +101,7 @@ func _ready() -> void:
 	list_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Extra room on the right: the scrollbar sits over the card's right edge, and the
 	# right-aligned DONE/LOCKED labels were being drawn underneath it and read as "DON".
-	var list_style: StyleBoxTexture = (list_card.get_theme_stylebox("panel") as StyleBoxTexture).duplicate() as StyleBoxTexture
+	var list_style: StyleBoxFlat = (list_card.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
 	list_style.content_margin_right = UIKit.px(52.0)
 	list_card.add_theme_stylebox_override("panel", list_style)
 	list_scroll.add_child(list_card)

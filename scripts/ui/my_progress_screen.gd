@@ -23,7 +23,7 @@ func _ready() -> void:
 
 	UIKit.fill(self)
 	UIKit.begin_for(self)
-	add_child(UIKit.sky_backdrop())
+	add_child(UIKit.calm_backdrop())
 
 	var margin: MarginContainer = MarginContainer.new()
 	UIKit.full_rect(margin)
@@ -37,16 +37,15 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", int(UIKit.px(8)))
 	margin.add_child(column)
 
-	column.add_child(UIKit.title_label("MY PROGRESS", 34))
+	column.add_child(UIKit.display_label("MY PROGRESS", 34, UITheme.COLOR_TEXT_DARK))
 
 	# One summary board instead of a summary board plus a separate "all finished" banner:
 	# on a 720px-tall screen those two panels between them pushed the location list down
 	# to three visible rows, which read as a rendering fault rather than a scroll.
 	var overall: PanelContainer = UIKit.panel(false)
 	column.add_child(overall)
-	# The default wooden panel padding is tight enough that at 854x480 the summary line
+	# The shared panel's default padding is tight enough that at 854x480 the summary line
 	# was clipped against the panel's inner edge, so this board gets its own roomier box.
-	# 10px put "100%" straight onto the board's carved top border; these clear it.
 	var board_style: StyleBoxFlat = (UITheme.new().stylebox_wooden_panel as StyleBoxFlat).duplicate() as StyleBoxFlat
 	board_style.content_margin_left = int(UIKit.px(24.0))
 	board_style.content_margin_right = int(UIKit.px(24.0))
@@ -61,14 +60,14 @@ func _ready() -> void:
 	overall_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	overall_text.add_theme_constant_override("separation", 0)
 	overall_box.add_child(overall_text)
-	var percent_label: Label = UIKit.title_label("%d%%" % GameState.overall_progress_percent(), 30)
+	var percent_label: Label = UIKit.display_label("%d%%" % GameState.overall_progress_percent(), 30, UITheme.COLOR_TEXT_DARK)
 	percent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	overall_text.add_child(percent_label)
 	var summary: String = "Locations finished: %d of %d" % [
 		GameState.completed_count(), maxi(GameState.location_count(), 1)]
 	if GameState.is_journey_complete():
 		summary = "All eight sessions finished!"
-	var summary_label: Label = UIKit.body_label(summary, 16)
+	var summary_label: Label = UIKit.body_label(summary, 16, true)
 	summary_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	overall_text.add_child(summary_label)
 	overall_box.add_child(UIKit.star_row(GameState.stars, 3, 26))
@@ -140,16 +139,16 @@ func _ready() -> void:
 
 ## One parchment card, with padding that clears the parchment's own drawn inset.
 ##
-## UIKit.card()'s shared 20px/14px padding sits INSIDE the border line parchment_panel.svg
-## draws about 28.5px in, which put a line straight through every label on this screen.
-## Raising it globally pushed the two 854x480 layouts off the bottom of the screen, so the
-## roomier box is applied here, where these rows actually need it.
+## UIKit.card()'s default padding was measured against the painted contour the old
+## parchment texture drew about 28.5px in, which put a line straight through every label
+## on this screen. Raising it globally pushed the two 854x480 layouts off the bottom of
+## the screen, so the roomier box is applied here, where these rows actually need it.
 func _card() -> PanelContainer:
 	# 44 on BOTH axes, as Credits and Settings now use. The vertical figure is the confirmed
-	# contour fix. The horizontal figure was 34, which clears the same ~28px contour by only
-	# 6px -- and a column scan of a real render put that contour at dx 23..27. At 6px the
-	# right-aligned competency values ("not assessed yet") sat flush against the card's inner
-	# edge with no visible parchment left. 44 leaves about 16px.
+	# contour fix. The horizontal figure was 34, which cleared the old ~28px painted contour
+	# by only 6px -- and a column scan of a real render put that contour at dx 23..27. At 6px
+	# the right-aligned competency values ("not assessed yet") sat flush against the card's
+	# inner edge with no visible surface left. 44 leaves about 16px.
 	return UIKit.padded_card(44.0, 44.0)
 
 
@@ -173,7 +172,7 @@ func _section_header(title_text: String) -> Control:
 	row.add_child(label)
 
 	var rule: ColorRect = ColorRect.new()
-	rule.color = UITheme.COLOR_PARCHMENT_SHADE
+	rule.color = UITheme.COLOR_CARD_EDGE
 	rule.custom_minimum_size = Vector2(0, UIKit.px(3))
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wrap.add_child(rule)
@@ -235,7 +234,7 @@ func _competency_row(label_text: String, code: String, assessed: bool) -> Contro
 	return row
 
 
-## One parchment card per location, tinted by state so open, done and locked read
+## One cream card per location, tinted by state so open, done and locked read
 ## differently at a glance.
 ##
 ## THREE STATES, THREE VISUAL SIGNALS. Before this change a locked card was told apart from

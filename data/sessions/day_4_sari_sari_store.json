@@ -1,0 +1,999 @@
+{
+  "schema_version": 1,
+  "location_id": "sari_sari_store",
+  "day_index": 4,
+  "title": "Return-the-Purse Mission",
+  "target_words": [
+    "is",
+    "this",
+    "your",
+    "yes",
+    "it"
+  ],
+  "learning_competency": "Identify high-frequency words accurately; sequence words to represent meaning in simple sentences; use correct capitalization and punctuation.",
+  "learning_objectives": [
+    "Identify at least 4 of 5 target words.",
+    "Find target words in a short dialogue and choose a word to complete a sentence.",
+    "Answer carefully and respect other people's belongings."
+  ],
+  "daily": {
+    "title": "My Daily Word Warm-Up",
+    "time": "5 minutes",
+    "instructions": "Listen carefully to the word spoken by the app. Choose the correct word from the two choices. Read the word aloud after answering. Tap REPLAY if you need to hear it again.",
+    "encouragement": "Great job! Keep practicing your store words to become a confident word reader!",
+    "items": [
+      {
+        "kind": "listen_choice",
+        "spoken": "is",
+        "choices": [
+          "is",
+          "it"
+        ],
+        "answer": "is"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "this",
+        "choices": [
+          "this",
+          "yes"
+        ],
+        "answer": "this"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "your",
+        "choices": [
+          "it",
+          "your"
+        ],
+        "answer": "your"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "yes",
+        "choices": [
+          "yes",
+          "is"
+        ],
+        "answer": "yes"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "it",
+        "choices": [
+          "your",
+          "it"
+        ],
+        "answer": "it"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "this",
+        "choices": [
+          "your",
+          "this"
+        ],
+        "answer": "this"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "is",
+        "choices": [
+          "yes",
+          "is"
+        ],
+        "answer": "is"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "your",
+        "choices": [
+          "your",
+          "this"
+        ],
+        "answer": "your"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "it",
+        "choices": [
+          "it",
+          "yes"
+        ],
+        "answer": "it"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "yes",
+        "choices": [
+          "this",
+          "yes"
+        ],
+        "answer": "yes"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "step1",
+      "label": "LEARN",
+      "title": "Store Word Cards",
+      "instructions": "Look at the five word cards displayed on the sari-sari store counter. Tap LISTEN to hear the target word. Read the printed word and repeat it aloud. Tap REPLAY if you need to hear the word again. Review the words you find difficult before moving to Step 2.",
+      "remember": "Can you recognize all five words without help?",
+      "parts": [
+        {
+          "title": "Store Word Cards",
+          "instructions": "Tap the word that matches what you heard.",
+          "items": [
+            {
+              "kind": "listen_choice",
+              "spoken": "is",
+              "choices": [
+                "is",
+                "it",
+                "yes"
+              ],
+              "answer": "is"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "this",
+              "choices": [
+                "your",
+                "this",
+                "yes"
+              ],
+              "answer": "this"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "your",
+              "choices": [
+                "it",
+                "is",
+                "your"
+              ],
+              "answer": "your"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "yes",
+              "choices": [
+                "yes",
+                "this",
+                "your"
+              ],
+              "answer": "yes"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "it",
+              "choices": [
+                "this",
+                "it",
+                "is"
+              ],
+              "answer": "it"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "this",
+              "choices": [
+                "it",
+                "your",
+                "this"
+              ],
+              "answer": "this"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "is",
+              "choices": [
+                "yes",
+                "is",
+                "your"
+              ],
+              "answer": "is"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "your",
+              "choices": [
+                "your",
+                "this",
+                "it"
+              ],
+              "answer": "your"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "it",
+              "choices": [
+                "is",
+                "yes",
+                "it"
+              ],
+              "answer": "it"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "yes",
+              "choices": [
+                "this",
+                "yes",
+                "is"
+              ],
+              "answer": "yes"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "is",
+              "choices": [
+                "your",
+                "it",
+                "is"
+              ],
+              "answer": "is"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "this",
+              "choices": [
+                "this",
+                "yes",
+                "it"
+              ],
+              "answer": "this"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "it",
+              "choices": [
+                "your",
+                "it",
+                "this"
+              ],
+              "answer": "it"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "your",
+              "choices": [
+                "yes",
+                "your",
+                "is"
+              ],
+              "answer": "your"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "yes",
+              "choices": [
+                "is",
+                "it",
+                "yes"
+              ],
+              "answer": "yes"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "this",
+              "choices": [
+                "your",
+                "this",
+                "is"
+              ],
+              "answer": "this"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "your",
+              "choices": [
+                "it",
+                "your",
+                "yes"
+              ],
+              "answer": "your"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "is",
+              "choices": [
+                "is",
+                "this",
+                "it"
+              ],
+              "answer": "is"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "yes",
+              "choices": [
+                "your",
+                "yes",
+                "this"
+              ],
+              "answer": "yes"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "it",
+              "choices": [
+                "it",
+                "is",
+                "your"
+              ],
+              "answer": "it"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step2",
+      "label": "EXPLORE",
+      "title": "Complete the Store Messages",
+      "instructions": "Look at the sari-sari store scene and read the incomplete sentence. Find the missing word. Choose the correct answer from the three options. Tap your answer to complete the sentence. Listen as the app reads the complete sentence aloud. If your answer is incorrect, try again.",
+      "remember": "Complete all the store messages correctly.",
+      "parts": [
+        {
+          "title": "Complete the Store Messages",
+          "instructions": "Choose the missing word.",
+          "items": [
+            {
+              "kind": "fill_blank",
+              "sentence": "___ this your purse?",
+              "choices": [
+                "Is",
+                "Yes",
+                "It"
+              ],
+              "answer": "Is"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is ___ your purse?",
+              "choices": [
+                "your",
+                "this",
+                "it"
+              ],
+              "answer": "this"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is this ___ purse?",
+              "choices": [
+                "yes",
+                "it",
+                "your"
+              ],
+              "answer": "your"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Yes, ___ is!",
+              "choices": [
+                "it",
+                "this",
+                "your"
+              ],
+              "answer": "it"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___ is a snack.",
+              "choices": [
+                "This",
+                "Your",
+                "Yes"
+              ],
+              "answer": "This"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___ this your bag?",
+              "choices": [
+                "Is",
+                "It",
+                "Yes"
+              ],
+              "answer": "Is"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Yes, ___ is my bag.",
+              "choices": [
+                "this",
+                "it",
+                "your"
+              ],
+              "answer": "it"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is this ___ notebook?",
+              "choices": [
+                "it",
+                "your",
+                "yes"
+              ],
+              "answer": "your"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___ is your pencil.",
+              "choices": [
+                "It",
+                "Yes",
+                "Your"
+              ],
+              "answer": "It"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is ___ your book?",
+              "choices": [
+                "this",
+                "yes",
+                "it"
+              ],
+              "answer": "this"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Yes, it ___.",
+              "choices": [
+                "your",
+                "is",
+                "this"
+              ],
+              "answer": "is"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___ this your coin?",
+              "choices": [
+                "Is",
+                "Your",
+                "It"
+              ],
+              "answer": "Is"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___ is a bottle.",
+              "choices": [
+                "This",
+                "Yes",
+                "Your"
+              ],
+              "answer": "This"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is this ___ wallet?",
+              "choices": [
+                "your",
+                "it",
+                "yes"
+              ],
+              "answer": "your"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Yes, ___ is.",
+              "choices": [
+                "your",
+                "this",
+                "it"
+              ],
+              "answer": "it"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___ is my snack.",
+              "choices": [
+                "It",
+                "Your",
+                "Yes"
+              ],
+              "answer": "It"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is ___ your bag?",
+              "choices": [
+                "it",
+                "this",
+                "yes"
+              ],
+              "answer": "this"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___, it is!",
+              "choices": [
+                "Your",
+                "Yes",
+                "This"
+              ],
+              "answer": "Yes"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "This ___ a pencil.",
+              "choices": [
+                "yes",
+                "is",
+                "your"
+              ],
+              "answer": "is"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is this ___ purse?",
+              "choices": [
+                "it",
+                "your",
+                "yes"
+              ],
+              "answer": "your"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step3",
+      "label": "SIMULATE",
+      "title": "Customer and Storekeeper Dialogue",
+      "instructions": "Look at the customer and storekeeper on the screen. Read or listen to each dialogue. Identify the missing word in the customer's question or the storekeeper's answer. Choose the correct word from the three options. Listen to the completed dialogue and read it aloud. Notice the question mark (?) and exclamation mark (!) where they appear.",
+      "remember": "Complete the conversation and read it with a partner or along with the app.",
+      "parts": [
+        {
+          "title": "Customer and Storekeeper Dialogue",
+          "instructions": "Choose the missing word in the dialogue.",
+          "items": [
+            {
+              "kind": "fill_blank",
+              "sentence": "___ this your purse?",
+              "choices": [
+                "Is",
+                "Yes",
+                "It"
+              ],
+              "answer": "Is",
+              "speaker": "Customer"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Yes, ___ is!",
+              "choices": [
+                "this",
+                "it",
+                "your"
+              ],
+              "answer": "it",
+              "speaker": "Storekeeper"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is ___ your bag?",
+              "choices": [
+                "this",
+                "yes",
+                "it"
+              ],
+              "answer": "this",
+              "speaker": "Customer"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Yes, it ___.",
+              "choices": [
+                "your",
+                "is",
+                "this"
+              ],
+              "answer": "is",
+              "speaker": "Storekeeper"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is this ___ notebook?",
+              "choices": [
+                "it",
+                "your",
+                "yes"
+              ],
+              "answer": "your",
+              "speaker": "Customer"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___, it is!",
+              "choices": [
+                "Yes",
+                "Your",
+                "This"
+              ],
+              "answer": "Yes",
+              "speaker": "Storekeeper"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___ this your coin?",
+              "choices": [
+                "Is",
+                "It",
+                "Your"
+              ],
+              "answer": "Is",
+              "speaker": "Customer"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Yes, ___ is.",
+              "choices": [
+                "your",
+                "it",
+                "this"
+              ],
+              "answer": "it",
+              "speaker": "Storekeeper"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is ___ your pencil?",
+              "choices": [
+                "this",
+                "it",
+                "yes"
+              ],
+              "answer": "this",
+              "speaker": "Customer"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Yes, it ___.",
+              "choices": [
+                "this",
+                "is",
+                "your"
+              ],
+              "answer": "is",
+              "speaker": "Storekeeper"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is this ___ snack?",
+              "choices": [
+                "your",
+                "yes",
+                "it"
+              ],
+              "answer": "your",
+              "speaker": "Customer"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___, it is my snack!",
+              "choices": [
+                "This",
+                "Yes",
+                "Your"
+              ],
+              "answer": "Yes",
+              "speaker": "Storekeeper"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___ this your bottle?",
+              "choices": [
+                "It",
+                "Is",
+                "Yes"
+              ],
+              "answer": "Is",
+              "speaker": "Customer"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Yes, ___ is!",
+              "choices": [
+                "your",
+                "this",
+                "it"
+              ],
+              "answer": "it",
+              "speaker": "Storekeeper"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is ___ your book?",
+              "choices": [
+                "this",
+                "yes",
+                "it"
+              ],
+              "answer": "this",
+              "speaker": "Customer"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Yes, it ___.",
+              "choices": [
+                "your",
+                "this",
+                "is"
+              ],
+              "answer": "is",
+              "speaker": "Storekeeper"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is this ___ wallet?",
+              "choices": [
+                "it",
+                "your",
+                "yes"
+              ],
+              "answer": "your",
+              "speaker": "Customer"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___, it is!",
+              "choices": [
+                "Yes",
+                "Is",
+                "Your"
+              ],
+              "answer": "Yes",
+              "speaker": "Storekeeper"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___ this your bag?",
+              "choices": [
+                "Is",
+                "It",
+                "Your"
+              ],
+              "answer": "Is",
+              "speaker": "Customer"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Yes, ___ is!",
+              "choices": [
+                "this",
+                "your",
+                "it"
+              ],
+              "answer": "it",
+              "speaker": "Storekeeper"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step4",
+      "label": "PLAY",
+      "title": "Return-the-Purse Mission",
+      "instructions": "Read the sentence and listen to the app if audio is available. Select the correct word from the five choices: is, this, your, yes, and it. Tap your answer to complete the sentence or dialogue. Listen to the completed sentence and read it aloud. Earn one point for each correct answer. Review missed words after finishing all 20 items.",
+      "remember": "Can you complete the mission, recognize the target words, and help return the purse?",
+      "parts": [
+        {
+          "title": "Return-the-Purse Mission",
+          "instructions": "Help return the lost purse by completing each store-related question or response.",
+          "items": [
+            {
+              "kind": "fill_blank",
+              "sentence": "___ this your purse?",
+              "choices": [
+                "Is",
+                "Yes",
+                "Your"
+              ],
+              "answer": "Is"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is ___ your purse?",
+              "choices": [
+                "this",
+                "it",
+                "yes"
+              ],
+              "answer": "this"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is this ___ purse?",
+              "choices": [
+                "your",
+                "it",
+                "is"
+              ],
+              "answer": "your"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Yes, ___ is!",
+              "choices": [
+                "your",
+                "it",
+                "this"
+              ],
+              "answer": "it"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Yes, it ___.",
+              "choices": [
+                "yes",
+                "is",
+                "your"
+              ],
+              "answer": "is"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___ is a bag.",
+              "choices": [
+                "This",
+                "Your",
+                "Is"
+              ],
+              "answer": "This"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is ___ your notebook?",
+              "choices": [
+                "this",
+                "yes",
+                "it"
+              ],
+              "answer": "this"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___, it is my notebook!",
+              "choices": [
+                "Yes",
+                "Your",
+                "Is"
+              ],
+              "answer": "Yes"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "This ___ a pencil.",
+              "choices": [
+                "is",
+                "it",
+                "your"
+              ],
+              "answer": "is"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is this ___ snack?",
+              "choices": [
+                "it",
+                "your",
+                "yes"
+              ],
+              "answer": "your"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Customer: Is this your coin? Storekeeper: ___, it is!",
+              "choices": [
+                "Yes",
+                "Your",
+                "Is"
+              ],
+              "answer": "Yes"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Customer: Is ___ your bottle?",
+              "choices": [
+                "this",
+                "yes",
+                "is"
+              ],
+              "answer": "this"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Storekeeper: Yes, ___ is.",
+              "choices": [
+                "it",
+                "your",
+                "this"
+              ],
+              "answer": "it"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___ is my purse.",
+              "choices": [
+                "It",
+                "Yes",
+                "Your"
+              ],
+              "answer": "It"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Is this ___ book?",
+              "choices": [
+                "your",
+                "it",
+                "yes"
+              ],
+              "answer": "your"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Customer: ___ this your bag?",
+              "choices": [
+                "Is",
+                "Your",
+                "It"
+              ],
+              "answer": "Is"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Storekeeper: Yes, it ___.",
+              "choices": [
+                "this",
+                "is",
+                "your"
+              ],
+              "answer": "is"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___, this is my purse!",
+              "choices": [
+                "Yes",
+                "Is",
+                "Your"
+              ],
+              "answer": "Yes"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "This ___ your pencil.",
+              "choices": [
+                "is",
+                "yes",
+                "it"
+              ],
+              "answer": "is"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "Customer: Is this your purse? Storekeeper: Yes, ___ is!",
+              "choices": [
+                "this",
+                "it",
+                "your"
+              ],
+              "answer": "it"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

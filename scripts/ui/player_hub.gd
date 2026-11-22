@@ -23,7 +23,16 @@ const TITLE_SCENE: String = "res://scenes/ui/TitleScreen.tscn"
 const MAP_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 const CHARACTER_SELECT_SCENE: String = "res://scenes/ui/CharacterSelect.tscn"
 const PROGRESS_SCENE: String = "res://scenes/ui/MyProgressScreen.tscn"
-const IN_PROGRESS_SCENE: String = "res://scenes/ui/InProgressScreen.tscn"
+## The Daily Word Warm-Up is an activity inside the Word Corner scene, not a screen of its
+## own. The Main Menu opens that scene with its `entry_view` static set to `daily`, so the
+## original DAILY items, voice prompts, scoring and saved record are reused exactly as they
+## are -- there is no second warm-up implementation.
+const DAILY_WARMUP_SCENE: String = "res://scenes/ui/HomeWordCorner.tscn"
+const DAILY_WARMUP_VIEW: String = "daily"
+## Road, Church and Sari-Sari Store open their own four-step Word Trail screen. The main menu
+## hands it the destination and the `daily` view, so the same one Daily Task card can launch
+## the correct warm-up without duplicating the warm-up implementation four times.
+const WORD_TRAIL_SCENE: String = "res://scenes/ui/WordTrailSession.tscn"
 const SETTINGS_SCENE: String = "res://scenes/ui/SettingsScreen.tscn"
 
 ## Below this real window width the two-column composition stops leaving each column enough
@@ -41,17 +50,31 @@ const MIN_TOUCH_SCALED: float = 56.0
 ## (ArtLibrary.UI_STAR, hub_button_styles) rather than from a duplicated constant.
 const COLOR_CARD: Color = Color(1.0, 0.969, 0.902)
 const COLOR_CARD_EDGE: Color = Color(0.224, 0.153, 0.098, 0.72)
-const COLOR_MUTED: Color = Color(0.533, 0.455, 0.361)
+const COLOR_MUTED: Color = Color(0.36, 0.28, 0.18)
 const COLOR_TASK_CARD: Color = Color(0.906, 0.968, 0.988)
 const COLOR_TASK_EDGE: Color = Color(0.502, 0.788, 0.910, 0.70)
 const COLOR_SUCCESS_GREEN: Color = Color(0.184, 0.561, 0.275)
 const COLOR_CORAL: Color = Color(0.910, 0.365, 0.322)
 
+## My Rewards palette. The collection is part of the same dashboard family as the cards
+## above it, so it borrows the hub's cream, brown edge and muted ink; the gold band and the
+## pale green completed rows are the only additions, and both are tints of approved hues
+## (UITheme.COLOR_GOLD_STAR and the success green).
+const REWARD_GOLD_SOFT: Color = Color(1.0, 0.957, 0.804)
+const REWARD_GOLD_EDGE: Color = Color(0.82, 0.62, 0.18, 0.55)
+const REWARD_GOLD_INK: Color = Color(0.58, 0.41, 0.05)
+const REWARD_ROW_FILL: Color = Color(1.0, 0.993, 0.973)
+const REWARD_ROW_EDGE: Color = Color(0.78, 0.70, 0.57, 0.55)
+const REWARD_ROW_DONE_FILL: Color = Color(0.952, 0.985, 0.943)
+const REWARD_ROW_DONE_EDGE: Color = Color(0.36, 0.62, 0.33, 0.60)
+const REWARD_DONE_INK: Color = Color(0.13, 0.40, 0.16)
+const REWARD_MUTED_INK: Color = Color(0.46, 0.41, 0.34)
+
 var _wide_layout: bool = false
 var _portrait_layout: bool = false
 var _profile_panel: Control = null
 var _menu_panel: Control = null
-var _avatar_portrait: TextureRect = null
+var _profile_viewport: SubViewport = null
 var _name_label: Label = null
 var _level_label: Label = null
 var _xp_fill: Panel = null
@@ -69,6 +92,13 @@ var _world_backdrop: Node3D = null
 ## Off-screen viewport holding the showcase figure's little 3D scene.
 var _character_viewport: SubViewport = null
 var _rewards_overlay: Control = null
+## Live references so the popup always shows the saved state at the moment it is opened,
+## even though it is built once with the hub. Each entry: id / row / icon / status /
+## status_label / stars.
+var _rewards_rows: Array = []
+var _rewards_total_label: Label = null
+var _rewards_places_label: Label = null
+var _rewards_empty_note: Control = null
 var _loading_overlay: Control = null
 var _loading_bar: ProgressBar = null
 var _loading_status: Label = null
@@ -287,11 +317,6 @@ func _build_header() -> Control:
 	subtitle.custom_minimum_size = Vector2(0.0, UIKit.px(18.0))
 	text.add_child(subtitle)
 
-	# Adventure Map stays reachable as a clearly visible secondary action and opens the
-	# exact same village flow (prewarm + loading card) as CONTINUE ADVENTURE below.
-	row.add_child(_hub_icon_button(
-		"AdventureMapButton", "ADVENTURE MAP", ArtLibrary.UI_ICON_MAP,
-		_goto.bind(MAP_SCENE), 60.0, 232.0, 14, 24.0))
 	return card
 
 
@@ -350,10 +375,6 @@ func _build_wide_body() -> Control:
 	left.add_child(_profile_panel)
 	_menu_panel = _build_menu_panel(true)
 	left.add_child(_menu_panel)
-	# The three reference screens sit in their own secondary row beneath the quest card.
-	# Outside the cream board they read as navigation, not as three more things competing
-	# with CONTINUE ADVENTURE.
-	left.add_child(_build_utility_row())
 
 	var right: Control = _build_showcase()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -380,7 +401,6 @@ func _build_compact_body() -> Control:
 	stack.add_child(_profile_panel)
 	_menu_panel = _build_menu_panel(false)
 	stack.add_child(_menu_panel)
-	stack.add_child(_build_utility_row())
 	# The character belongs to every layout, not just the wide one: below the menu it is a
 	# scroll away on a narrow screen instead of being dropped entirely.
 	stack.add_child(_build_showcase())
@@ -488,14 +508,60 @@ func _build_portrait() -> Control:
 	slot.add_child(frame)
 
 	var opening: float = diameter.x * 0.75
-	_avatar_portrait = TextureRect.new()
-	_avatar_portrait.texture = ArtLibrary.portrait(GameState.character_id)
-	_avatar_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_avatar_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_avatar_portrait.position = Vector2(diameter.x * 0.125, diameter.y * 0.125)
-	_avatar_portrait.size = Vector2(opening, opening)
-	_avatar_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slot.add_child(_avatar_portrait)
+	# Dedicated 3D portrait viewport (replaces the old 2D avatar icon).
+	var container: SubViewportContainer = SubViewportContainer.new()
+	container.custom_minimum_size = Vector2(opening, opening)
+	container.size = Vector2(opening, opening)
+	container.position = Vector2(diameter.x * 0.125, diameter.y * 0.125)
+	container.stretch = true
+	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot.add_child(container)
+
+	var viewport: SubViewport = SubViewport.new()
+	viewport.name = "ProfilePortrait"
+	viewport.own_world_3d = true
+	viewport.transparent_bg = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport.size = Vector2i(128, 128)
+	container.add_child(viewport)
+	_profile_viewport = viewport
+
+	var ambient: Environment = Environment.new()
+	ambient.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	ambient.ambient_light_color = Color(0.74, 0.81, 0.90)
+	ambient.ambient_light_energy = 0.55
+	var world_environment: WorldEnvironment = WorldEnvironment.new()
+	world_environment.environment = ambient
+	viewport.add_child(world_environment)
+
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-40.0, -30.0, 0.0)
+	sun.light_energy = 0.85
+	sun.light_color = Color(1.0, 0.97, 0.9)
+	sun.shadow_enabled = false
+	viewport.add_child(sun)
+
+	# This portrait is built before the hub joins the tree, and look_at() refuses to run on a
+	# node outside it. look_at_from_position() writes the same transform from the same pair of
+	# points without that precondition, so the framing is identical and the warning is gone.
+	var camera: Camera3D = Camera3D.new()
+	camera.fov = 42.0
+	camera.look_at_from_position(Vector3(0.0, 1.4, 2.0), Vector3(0.0, 1.2, 0.0), Vector3.UP)
+	camera.current = true
+	viewport.add_child(camera)
+
+	var char_id: String = GameState.character_id.strip_edges()
+	if char_id.is_empty():
+		char_id = "boy"
+	var avatar: Player3D = Player3D.new()
+	VillageWorld.configure_avatar(avatar, char_id)
+	avatar.control_enabled = false
+	avatar.face_movement = false
+	avatar.simulate_physics = false
+	avatar.analyze_gait = false
+	viewport.add_child(avatar)
+	avatar.position = Vector3.ZERO
+	avatar.rotation.y = 0.0
 	return slot
 
 
@@ -595,49 +661,116 @@ func _build_xp_bar() -> Control:
 
 func _build_menu_panel(expand_vertical: bool) -> Control:
 	var panel: PanelContainer = PanelContainer.new()
-	panel.name = "QuestBoard"
-	# The dashboard's main card: one warm cream surface with a clean contour, a soft shadow
-	# and a single gold accent in the kicker. Same radius and edge as the profile card, so
-	# the left column reads as one system rather than three unrelated boards.
+	panel.name = "MenuPanel"
 	panel.add_theme_stylebox_override("panel", _card_box(
-		COLOR_CARD, 22.0, 22.0, 16.0, 0.17))
+		COLOR_CARD, 22.0, 18.0, 12.0, 0.15))
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL if expand_vertical else Control.SIZE_SHRINK_BEGIN
+	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", int(UIKit.px(7.0)))
+	box.add_theme_constant_override("separation", int(UIKit.px(6.0)))
 	panel.add_child(box)
 
-	var kicker_row: HBoxContainer = HBoxContainer.new()
-	kicker_row.add_theme_constant_override("separation", int(UIKit.px(7.0)))
-	box.add_child(kicker_row)
-	var star: TextureRect = ArtLibrary.sprite(
-		ArtLibrary.UI_STAR, Vector2(UIKit.px(17.0), UIKit.px(17.0)))
-	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	kicker_row.add_child(star)
-	var kicker: Label = UIKit.display_label(
-		"YOUR NEXT ADVENTURE", 12, COLOR_MUTED)
+	var kicker: Label = UIKit.display_label("MENU", 12, COLOR_MUTED)
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	kicker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	kicker_row.add_child(kicker)
+	box.add_child(kicker)
 
-	var heading: Label = UIKit.display_label(
-		"READY FOR YOUR NEXT QUEST?", 24, UITheme.COLOR_TEXT_DARK)
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	box.add_child(heading)
+	var next_text: String = _mission_subtitle_text()
+	box.add_child(_menu_row("AdventureMapButton", "ADVENTURE MAP",
+		next_text, ArtLibrary.UI_ICON_MAP, _goto.bind(MAP_SCENE), true))
 
-	var support: Label = UIKit.body_regular_label(
-		"Continue your learning adventure and discover new words!", 15, true, true)
-	support.name = "QuestSupportLabel"
-	support.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	support.add_theme_color_override("font_color", COLOR_MUTED)
-	support.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_child(support)
+	var daily_subtitle: String = _daily_status_text()
+	box.add_child(_menu_row("DailyTaskButton", "DAILY TASK",
+		daily_subtitle, ArtLibrary.UI_ICON_TASK, _open_daily_warmup, false))
 
-	box.add_child(_build_continue_button())
-	box.add_child(_build_mission_row())
-	box.add_child(_build_task_strip())
+	box.add_child(_menu_row("ProgressButton", "MY PROGRESS", "",
+		ArtLibrary.UI_ICON_PROGRESS, _goto.bind(PROGRESS_SCENE), false))
+
+	box.add_child(_menu_row("RewardsButton", "MY REWARDS", "",
+		ArtLibrary.UI_ICON_REWARD, _toggle_rewards, false))
+
+	box.add_child(_menu_row("SettingsButton", "SETTINGS", "",
+		ArtLibrary.UI_ICON_SETTINGS, _goto.bind(SETTINGS_SCENE), false))
+
 	return panel
+
+
+## One consistent horizontal navigation row: icon on the left, title (and optional
+## subtitle) in the middle, chevron on the right. Primary rows get the green accent.
+func _menu_row(button_name: String, title: String, subtitle: String,
+		icon: Texture2D, action: Callable, primary: bool) -> Button:
+	var button: Button = Button.new()
+	button.name = button_name
+	button.custom_minimum_size = Vector2(0.0, maxf(UIKit.px(58.0), MIN_TOUCH_SCALED))
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.focus_mode = Control.FOCUS_ALL
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	if primary:
+		_apply_hub_button_styles(button, "primary")
+	else:
+		_apply_hub_button_styles(button, "secondary")
+
+	var row: HBoxContainer = HBoxContainer.new()
+	UIKit.full_rect(row)
+	row.offset_left = UIKit.px(10.0)
+	row.offset_right = -UIKit.px(10.0)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", int(UIKit.px(10.0)))
+	button.add_child(row)
+
+	var glyph_size: float = maxf(UIKit.px(26.0), 18.0)
+	var glyph: TextureRect = ArtLibrary.sprite(icon, Vector2(glyph_size, glyph_size))
+	glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(glyph)
+
+	var text_col: VBoxContainer = VBoxContainer.new()
+	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text_col.add_theme_constant_override("separation", 0)
+	row.add_child(text_col)
+
+	var label: Label = UIKit.display_label(title, 17, UITheme.COLOR_TEXT_LIGHT if primary else UITheme.COLOR_TEXT_DARK)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	if primary:
+		label.add_theme_color_override("font_outline_color", Color(0.12, 0.30, 0.14))
+		label.add_theme_constant_override("outline_size", 2)
+	text_col.add_child(label)
+	if not subtitle.is_empty():
+		var sub: Label = UIKit.body_medium_label(subtitle, 12, true)
+		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		sub.add_theme_color_override("font_color", UITheme.COLOR_TEXT_LIGHT if primary else COLOR_MUTED)
+		text_col.add_child(sub)
+
+	var chevron: Label = UIKit.display_label(">", 20, UITheme.COLOR_TEXT_LIGHT if primary else COLOR_MUTED)
+	chevron.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(chevron)
+
+	button.pressed.connect(action)
+	PressFeedback.attach(button, int(UIKit.px(18.0)))
+	return button
+
+
+func _mission_subtitle_text() -> String:
+	var mission_id: String = GameState.current_mission_id()
+	if GameState.is_journey_complete():
+		return "Journey complete - well done!"
+	var progression: ProgressionService = GameState.progression()
+	var entry: Location = progression.find(mission_id) if progression != null else null
+	if entry != null:
+		return "Continue: %s" % entry.display_name
+	return "Continue your adventure"
+
+
+func _daily_status_text() -> String:
+	var target: String = _daily_target_location()
+	if target == "home":
+		return "Daily Word Warm-Up"
+	if GameState.daily_completed(target):
+		return "Completed - replay any time"
+	if GameState.daily_requires_main(target) and not GameState.word_trail_completed(target):
+		return "Finish the mission to unlock"
+	return "Tap to play"
 
 
 ## Shared dashboard surface: warm cream, one 2px contour, one consistent rounded corner and
@@ -678,7 +811,7 @@ func _build_continue_button() -> Button:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(center)
 	var label: Label = UIKit.display_label(
-		"CONTINUE ADVENTURE", 23, UITheme.COLOR_TEXT_LIGHT)
+		"ADVENTURE MAP", 23, UITheme.COLOR_TEXT_LIGHT)
 	center.add_child(label)
 
 	button.pressed.connect(_goto.bind(MAP_SCENE))
@@ -711,9 +844,18 @@ func _build_mission_row() -> Control:
 
 
 ## Daily Task as a compact card nested inside the quest card: a pale sky surface, the
-## calendar icon, the real status line and a small OPEN button that keeps the existing
-## InProgress flow (that screen picks its own active mission from GameState, exactly as
-## before). The coral notice is added only when a mission is actually waiting.
+## calendar icon, the real status line and a small OPEN button.
+##
+## OPEN launches the EXISTING Daily Word Warm-Up through _open_daily_warmup() -- the same
+## entry the Daily Warm-Up menu button uses (HomeWordCorner entry_view "daily"). It used to
+## jump to InProgressScreen, which is journey progression (Day 1 of 8, mission list), not
+## the Daily Task; the warm-up inside Word Corner is the project's one Daily Task
+## implementation (its 10 questions, audio, feedback, scoring and the
+## GameState.home_word_corner["daily"] completion record all stay untouched).
+##
+## The status line reads that same completion record, so returning here after finishing the
+## warm-up shows the updated state. The coral notice appears only while the day's task is
+## still waiting to be done.
 func _build_task_strip() -> Control:
 	var card: PanelContainer = PanelContainer.new()
 	card.name = "DailyTaskCard"
@@ -746,24 +888,63 @@ func _build_task_strip() -> Control:
 	text.add_theme_constant_override("separation", 0)
 	row.add_child(text)
 
-	var title: Label = UIKit.display_label("DAILY TASK", 14, UITheme.COLOR_TEXT_DARK)
+	var title: Label = UIKit.display_label(
+		"%s DAILY TASK" % _daily_target_name().to_upper(), 14, UITheme.COLOR_TEXT_DARK)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	text.add_child(title)
 
-	var pending: bool = not GameState.current_mission_id().is_empty()
-	var sub: Label = UIKit.body_medium_label(
-		"1 mission waiting" if pending else "All caught up!", 13, true)
+	var waiting: bool = not _daily_completed()
+	var status_text: String = "Ready to play"
+	if not waiting:
+		status_text = "Completed today - %d/10" % _daily_correct_score()
+	# A compact completion summary keeps earlier tasks visible without adding a second row,
+	# which would push the hub's bottom navigation off a 720px-tall screen. The records
+	# themselves are never discarded; each task can still be replayed from its destination.
+	var available: Array[String] = GameState.available_daily_locations()
+	if available.size() > 1:
+		var done_count: int = 0
+		for location_id: String in available:
+			if GameState.daily_completed(location_id):
+				done_count += 1
+		status_text += "  -  %d/%d tasks done" % [done_count, available.size()]
+	var sub: Label = UIKit.body_medium_label(status_text, 13, true)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	sub.add_theme_color_override("font_color", COLOR_MUTED)
 	text.add_child(sub)
 
 	var open: Button = _hub_icon_button(
 		"DailyTaskButton", "OPEN", ArtLibrary.UI_ICON_TASK,
-		_goto.bind(IN_PROGRESS_SCENE), 58.0, 104.0, 13, 20.0)
-	if pending:
+		_open_daily_warmup, 58.0, 104.0, 13, 20.0)
+	if waiting:
 		open.add_child(_pending_notice())
 	row.add_child(open)
 	return card
+
+
+## The destination whose warm-up the one Daily Task card describes: the first available,
+## uncompleted task, or the most advanced available one when all are done.
+func _daily_target_location() -> String:
+	return GameState.next_daily_location()
+
+
+func _daily_target_name() -> String:
+	return _location_name(_daily_target_location())
+
+
+func _location_name(location_id: String) -> String:
+	var entry: Location = GameState.progression().find(location_id)
+	return entry.display_name if entry != null else location_id.capitalize()
+
+
+## True once the Daily Task the card currently points at has been finished and recorded. Read
+## from the save, never cached, so a fresh hub build after the activity shows current state.
+func _daily_completed() -> bool:
+	return GameState.daily_completed(_daily_target_location())
+
+
+## The recorded score of the Daily Task the card points at (0 when not played yet).
+func _daily_correct_score() -> int:
+	return GameState.daily_correct(_daily_target_location())
 
 
 ## Compact icon+caption button used by the header's Adventure Map and the task card's OPEN.
@@ -819,6 +1000,48 @@ func _build_utility_row() -> Control:
 	return row
 
 
+## The Daily Word Warm-Up, as its own Main Menu entry. Secondary weight, like the reference
+## tiles above it, so it never competes with CONTINUE ADVENTURE. Its caption spells the
+## activity out in full because this is the only place it can be started from now.
+func _build_daily_warmup_button() -> Button:
+	var button: Button = _hub_icon_button(
+		"DailyWarmUpButton", "DAILY WORD WARM-UP", ArtLibrary.UI_ICON_TASK,
+		_open_daily_warmup, 60.0, 220.0, 15, 24.0)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.tooltip_text = "Play the Daily Word Warm-Up: listen and choose the correct word."
+	return button
+
+
+func _build_adventure_map_button() -> Button:
+	var button: Button = _hub_icon_button(
+		"AdventureMapButton", "ADVENTURE MAP", ArtLibrary.UI_ICON_MAP,
+		_goto.bind(MAP_SCENE), 60.0, 232.0, 14, 24.0)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.tooltip_text = "Open the Adventure Map and walk to a destination."
+	return button
+
+
+## Opens the existing warm-up for whichever destination the card currently names. Home keeps
+## its original Word Corner implementation; Road, Church and Store use their Word Trail
+## screen. `entry_view`/`entry_location` are statics because SceneRouter replaces the whole
+## scene and the new instance reads them in _ready(). They are put back if the transition is
+## refused, so a stale request cannot leak into a later plain arrival.
+func _open_daily_warmup() -> void:
+	if SceneRouter.is_changing_scene():
+		return
+	var target: String = _daily_target_location()
+	if target == "home":
+		HomeWordCorner.entry_view = DAILY_WARMUP_VIEW
+		if not SceneRouter.goto_scene(DAILY_WARMUP_SCENE):
+			HomeWordCorner.entry_view = "hub"
+		return
+	WordTrailSession.entry_location = target
+	WordTrailSession.entry_view = DAILY_WARMUP_VIEW
+	if not SceneRouter.goto_scene(WORD_TRAIL_SCENE):
+		WordTrailSession.entry_location = ""
+		WordTrailSession.entry_view = "hub"
+
+
 func _build_tile(id: String, label_text: String, icon: Texture2D, action: Callable) -> Button:
 	var button: Button = Button.new()
 	button.name = "%sTile" % id.capitalize()
@@ -869,8 +1092,9 @@ func _apply_hub_button_styles(button: Button, kind: String) -> void:
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
 
-## Small coral "!" notice inside the Daily Task OPEN button. Only built when a mission is
-## actually waiting, and MOUSE_FILTER_IGNORE so it can never eat the tap meant for OPEN.
+## Small coral "!" notice inside the Daily Task OPEN button. Only built while the day's
+## warm-up is still waiting to be done, and MOUSE_FILTER_IGNORE so it can never eat the
+## tap meant for OPEN.
 func _pending_notice() -> Panel:
 	var badge: Panel = Panel.new()
 	badge.name = "PendingNotice"
@@ -1029,8 +1253,16 @@ func _layout_character_stage() -> void:
 # Rewards overlay
 # =============================================================================
 
-## Stars and per-place best scores, both read from saved state. A scrim makes it clearly
+## Stars and per-place best ratings, both read from saved state. A scrim makes it clearly
 ## modal now that the controls behind it are denser than the old full-width rows.
+##
+## REBUILD (2026-11-07). The old popup was a narrow cream box with a plain centred list:
+## a 130x64 CLOSE button dominated the header, every location name was centred with no
+## artwork, the three stars were 14px specks, and eight single-line rows pushed School under
+## the fold. This version keeps the same modal contract (same scrim, same `_toggle_rewards`,
+## same data source) but replaces the body with a two-column collection: a gold total-stars
+## band, an icon-and-status row per location and a scroll area that only scrolls when the
+## content genuinely does not fit.
 func _build_rewards_overlay() -> Control:
 	var overlay: Control = Control.new()
 	overlay.name = "RewardsOverlay"
@@ -1050,51 +1282,424 @@ func _build_rewards_overlay() -> Control:
 	overlay.add_child(center)
 
 	var card: PanelContainer = PanelContainer.new()
+	card.name = "RewardsCard"
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	var card_style: StyleBoxTexture = ArtLibrary.hub_panel_box().duplicate() as StyleBoxTexture
-	card_style.content_margin_left = UIKit.px(26.0)
-	card_style.content_margin_right = UIKit.px(26.0)
-	card_style.content_margin_top = UIKit.px(20.0)
-	card_style.content_margin_bottom = UIKit.px(18.0)
-	card.add_theme_stylebox_override("panel", card_style)
-	card.custom_minimum_size = Vector2(UIKit.px(500.0), 0.0)
+	# The same dashboard surface as the profile and quest cards, one step roomier because
+	# this is a modal. 960px is wide enough for two balanced columns without touching the
+	# 1280px safe margins; the content below is what actually sets the height.
+	card.add_theme_stylebox_override("panel", _card_box(
+		COLOR_CARD, 26.0, 26.0, 22.0, 0.30))
+	card.custom_minimum_size = Vector2(UIKit.px(960.0), 0.0)
 	center.add_child(card)
 
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", int(UIKit.px(4.0)))
+	box.add_theme_constant_override("separation", int(UIKit.px(12.0)))
 	card.add_child(box)
 
-	var header: HBoxContainer = HBoxContainer.new()
-	header.add_theme_constant_override("separation", int(UIKit.px(10.0)))
-	box.add_child(header)
-	var heading: Label = UIKit.display_label(
-		"MY REWARDS", 22, UITheme.COLOR_TEXT_DARK)
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(heading)
-	var close: Button = UIKit.button("CLOSE", false, Vector2(130.0, 64.0), 16)
-	close.pressed.connect(_toggle_rewards)
-	header.add_child(close)
+	box.add_child(_rewards_header())
+	box.add_child(_rewards_summary())
+	_rewards_empty_note = _rewards_empty_state()
+	box.add_child(_rewards_empty_note)
+	box.add_child(_rewards_collection())
 
-	var stars_row: HBoxContainer = HBoxContainer.new()
-	stars_row.add_theme_constant_override("separation", int(UIKit.px(8.0)))
-	box.add_child(stars_row)
-	stars_row.add_child(ArtLibrary.sprite(
-		ArtLibrary.UI_STAR, Vector2(UIKit.px(30.0), UIKit.px(30.0))))
-	var star_label: Label = UIKit.body_medium_label(
-		"%d stars earned" % GameState.stars, 16, true)
-	star_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	stars_row.add_child(star_label)
-
-	for entry: Location in GameState.progression().ordered_locations():
-		var line: HBoxContainer = HBoxContainer.new()
-		line.add_theme_constant_override("separation", int(UIKit.px(7.0)))
-		box.add_child(line)
-		var name_label: Label = UIKit.body_medium_label(entry.display_name, 13, true)
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.add_child(name_label)
-		line.add_child(UIKit.star_row(GameState.best_stars(entry.id), 3, 14))
+	_refresh_rewards()
 	return overlay
+
+
+## Gold star emblem, title and subtitle on the left; a compact secondary-weight CLOSE on
+## the right. The button is 104x56 like the hub's own tiles instead of the old 130x64
+## primary-sized control, so it reads as a dismissal rather than a call to action.
+func _rewards_header() -> Control:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(UIKit.px(12.0)))
+
+	var emblem: PanelContainer = PanelContainer.new()
+	var disc: StyleBoxFlat = StyleBoxFlat.new()
+	disc.bg_color = REWARD_GOLD_SOFT
+	disc.set_border_width_all(2)
+	disc.border_color = REWARD_GOLD_EDGE
+	disc.set_corner_radius_all(int(UIKit.px(27.0)))
+	disc.content_margin_left = UIKit.px(8.0)
+	disc.content_margin_right = UIKit.px(8.0)
+	disc.content_margin_top = UIKit.px(8.0)
+	disc.content_margin_bottom = UIKit.px(8.0)
+	disc.shadow_color = Color(0.20, 0.13, 0.05, 0.16)
+	disc.shadow_size = int(UIKit.px(5.0))
+	disc.shadow_offset = Vector2(0.0, UIKit.px(2.0))
+	emblem.add_theme_stylebox_override("panel", disc)
+	emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(emblem)
+	var emblem_star: TextureRect = ArtLibrary.sprite(
+		ArtLibrary.UI_STAR, Vector2(UIKit.px(36.0), UIKit.px(36.0)))
+	emblem.add_child(emblem_star)
+
+	var titles: VBoxContainer = VBoxContainer.new()
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	titles.add_theme_constant_override("separation", int(UIKit.px(1.0)))
+	row.add_child(titles)
+
+	var title: Label = UIKit.display_label("MY REWARDS", 28, UITheme.COLOR_TEXT_DARK)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	titles.add_child(title)
+
+	var subtitle: Label = UIKit.body_medium_label("Your learning achievements", 13, true)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	subtitle.add_theme_color_override("font_color", COLOR_MUTED)
+	titles.add_child(subtitle)
+
+	row.add_child(_rewards_close_button())
+	return row
+
+
+func _rewards_close_button() -> Button:
+	var button: Button = Button.new()
+	button.name = "RewardsCloseButton"
+	button.text = "CLOSE"
+	button.focus_mode = Control.FOCUS_ALL
+	button.clip_text = false
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	# 104x56, floored at the hub's own minimum touch size like every other secondary
+	# control here. Smaller than the old 130x64, and still comfortably tappable.
+	button.custom_minimum_size = Vector2(
+		maxf(UIKit.px(104.0), MIN_TOUCH_SCALED),
+		maxf(UIKit.px(56.0), MIN_TOUCH_SCALED))
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.add_theme_font_override("font", UIKit.font_display_face())
+	button.add_theme_font_size_override("font_size", UIKit.sfont(15))
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(state, UITheme.COLOR_TEXT_DARK)
+	_apply_hub_button_styles(button, "secondary")
+	button.pressed.connect(_toggle_rewards)
+	PressFeedback.attach(button, int(UIKit.px(20.0)))
+	return button
+
+
+## The one loud number on the screen: the real saved star total from GameState.stars, in a
+## soft gold band. "of 24 possible" is location_count x 3, and the right-hand figure is the
+## real completed-location count, so the summary cannot flatter the profile.
+func _rewards_summary() -> Control:
+	var band: PanelContainer = PanelContainer.new()
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = REWARD_GOLD_SOFT
+	style.set_border_width_all(2)
+	style.border_color = REWARD_GOLD_EDGE
+	style.set_corner_radius_all(int(UIKit.px(18.0)))
+	style.content_margin_left = UIKit.px(18.0)
+	style.content_margin_right = UIKit.px(18.0)
+	style.content_margin_top = UIKit.px(12.0)
+	style.content_margin_bottom = UIKit.px(12.0)
+	band.add_theme_stylebox_override("panel", style)
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(UIKit.px(12.0)))
+	band.add_child(row)
+
+	var star: TextureRect = ArtLibrary.sprite(
+		ArtLibrary.UI_STAR, Vector2(UIKit.px(54.0), UIKit.px(54.0)))
+	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(star)
+
+	var numbers: VBoxContainer = VBoxContainer.new()
+	numbers.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	numbers.add_theme_constant_override("separation", 0)
+	row.add_child(numbers)
+
+	var caption: Label = UIKit.display_label("TOTAL STARS", 12, REWARD_GOLD_INK)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	numbers.add_child(caption)
+
+	var count_row: HBoxContainer = HBoxContainer.new()
+	count_row.add_theme_constant_override("separation", int(UIKit.px(6.0)))
+	numbers.add_child(count_row)
+	_rewards_total_label = UIKit.display_label("0", 38, UITheme.COLOR_TEXT_DARK)
+	_rewards_total_label.name = "RewardsTotalStars"
+	_rewards_total_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	count_row.add_child(_rewards_total_label)
+	var possible: Label = UIKit.body_medium_label(
+		"of %d possible" % (GameState.location_count() * 3), 14, true)
+	possible.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	possible.add_theme_color_override("font_color", COLOR_MUTED)
+	count_row.add_child(possible)
+
+	var spacer: Control = Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(spacer)
+
+	_rewards_places_label = UIKit.body_medium_label("", 14, true)
+	_rewards_places_label.name = "RewardsPlaces"
+	_rewards_places_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_rewards_places_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_rewards_places_label.add_theme_color_override("font_color", COLOR_MUTED)
+	row.add_child(_rewards_places_label)
+	return band
+
+
+## Friendly zero-star state. Shown only when the saved total is 0, above the collection so
+## the locations are still visible; the muted stars below tell the same truth.
+func _rewards_empty_state() -> Control:
+	var note: PanelContainer = PanelContainer.new()
+	note.name = "RewardsEmptyState"
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = Color(0.933, 0.968, 0.995)
+	style.set_border_width_all(2)
+	style.border_color = Color(0.55, 0.75, 0.90, 0.55)
+	style.set_corner_radius_all(int(UIKit.px(14.0)))
+	style.content_margin_left = UIKit.px(16.0)
+	style.content_margin_right = UIKit.px(16.0)
+	style.content_margin_top = UIKit.px(10.0)
+	style.content_margin_bottom = UIKit.px(10.0)
+	note.add_theme_stylebox_override("panel", style)
+	note.visible = false
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(UIKit.px(10.0)))
+	note.add_child(row)
+
+	var star: TextureRect = ArtLibrary.sprite(
+		ArtLibrary.UI_STAR, Vector2(UIKit.px(24.0), UIKit.px(24.0)))
+	star.modulate = Color(1.0, 1.0, 1.0, 0.45)
+	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(star)
+
+	var message: Label = UIKit.body_medium_label(
+		"Your adventure is just beginning! Complete activities to earn stars.", 14, true)
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	message.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(message)
+	return note
+
+
+## Two journey-ordered columns of four, inside a scroll area that keeps the popup inside a
+## short landscape window. The scrollbar is styled to the flat palette rather than the
+## retired wooden grabber.
+func _rewards_collection() -> Control:
+	var wrap: VBoxContainer = VBoxContainer.new()
+	wrap.add_theme_constant_override("separation", int(UIKit.px(8.0)))
+
+	var caption: Label = UIKit.display_label("LOCATION ACHIEVEMENTS", 12, COLOR_MUTED)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	wrap.add_child(caption)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.name = "RewardsScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.custom_minimum_size = Vector2(0.0, UIKit.px(344.0))
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_rewards_scrollbar(scroll)
+	wrap.add_child(scroll)
+
+	var columns: HBoxContainer = HBoxContainer.new()
+	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_theme_constant_override("separation", int(UIKit.px(12.0)))
+	scroll.add_child(columns)
+
+	var left: VBoxContainer = _rewards_column()
+	var right: VBoxContainer = _rewards_column()
+	columns.add_child(left)
+	columns.add_child(right)
+
+	var entries: Array = GameState.progression().ordered_locations()
+	var half: int = int(ceil(float(entries.size()) / 2.0))
+	for index: int in entries.size():
+		var entry: Location = entries[index] as Location
+		if index < half:
+			left.add_child(_rewards_row(entry))
+		else:
+			right.add_child(_rewards_row(entry))
+	return wrap
+
+
+func _rewards_column() -> VBoxContainer:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", int(UIKit.px(9.0)))
+	return column
+
+
+## One location: artwork well, name and status on the left, the three-star rating on the
+## right. Values are placeholders here; _refresh_rewards() fills them from saved state.
+func _rewards_row(entry: Location) -> Control:
+	var row: PanelContainer = PanelContainer.new()
+	row.name = "Reward_%s" % entry.id
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var body: HBoxContainer = HBoxContainer.new()
+	body.add_theme_constant_override("separation", int(UIKit.px(10.0)))
+	row.add_child(body)
+
+	var well: PanelContainer = PanelContainer.new()
+	var well_style: StyleBoxFlat = StyleBoxFlat.new()
+	well_style.bg_color = Color(1.0, 0.98, 0.94)
+	well_style.set_border_width_all(1)
+	well_style.border_color = Color(0.80, 0.72, 0.60, 0.55)
+	well_style.set_corner_radius_all(int(UIKit.px(11.0)))
+	well_style.content_margin_left = UIKit.px(5.0)
+	well_style.content_margin_right = UIKit.px(5.0)
+	well_style.content_margin_top = UIKit.px(5.0)
+	well_style.content_margin_bottom = UIKit.px(5.0)
+	well.add_theme_stylebox_override("panel", well_style)
+	well.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	body.add_child(well)
+
+	var icon: TextureRect = ArtLibrary.sprite(
+		ArtLibrary.LOCATIONS.get(entry.id, ArtLibrary.UI_STAR) as Texture2D,
+		Vector2(UIKit.px(36.0), UIKit.px(36.0)))
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	well.add_child(icon)
+
+	var text: VBoxContainer = VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text.add_theme_constant_override("separation", int(UIKit.px(2.0)))
+	body.add_child(text)
+
+	var name_label: Label = UIKit.body_medium_label(entry.display_name, 15, true)
+	name_label.name = "Name"
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Never clipped: a long name such as "Libuacan Cold Spring" must read in full. The
+	# column is measured to fit it, and this label is allowed to report its true width.
+	name_label.clip_text = false
+	text.add_child(name_label)
+
+	var status: PanelContainer = PanelContainer.new()
+	status.name = "Status"
+	status.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text.add_child(status)
+	var status_label: Label = UIKit.display_label("", 10, UITheme.COLOR_TEXT_DARK)
+	status_label.name = "StatusText"
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.custom_minimum_size = Vector2(UIKit.px(86.0), 0.0)
+	status.add_child(status_label)
+
+	var stars: HBoxContainer = HBoxContainer.new()
+	stars.name = "Stars"
+	stars.custom_minimum_size = Vector2(UIKit.px(70.0), 0.0)
+	stars.alignment = BoxContainer.ALIGNMENT_CENTER
+	stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	body.add_child(stars)
+
+	_rewards_rows.append({
+		"id": entry.id,
+		"row": row,
+		"icon": icon,
+		"status": status,
+		"status_label": status_label,
+		"stars": stars,
+	})
+	return row
+
+
+## Flat, quiet scrollbar for the collection. The shared style_scrollbar() is deliberately
+## wooden (it is used by screens still on that palette); this popup is not.
+func _rewards_scrollbar(scroll: ScrollContainer) -> void:
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	var trough: StyleBoxFlat = StyleBoxFlat.new()
+	trough.bg_color = Color(0.85, 0.79, 0.68, 0.35)
+	trough.set_corner_radius_all(int(UIKit.px(5.0)))
+	bar.add_theme_stylebox_override("scroll", trough)
+
+	var thumb: StyleBoxFlat = StyleBoxFlat.new()
+	thumb.bg_color = Color(0.62, 0.55, 0.44)
+	thumb.set_corner_radius_all(int(UIKit.px(5.0)))
+	bar.add_theme_stylebox_override("grabber", thumb)
+	bar.add_theme_stylebox_override("scroll_focus", StyleBoxEmpty.new())
+
+	var hot: StyleBoxFlat = thumb.duplicate() as StyleBoxFlat
+	hot.bg_color = Color(0.48, 0.42, 0.33)
+	bar.add_theme_stylebox_override("grabber_highlight", hot)
+	bar.add_theme_stylebox_override("grabber_pressed", hot)
+
+
+## Fills every live value from GameState: the star total, the completed-place count, the
+## zero-star note, each row's surface, status chip, artwork tint and three-star rating.
+## Called after building and again every time the popup opens.
+func _refresh_rewards() -> void:
+	if _rewards_total_label == null:
+		return
+
+	var total: int = GameState.stars
+	_rewards_total_label.text = str(total)
+	_rewards_places_label.text = "Places completed: %d of %d" % [
+		GameState.completed_count(), maxi(GameState.location_count(), 1)]
+	if _rewards_empty_note != null:
+		_rewards_empty_note.visible = total <= 0
+
+	for record: Dictionary in _rewards_rows:
+		var location_id: String = str(record["id"])
+		var earned: int = GameState.best_stars(location_id)
+		var completed: bool = GameState.is_mission_completed(location_id)
+
+		var row: PanelContainer = record["row"] as PanelContainer
+		row.add_theme_stylebox_override("panel", _rewards_row_style(completed))
+
+		var status: PanelContainer = record["status"] as PanelContainer
+		status.add_theme_stylebox_override("panel", _rewards_status_style(completed, earned))
+		var status_label: Label = record["status_label"] as Label
+		# Three truthful states. A session that was finished but scored below the one-star
+		# threshold is genuinely completed, yet must never be presented as an earned
+		# achievement, so it gets its own plain "NO STARS YET" label instead of COMPLETED.
+		if not completed:
+			status_label.text = "NOT YET"
+			status_label.add_theme_color_override("font_color", REWARD_MUTED_INK)
+		elif earned <= 0:
+			status_label.text = "NO STARS YET"
+			status_label.add_theme_color_override("font_color", REWARD_MUTED_INK)
+		else:
+			status_label.text = "COMPLETED"
+			status_label.add_theme_color_override("font_color", REWARD_DONE_INK)
+
+		# Unplayed artwork recedes but stays identifiable; it is never hidden.
+		var icon: TextureRect = record["icon"] as TextureRect
+		icon.modulate = Color(1.0, 1.0, 1.0, 1.0) if completed \
+			else Color(1.0, 1.0, 1.0, 0.62)
+
+		# Rebuilt rather than recoloured so the exact filled/empty split is always the
+		# rating UIKit.star_row() draws everywhere else in the game.
+		var host: HBoxContainer = record["stars"] as HBoxContainer
+		for child: Node in host.get_children():
+			host.remove_child(child)
+			child.queue_free()
+		host.add_child(UIKit.star_row(earned, 3, 20))
+
+
+func _rewards_row_style(completed: bool) -> StyleBoxFlat:
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = REWARD_ROW_DONE_FILL if completed else REWARD_ROW_FILL
+	style.set_border_width_all(1)
+	style.border_color = REWARD_ROW_DONE_EDGE if completed else REWARD_ROW_EDGE
+	style.set_corner_radius_all(int(UIKit.px(13.0)))
+	style.content_margin_left = UIKit.px(10.0)
+	style.content_margin_right = UIKit.px(10.0)
+	style.content_margin_top = UIKit.px(9.0)
+	style.content_margin_bottom = UIKit.px(9.0)
+	return style
+
+
+func _rewards_status_style(completed: bool, earned: int) -> StyleBoxFlat:
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	if completed and earned > 0:
+		style.bg_color = Color(0.855, 0.951, 0.855)
+		style.border_color = Color(0.30, 0.58, 0.31, 0.65)
+	elif completed:
+		# Finished but unstarred: a warm neutral, never the success green.
+		style.bg_color = Color(0.965, 0.929, 0.836)
+		style.border_color = Color(0.72, 0.58, 0.30, 0.55)
+	else:
+		style.bg_color = Color(0.945, 0.925, 0.878)
+		style.border_color = Color(0.66, 0.58, 0.47, 0.50)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(int(UIKit.px(7.0)))
+	style.content_margin_left = UIKit.px(7.0)
+	style.content_margin_right = UIKit.px(7.0)
+	style.content_margin_top = UIKit.px(1.0)
+	style.content_margin_bottom = UIKit.px(1.0)
+	return style
 
 
 func _on_rewards_scrim_input(event: InputEvent) -> void:
@@ -1113,6 +1718,9 @@ func _toggle_rewards() -> void:
 	_rewards_overlay.visible = not _rewards_overlay.visible
 	if not _rewards_overlay.visible:
 		return
+	# The hub can be re-entered after a session, but the overlay is built once; refresh on
+	# every open so the stars and statuses are always the save's current values.
+	_refresh_rewards()
 	_rewards_overlay.modulate.a = 0.0
 	var pop: Tween = create_tween()
 	pop.tween_property(_rewards_overlay, "modulate:a", 1.0, 0.16)

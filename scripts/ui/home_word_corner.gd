@@ -1,3 +1,4 @@
+class_name HomeWordCorner
 extends Control
 const UiKit = preload("res://scripts/ui/ui_kit.gd")
 const ArtLibrary = preload("res://scripts/ui/art_library.gd")
@@ -30,9 +31,6 @@ const MAP_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 
 const TARGET_WORDS: Array = ["the", "a", "to", "is", "it"]
 
-## The hub's introduction line, verbatim from the brief.
-const INTRO_TEXT: String = "Let's practice five little words: the, a, to, is, and it. These words help us read sentences!"
-
 ## Page padding. Deliberately wider than the old 16px so the sky stays visible around the
 ## content, which is what keeps the learning panels reading as a calm sheet on a backdrop.
 const PAGE_MARGIN_H: float = 24.0
@@ -60,6 +58,11 @@ const COLOR_STAR_SOFT: Color = Color(1.0, 0.945, 0.79)
 const COLOR_SCRIM_EDGE: Color = Color(0.09, 0.20, 0.33)
 
 var _view: String = "hub"
+## View requested by the screen that navigates here (HomeActivitySelect picks the lesson or
+## the activity hub on the Day 1 HOME screen). SceneRouter replaces the whole scene, so a
+## script-level value is the only channel that survives the change. _ready() consumes it and
+## puts it back to "hub", which keeps a plain navigation opening the hub.
+static var entry_view: String = "hub"
 var _container: VBoxContainer = null
 ## Views whose completion jingle has already played, so re-rendering a results screen
 ## cannot restart it.
@@ -162,7 +165,22 @@ const STEP3: Array = [
 func _ready() -> void:
 	UiKit.fill(self)
 	UiKit.begin_for(self)
+	_apply_entry_view()
 	_render()
+
+
+## Applies a view requested before the scene change (see `entry_view`) and resets the
+## request, so the next plain arrival opens the hub instead of replaying this one.
+func _apply_entry_view() -> void:
+	var requested: String = entry_view
+	entry_view = "hub"
+	if requested.is_empty() or requested == "hub":
+		return
+	if not (ACTIVITY_VIEWS.has(requested) or requested == "progress"):
+		push_warning("[HomeWordCorner] Unknown entry view '%s'; opening the hub." % requested)
+		return
+	_reset_view_state(requested)
+	_view = requested
 
 # ---------- page scaffolding ----------
 ## Replaces the old `_wrap()` + `_render_hub()` pair.
@@ -283,15 +301,19 @@ func _activity_back_bar() -> HBoxContainer:
 	return row
 
 # ---------- HUB ----------
+## The activity screen: the header, then exactly four activity cards in a 2x2 grid.
+##
+## Daily Word Warm-Up and My Progress no longer appear here. Both stay fully intact: each
+## opens from its own Main Menu entry, and neither has a second implementation. The target
+## words and the lesson introduction that used to sit above this grid are taught inside
+## Meet Your Words (step1), which is where they belong.
 func _render_hub() -> void:
 	_container.add_child(_hub_header())
-	_container.add_child(_target_word_row())
-	_container.add_child(_intro_panel())
 	var grid: GridContainer = _activity_grid()
 	grid.name = "ActivityGrid"
 	_container.add_child(grid)
 
-## Compact header: back navigation, title, subtitle, star readout.
+## Compact header: back navigation, title, star readout.
 ##
 ## Everything sits inside one white panel and the three slots are laid out by an HBox, so
 ## the title can never drift under the nav control or the star chip at any aspect ratio.
@@ -312,18 +334,14 @@ func _hub_header() -> PanelContainer:
 	home_btn.pressed.connect(_back_to_village)
 	row.add_child(home_btn)
 
-	var titles: VBoxContainer = VBoxContainer.new()
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	titles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	titles.add_theme_constant_override("separation", 0)
-	row.add_child(titles)
-
+	# One line, centred in the panel: with the old subtitle removed there is nothing to stack
+	# underneath, so the title itself is the middle slot and the header rebalances around it.
 	var title: Label = _hub_title("WORD CORNER", 30)
 	title.name = "HubTitle"
-	titles.add_child(title)
-	var sub: Label = _hub_text("Let's learn five little words!", 16, COLOR_NAVY_SOFT)
-	sub.name = "HubSubtitle"
-	titles.add_child(sub)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(title)
 
 	row.add_child(_star_readout())
 	return panel
@@ -348,123 +366,93 @@ func _star_readout() -> PanelContainer:
 	row.add_child(count)
 	return chip
 
-## The five target words. Equal-width chips, dark bold letters on a warm cream surface, no
-## frame line anywhere near the glyphs.
-func _target_word_row() -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.name = "TargetWords"
-	row.add_theme_constant_override("separation", int(UiKit.px(10.0)))
-	for word: String in TARGET_WORDS:
-		var chip: PanelContainer = PanelContainer.new()
-		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		chip.custom_minimum_size = Vector2(UiKit.px(84.0), UiKit.px(58.0))
-		var box: StyleBoxFlat = _flat_box(COLOR_CHIP, int(UiKit.px(15.0)))
-		box.set_border_width_all(1)
-		box.border_color = COLOR_CHIP_EDGE
-		box.content_margin_top = UiKit.px(8.0)
-		box.content_margin_bottom = UiKit.px(8.0)
-		chip.add_theme_stylebox_override("panel", box)
-		var label: Label = _hub_title(word.to_upper(), 26)
-		label.name = "Word_" + word
-		chip.add_child(label)
-		row.add_child(chip)
-	return row
-
-func _intro_panel() -> PanelContainer:
-	var panel: PanelContainer = PanelContainer.new()
-	panel.name = "IntroPanel"
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", _panel_box(18.0, 12.0, 16.0))
-	var label: Label = _hub_text(INTRO_TEXT, 17, COLOR_NAVY, true)
-	label.name = "IntroText"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_child(label)
-	return panel
-
-## Two columns, three rows on landscape: the arrangement the brief asks for wherever the
-## height allows it. Cards carry SIZE_EXPAND so the grid shares out any spare height rather
-## than leaving a gap, and the row is never clipped because the page itself scrolls.
+## The four activity cards, in a balanced two-column grid.
+##
+## Daily Word Warm-Up and My Progress used to be cards here. They are not activities of
+## this lesson, so they now open from their designated Main Menu entries; their questions,
+## scoring, feedback and saved data are untouched. The five target words and the lesson
+## introduction that used to sit above this grid belong to Meet Your Words, which teaches
+## them.
+##
+## Two equal columns at every landscape size and equal row heights: every card is built
+## from the same structure and shares one minimum height. On a short screen the page
+## scrolls -- the designed fallback -- instead of squeezing the cards below a readable
+## size.
 func _activity_grid() -> GridContainer:
 	var grid: GridContainer = GridContainer.new()
+	grid.name = "ActivityGrid"
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", int(UiKit.px(12.0)))
-	grid.add_theme_constant_override("v_separation", int(UiKit.px(12.0)))
+	grid.add_theme_constant_override("h_separation", int(UiKit.px(16.0)))
+	grid.add_theme_constant_override("v_separation", int(UiKit.px(16.0)))
 
 	var icon_map: Dictionary = {
-		"daily": ArtLibrary.UI_ICON_TASK,
 		"step1": ArtLibrary.UI_ICON_CREDITS,
 		"step2": ArtLibrary.UI_ACTIVITY_SOUND,
 		"step3": ArtLibrary.UI_ACTIVITY_SENTENCE,
 		"step4": ArtLibrary.UI_ICON_HOME,
-		"progress": ArtLibrary.UI_ICON_PROGRESS,
 	}
 	var items: Array = [
-		{"title": "Daily Word Warm-Up", "desc": "Listen and choose the correct word.", "btn": "START", "view": "daily"},
 		{"title": "Meet Your Words", "desc": "Learn five high-frequency words.", "btn": "LEARN", "view": "step1"},
 		{"title": "Listen and Tap", "desc": "Listen and find the matching word.", "btn": "EXPLORE", "view": "step2"},
 		{"title": "Sentence Practice", "desc": "Find the target word in a sentence.", "btn": "PRACTICE", "view": "step3"},
 		{"title": "Home Word Hunt", "desc": "Find the correct word and earn points.", "btn": "PLAY", "view": "step4"},
-		{"title": "My Progress", "desc": "Check your scores and achievements.", "btn": "VIEW", "view": "progress"},
 	]
 	for item: Dictionary in items:
 		grid.add_child(_activity_card(item, icon_map))
 	return grid
 
+
 ## One activity card.
 ##
-## A PanelContainer sizes itself to its content, so the card can never clip its own text the
-## way the old fixed-height parchment cell did. The tap target is a transparent Button laid
-## over the finished card: the WHOLE card opens the activity, which keeps the target far
-## above the 88x88 floor even though the painted action pill inside is a quiet 40px tall.
-## That is also what lets the pill stay small instead of eating the card.
+## A centred column -- icon, name, one short description, action -- so all four cards read
+## the same way and their icons line up down both columns. A PanelContainer sizes itself to
+## its content, so no title can be clipped, and the shared minimum height keeps the two rows
+## equal. The tap target is a transparent Button laid over the finished card: the WHOLE card
+## opens the activity, which keeps the target far above the 88x88 floor even though the
+## painted action pill inside is a quiet 42px tall.
 func _activity_card(item: Dictionary, icon_map: Dictionary) -> PanelContainer:
 	var card: PanelContainer = PanelContainer.new()
 	card.name = "Card_" + str(item["view"])
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(0.0, UiKit.px(84.0))
+	card.custom_minimum_size = Vector2(0.0, UiKit.px(212.0))
 	# No content margins on the card's own stylebox: the padding lives in the inner
 	# MarginContainer, so the tap target covers the card edge to edge.
 	card.add_theme_stylebox_override("panel", _card_box())
 
 	var body: MarginContainer = MarginContainer.new()
-	body.add_theme_constant_override("margin_left", int(UiKit.px(16.0)))
-	body.add_theme_constant_override("margin_right", int(UiKit.px(16.0)))
+	body.add_theme_constant_override("margin_left", int(UiKit.px(20.0)))
+	body.add_theme_constant_override("margin_right", int(UiKit.px(20.0)))
 	body.add_theme_constant_override("margin_top", int(UiKit.px(12.0)))
 	body.add_theme_constant_override("margin_bottom", int(UiKit.px(12.0)))
 	card.add_child(body)
 
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", int(UiKit.px(14.0)))
-	body.add_child(row)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", int(UiKit.px(6.0)))
+	body.add_child(column)
 
 	var icon_tex: Texture2D = icon_map.get(str(item["view"]), ArtLibrary.UI_STAR) as Texture2D
-	var icon: TextureRect = ArtLibrary.sprite(icon_tex, Vector2(UiKit.px(54.0), UiKit.px(54.0)))
+	var icon: TextureRect = ArtLibrary.sprite(icon_tex, Vector2(UiKit.px(60.0), UiKit.px(60.0)))
 	icon.name = "Icon"
-	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(icon)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(icon)
 
-	var text_column: VBoxContainer = VBoxContainer.new()
-	text_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	text_column.add_theme_constant_override("separation", int(UiKit.px(2.0)))
-	row.add_child(text_column)
-
-	var title: Label = _hub_title(str(item["title"]), 21)
+	var title: Label = _hub_title(str(item["title"]), 23)
 	title.name = "CardTitle"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	text_column.add_child(title)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
 
 	var desc: Label = _hub_text(str(item["desc"]), 15, COLOR_NAVY_SOFT, true)
 	desc.name = "CardDescription"
-	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_column.add_child(desc)
+	column.add_child(desc)
 
-	row.add_child(_action_pill(str(item["btn"])))
+	column.add_child(UiKit.spacer(6.0))
+	column.add_child(_action_pill(str(item["btn"])))
 
 	# Content must never eat the tap: the button sits on top of it.
 	_ignore_mouse(body)
@@ -486,19 +474,21 @@ func _activity_card(item: Dictionary, icon_map: Dictionary) -> PanelContainer:
 	card.add_child(hit)
 	return card
 
+
 ## The painted action label. Presentation only: the card above it is the real target.
 func _action_pill(text: String) -> PanelContainer:
 	var pill: PanelContainer = PanelContainer.new()
 	pill.name = "ActionPill"
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pill.custom_minimum_size = Vector2(UiKit.px(104.0), UiKit.px(40.0))
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pill.custom_minimum_size = Vector2(UiKit.px(150.0), UiKit.px(42.0))
 	var box: StyleBoxFlat = _flat_box(COLOR_ACTION, int(UiKit.px(20.0)))
 	box.content_margin_left = UiKit.px(14.0)
 	box.content_margin_right = UiKit.px(14.0)
 	box.content_margin_top = UiKit.px(4.0)
 	box.content_margin_bottom = UiKit.px(4.0)
 	pill.add_theme_stylebox_override("panel", box)
-	var label: Label = _hub_title(text, 15)
+	var label: Label = _hub_title(text, 16)
 	label.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
 	pill.add_child(label)
 	return pill
@@ -591,6 +581,11 @@ func _paint_audio_toggle(node: Button) -> void:
 func _back_to_village() -> void:
 	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
 	Session1Audio.stop_voice()
+	# The overlay's return-host path deliberately leaves the session id to the screen that is
+	# leaving, because LevelComplete keeps it for PLAY AGAIN. A learner walking back to the
+	# village has abandoned the session, so clear it here exactly as WordTrailSession and
+	# ActivitySession do. Otherwise future screens inherit a stale "home" session.
+	GameState.active_session_id = ""
 	SceneRouter.goto_scene(MAP_SCENE)
 
 func _make_opener(view: String) -> Callable:
@@ -605,6 +600,15 @@ func _open_view(view: String) -> void:
 	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
 	Session1Audio.stop_voice()
 	_completion_jingles.erase(view)
+	_reset_view_state(view)
+	_view = view
+	_render()
+
+
+## Resets the counters a view owns. Shared by an in-screen tap (_open_view) and by an entry
+## requested from another screen (_apply_entry_view), so both begin from the same clean
+## state rather than one inheriting a previous run.
+func _reset_view_state(view: String) -> void:
 	if view == "daily":
 		_daily_index = 0
 		_daily_correct = 0
@@ -635,8 +639,6 @@ func _open_view(view: String) -> void:
 		_step4_answered = false
 		_step4_tried = false
 		_step4_intro_part2 = false
-	_view = view
-	_render()
 
 
 ## Step 1's explored words, read back from GameState. The key and its shape
@@ -835,83 +837,11 @@ func _ignore_mouse(node: Node) -> void:
 		_ignore_mouse(child)
 
 # ---------- calm page backdrop ----------
-## Sky page behind the hub: a soft vertical gradient, two hazy clouds, a low-contrast
-## meadow ridge and a few distant treetops. It is scenery, not content: contrast is kept
-## well below the panels' so no learning text is ever asked to compete with it.
-class CalmPageBackdrop extends Control:
-	const SKY_TOP: Color = Color(0.478, 0.749, 0.937)
-	const SKY_MID: Color = Color(0.663, 0.859, 0.969)
-	const SKY_LOW: Color = Color(0.898, 0.960, 0.988)
-	const RIDGE_FAR: Color = Color(0.639, 0.812, 0.749, 0.55)
-	const RIDGE_NEAR: Color = Color(0.518, 0.733, 0.561, 0.50)
-
-	func _ready() -> void:
-		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		resized.connect(queue_redraw)
-		queue_redraw()
-
-	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		if w <= 1.0 or h <= 1.0:
-			return
-
-		var bands: int = 40
-		var band_h: float = h / float(bands)
-		for index: int in bands:
-			var t: float = float(index) / float(bands - 1)
-			var colour: Color = SKY_TOP.lerp(SKY_MID, minf(t * 1.6, 1.0))
-			if t > 0.52:
-				colour = colour.lerp(SKY_LOW, (t - 0.52) / 0.48)
-			draw_rect(Rect2(0.0, band_h * float(index), w, band_h + 1.0), colour, true)
-
-		# Warm sun haze, upper right.
-		draw_circle(Vector2(w * 0.86, h * 0.16), h * 0.20, Color(1.0, 0.97, 0.86, 0.22))
-		draw_circle(Vector2(w * 0.86, h * 0.16), h * 0.11, Color(1.0, 0.98, 0.90, 0.30))
-
-		# Two overlapping cloud banks, faint enough that the header panel stays the focus.
-		_cloud(Vector2(w * 0.20, h * 0.13), h * 0.052, w * 0.045)
-		_cloud(Vector2(w * 0.68, h * 0.25), h * 0.040, w * 0.034)
-
-		# Distant meadow so the page has a horizon without becoming an illustration.
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(0.0, h * 0.86),
-			Vector2(w * 0.18, h * 0.80),
-			Vector2(w * 0.40, h * 0.855),
-			Vector2(w * 0.63, h * 0.795),
-			Vector2(w * 0.85, h * 0.85),
-			Vector2(w, h * 0.81),
-			Vector2(w, h),
-			Vector2(0.0, h),
-		]), RIDGE_FAR)
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(0.0, h * 0.94),
-			Vector2(w * 0.26, h * 0.90),
-			Vector2(w * 0.52, h * 0.945),
-			Vector2(w * 0.78, h * 0.90),
-			Vector2(w, h * 0.935),
-			Vector2(w, h),
-			Vector2(0.0, h),
-		]), RIDGE_NEAR)
-
-		# A handful of treetops on the ridge line: the village is still out there.
-		for slot: float in [0.10, 0.17, 0.46, 0.55, 0.79, 0.90]:
-			var cx: float = w * slot
-			var cy: float = h * 0.885
-			draw_circle(Vector2(cx, cy), h * 0.016, Color(0.42, 0.63, 0.47, 0.55))
-			draw_circle(Vector2(cx - h * 0.011, cy + h * 0.006), h * 0.011, Color(0.46, 0.67, 0.50, 0.45))
-			draw_circle(Vector2(cx + h * 0.011, cy + h * 0.006), h * 0.011, Color(0.46, 0.67, 0.50, 0.45))
-
-	func _cloud(centre: Vector2, radius: float, spread: float) -> void:
-		draw_circle(centre, radius, Color(1.0, 1.0, 1.0, 0.38))
-		draw_circle(centre + Vector2(spread, radius * 0.22), radius * 0.72, Color(1.0, 1.0, 1.0, 0.30))
-		draw_circle(centre - Vector2(spread, radius * 0.18), radius * 0.62, Color(1.0, 1.0, 1.0, 0.28))
-
+## The calm page is now a shared component (scripts/ui/components/calm_page_backdrop.gd)
+## so the screens that replaced their carved-wood surfaces render the same sky rather than
+## each drawing a private copy. This helper only sizes it to the page.
 func _calm_page_backdrop() -> Control:
-	var backdrop: CalmPageBackdrop = CalmPageBackdrop.new()
-	UiKit.full_rect(backdrop)
-	return backdrop
+	return UIKit.calm_backdrop()
 
 # ---------- shared activity helpers ----------
 ## Scented-down action pill: sized to its caption and centred, never stretched across the

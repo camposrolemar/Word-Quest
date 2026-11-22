@@ -155,5 +155,7 @@
   "153": "that a confirmation screen would protect.",
   "154": "release only has to clear the pad's own table to stop the learner.",
   "155": "their StyleBox drop shadows are UI chrome, not 3D shadows, so they must stay untouched.",
-  "156": "_colors.py"
+  "156": "collections",
+  "157": "numpy",
+  "158": "pil"
 }

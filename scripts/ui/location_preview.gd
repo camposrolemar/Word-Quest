@@ -7,25 +7,26 @@ extends Control
 ## location.
 ##
 ## LAYOUT. Three bands inside one column, top to bottom:
-##   1. a centred carved sign carrying the place name and its three earned stars,
+##   1. a centred cream sign carrying the place name and its three earned stars,
 ##   2. the place's own illustration beside the mission briefing,
 ##   3. the two action buttons.
 ##
 ## The previous version stacked a full-bleed sign and a full-bleed briefing over a plain
 ## backdrop. Both were wider than they were tall, so the briefing's four lines of copy were
 ## stretched across 1200px with nothing separating them, and the sign was a thin plank whose
-## 48px carved rim sat under a 42px title. Every panel here now sets content margins that
-## CLEAR its own 9-slice rim, and the briefing is a two-column block so the copy has a
-## readable measure.
+## 48px carved rim sat under a 42px title. Every panel here now uses the shared cream
+## surface, whose content margins are the real padding rather than a clearance for painted
+## art, and the briefing is a two-column block so the copy has a readable measure.
 
 const MAP_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 const ACTIVITY_SCENE: String = "res://scenes/gameplay/ActivitySession.tscn"
+const WORD_TRAIL_SCENE: String = "res://scenes/ui/WordTrailSession.tscn"
 
 const ACTIVITY_LABELS: Dictionary = {
 	"picture_match": "Picture and Word Matching",
-	"sequence": "Sentence Sequencing",
-	"sentence_challenge": "Sentence Challenge",
-	"meaning_match": "Meaning Match-Up",
+	"sequence": "The Safe Road Word Trail",
+	"sentence_challenge": "The Kindness Words at Church",
+	"meaning_match": "Return-the-Purse Mission",
 	"word_hunt": "Word Hunt",
 	"odd_one_out": "Sorting and Odd One Out",
 	"sentence_build": "Sentence Construction",
@@ -81,11 +82,11 @@ func _ready() -> void:
 	column.add_child(_build_actions())
 
 
-# --- band 1: the carved name sign ---------------------------------------------
+# --- band 1: the name sign ------------------------------------------------------
 
-## Centred carved sign: place name on the left, the three earned stars on the right.
+## Centred sign panel: place name on the left, the three earned stars on the right.
 ##
-## Centred in a shrinking HBox rather than stretched by the column, so the plank hugs its
+## Centred in a shrinking HBox rather than stretched by the column, so the panel hugs its
 ## two short pieces of content instead of spanning the whole screen as a thin ribbon.
 func _build_sign() -> Control:
 	var row: HBoxContainer = HBoxContainer.new()
@@ -95,13 +96,13 @@ func _build_sign() -> Control:
 
 	var board: PanelContainer = PanelContainer.new()
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box: StyleBoxTexture = ArtLibrary.sign_box(48.0)
-	# sign_box() pairs a 48px 9-slice with thin content margins, which put the lettering
-	# straight onto the carved rim. These clear it with room to spare on every side.
-	box.content_margin_left = UIKit.px(76.0)
-	box.content_margin_right = UIKit.px(76.0)
-	box.content_margin_top = UIKit.px(26.0)
-	box.content_margin_bottom = UIKit.px(26.0)
+	var box: StyleBoxFlat = ArtLibrary.sign_box()
+	# Roomier than sign_box()'s default: the 44pt name and the star row need a sign with
+	# real presence, and these margins are the padding the old 9-slice rim used to fake.
+	box.content_margin_left = UIKit.px(40.0)
+	box.content_margin_right = UIKit.px(40.0)
+	box.content_margin_top = UIKit.px(24.0)
+	box.content_margin_bottom = UIKit.px(24.0)
 	board.add_theme_stylebox_override("panel", box)
 	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	row.add_child(board)
@@ -112,7 +113,7 @@ func _build_sign() -> Control:
 	inner.alignment = BoxContainer.ALIGNMENT_CENTER
 	board.add_child(inner)
 
-	var name_label: Label = UIKit.display_label(_entry.display_name.to_upper(), 44)
+	var name_label: Label = UIKit.display_label(_entry.display_name.to_upper(), 44, UITheme.COLOR_TEXT_DARK)
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_label.custom_minimum_size = Vector2(0.0, UIKit.px(56.0))
 	inner.add_child(name_label)
@@ -133,7 +134,7 @@ func _build_sign() -> Control:
 	rating.custom_minimum_size = Vector2(UIKit.px(150.0), 0.0)
 	inner.add_child(rating)
 
-	var caption: Label = UIKit.body_medium_label("BEST SCORE", 14, false)
+	var caption: Label = UIKit.body_medium_label("BEST SCORE", 14, true)
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rating.add_child(caption)
 	rating.add_child(UIKit.star_row(GameState.best_stars(_entry.id), 3, 34))
@@ -155,9 +156,9 @@ func _build_body() -> Control:
 
 	var briefing: PanelContainer = PanelContainer.new()
 	briefing.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var card: StyleBoxTexture = ArtLibrary.card_box()
-	# card_box() pairs a 28px 9-slice with 20px of content padding, so every line of copy
-	# started inside the parchment's own border line. These clear it.
+	var card: StyleBoxFlat = ArtLibrary.card_box()
+	# Roomier than card_box()'s default: this is the screen's main reading surface, and
+	# the margins are the padding the old 28px painted contour used to fake.
 	card.content_margin_left = UIKit.px(34.0)
 	card.content_margin_right = UIKit.px(34.0)
 	card.content_margin_top = UIKit.px(24.0)
@@ -202,7 +203,7 @@ func _eyebrow(text: String) -> Control:
 	var chip_box: StyleBoxFlat = StyleBoxFlat.new()
 	chip_box.bg_color = Color(0.93, 0.85, 0.66)
 	chip_box.set_border_width_all(3)
-	chip_box.border_color = UITheme.COLOR_WOOD_MEDIUM
+	chip_box.border_color = UITheme.COLOR_WOOD_DARKEST
 	chip_box.set_corner_radius_all(int(UIKit.px(12.0)))
 	chip_box.content_margin_left = UIKit.px(16.0)
 	chip_box.content_margin_right = UIKit.px(16.0)
@@ -211,7 +212,7 @@ func _eyebrow(text: String) -> Control:
 	chip.add_theme_stylebox_override("panel", chip_box)
 	chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 
-	var label: Label = UIKit.title_label(text, 16, UITheme.COLOR_WOOD_DARKEST)
+	var label: Label = UIKit.display_label(text, 16, UITheme.COLOR_TEXT_DARK)
 	label.custom_minimum_size = Vector2(0.0, UIKit.px(24.0))
 	chip.add_child(label)
 	return chip
@@ -265,7 +266,7 @@ func _build_status() -> Control:
 	return chip
 
 
-## The place's own illustration in a carved frame: approved artwork that tells the learner
+## The place's own illustration in a cream frame: approved artwork that tells the learner
 ## where they are before they commit to the activity.
 func _build_art_panel() -> Control:
 	var frame: PanelContainer = UIKit.picture_frame()
@@ -317,6 +318,8 @@ func _build_actions() -> Control:
 		var padlock: TextureRect = ArtLibrary.sprite(ArtLibrary.UI_PADLOCK, Vector2(UIKit.px(30.0), UIKit.px(30.0)))
 		padlock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		locked_row.add_child(padlock)
+		# Directly over the illustrated backdrop, not on a cream card: light ink with the
+		# dark contour title_label gives it, which stays legible over any part of the art.
 		var why: Label = UIKit.body_medium_label(_progression.access_message(_entry.id, GameState.unlocked_locations), 17, false)
 		why.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -333,6 +336,8 @@ func _build_unknown() -> void:
 	column.add_theme_constant_override("separation", int(UIKit.px(16.0)))
 	add_child(column)
 
+	# Directly over the illustrated backdrop: light ink with a dark contour, as on the
+	# approved TitleScreen, rather than the flat dark ink used on cream cards.
 	column.add_child(UIKit.display_label("NO MISSION SELECTED", 40))
 	column.add_child(UIKit.body_regular_label("Head back to the village map and walk to a place.", 20))
 	var back: Button = UIKit.button("BACK TO MAP", true, Vector2(280, 88), 20)
@@ -345,5 +350,15 @@ func _on_play() -> void:
 		return
 	if _entry.id == "home":
 		SceneRouter.goto_scene("res://scenes/ui/HomeWordCorner.tscn")
+		return
+	# Road, Church and Sari-Sari Store are the four-step Word Trail sessions. The destination
+	# is handed over through the screen's documented static entry contract, because
+	# SceneRouter replaces the whole scene.
+	if WordTrailContent.has_content(_entry.id):
+		WordTrailSession.entry_location = _entry.id
+		WordTrailSession.entry_view = "hub"
+		if not SceneRouter.goto_scene(WORD_TRAIL_SCENE):
+			WordTrailSession.entry_location = ""
+			WordTrailSession.entry_view = "hub"
 		return
 	SceneRouter.goto_scene(ACTIVITY_SCENE)

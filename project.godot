@@ -14,7 +14,7 @@ config/name="Word Quest: Secret Sentence Mission"
 config/description="An educational adventure for Grade 3 learners building English vocabulary through secret sentences."
 run/main_scene="res://scenes/ui/TitleScreen.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://assets/art/ui/landing_icon_512.png"
+config/icon="res://assets/art/ui/maglambing_app_icon.png"
 
 [autoload]
 
@@ -34,3 +34,7 @@ window/stretch/aspect="expand"
 
 renderer/rendering_method="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
+
+[word_quest]
+
+activity_review_mode=true

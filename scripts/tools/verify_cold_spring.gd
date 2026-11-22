@@ -6,10 +6,14 @@ extends SceneTree
 ##
 ## What the correction claims, and what is measured here:
 ##
-##   * the water is a **flat layered pool**: an opaque 5 cm painted bed on the ground plus one thin
-##     shader-driven sheet above it. The old 0.3 m raised, 0.6-alpha cylinder, whose own side stood
-##     as a teal wall along every edge the rocks did not cover, is gone -- and the bed still blocks
-##     the grass, so the sheet can be transparent without the ground showing through;
+##   * the water is a **basin**, not a disc painted on the grass: an opaque bowl cut into the
+##     ground (a flat deep floor 1.45 m under the site, a drop-off and a walkable beach) plus one
+##     thin shader-driven sheet above it at +0.06. The learner wades in ankle-deep and floats over
+##     the drop-off instead of standing on top of the sheet. The sheet is transparent, so the bed
+##     still has to be opaque and does not let the ground show through;
+##   * the pool is **detected as water**: a `WaterVolume3D` in the `water_volume` group reports the
+##     same bed profile the mesh is built from, and its walkable-into depth at the bank has to be
+##     shallower than the depth at the centre, or wading would be a lie;
 ##   * the rim stones are **scaled** (0.35-0.55 of `Rock_Medium_1`'s measured 3.225 x 2.260 x 2.989 m)
 ##     and their colliders scale with them -- `BuildingKit.place_centred()` measures a collider from
 ##     the unscaled bounds, so a shrunk stone would otherwise keep a full-size invisible wall;
@@ -35,6 +39,12 @@ const SITE_CENTER: Vector3 = Vector3(-11.0, 0.0, -118.0)
 const MARKER_ANCHOR: Vector3 = Vector3(-4.5, 0.0, -118.0)
 const POOL_RADIUS: float = 4.0
 const WATER_TOP_MAX: float = 0.06
+## Mirrors `WaterVolume3D`: the basin's dimensions, restated so this tool fails if the build
+## drifts from them.
+const SHORE_RADIUS: float = 4.30
+const BED_DEPTH: float = 1.45
+const SWIM_DEPTH: float = 1.0
+const WADE_DEPTH_AT_BANK: float = 0.30
 const WALK_OFFSET_X: float = 5.4
 const WALK_HALF_WIDTH: float = 1.0
 const WALK_TILES: int = 10
@@ -102,22 +112,33 @@ func _check_pool(site: Node3D) -> void:
 	if pool == null:
 		_check("SpringPool exists", false, "no node")
 		return
-	var mesh: CylinderMesh = pool.mesh as CylinderMesh
-	_check("pool bed is a cylinder of the pool radius", mesh != null and is_equal_approx(mesh.top_radius, POOL_RADIUS),
-		"radius %.3f" % (mesh.top_radius if mesh != null else 0.0))
+	var mesh: ArrayMesh = pool.mesh as ArrayMesh
+	_check("the bed is a built bowl mesh, not a flat cylinder",
+		mesh != null and mesh.get_surface_count() == 1,
+		"%s, %d surface(s)" % ["ArrayMesh" if mesh != null else "not ArrayMesh",
+			0 if mesh == null else mesh.get_surface_count()])
 	var box: AABB = _world_aabb(pool)
-	_check("pool bed is a flat disc lying on the ground", box.size.y <= WATER_TOP_MAX + 0.001,
-		"height %.3f m (was 0.30), top y %.3f" % [box.size.y, box.end.y])
+	# The bowl's own vertex bounds: 1.45 m from the deep floor up to the bank, plus the 2 cm apron
+	# sink. The failure this catches is the shape that shipped, a 5 cm painted disc.
+	_check("the bed is a basin cut into the ground, deep enough to float in",
+		box.size.y >= BED_DEPTH - 0.10,
+		"bed spans y %.2f .. %.2f (%.2f m); the old flat disc was 0.05 m" % [
+			box.position.y, box.end.y, box.size.y,
+		])
+	_check("the bank of the basin rises back to ground level",
+		absf(box.end.y) <= 0.05,
+		"highest bed point y %.3f (the grass is y 0.00)" % box.end.y)
 	_check("pool bed sits at the site centre", absf(box.get_center().x - SITE_CENTER.x) < 0.05
 		and absf(box.get_center().z - SITE_CENTER.z) < 0.05,
 		"centre (%.2f, %.2f)" % [box.get_center().x, box.get_center().z])
 	var material: StandardMaterial3D = pool.material_override as StandardMaterial3D
 	_check("pool bed is opaque (no grass shows through the water)",
 		material != null and material.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED,
-		"albedo %s" % (material.albedo_color if material != null else Color.BLACK))
+		"vertex-coloured bed" if material != null and material.vertex_color_use_as_albedo
+			else "albedo %s" % (material.albedo_color if material != null else Color.BLACK))
 	# The visible water is a separate thin sheet above the opaque bed. It is the one blended
-	# surface at the site; it must be shader-driven (ripples, depth ramp, sky tint) and it must not
-	# grow the pool's 4 m footprint.
+	# surface at the site; it must be shader-driven (ripples, depth ramp, sky tint), it must stay
+	# on the pool's 4 m footprint, and the bed under it must be a real depth below it.
 	var surface: MeshInstance3D = site.get_node_or_null("SpringWater") as MeshInstance3D
 	_check("the water sheet exists", surface != null, "SpringWater")
 	if surface != null:
@@ -126,9 +147,12 @@ func _check_pool(site: Node3D) -> void:
 			shader_material != null and shader_material.shader != null,
 			"no ShaderMaterial" if shader_material == null else shader_material.shader.resource_path)
 		var water_box: AABB = _world_aabb(surface)
-		_check("the water sheet floats just above the bed",
-			water_box.position.y > box.end.y + 0.02 and water_box.position.y < box.end.y + 0.10,
-			"bed top %.3f, sheet y %.3f" % [box.end.y, water_box.position.y])
+		var depth: float = water_box.get_center().y - box.position.y
+		_check("the sheet is a real depth above the deep floor", depth >= SWIM_DEPTH + 0.3,
+			"%.2f m of water at the centre (swimming needs %.2f m)" % [depth, SWIM_DEPTH])
+		_check("the sheet sits just above the bank, not on it",
+			absf(water_box.get_center().y - (SITE_CENTER.y + WATER_TOP_MAX)) < 0.05,
+			"sheet y %.3f, bank y %.3f" % [water_box.get_center().y, box.end.y])
 		_check("the water sheet stays inside the 4 m pool",
 			water_box.position.x >= SITE_CENTER.x - POOL_RADIUS - 0.05
 			and water_box.end.x <= SITE_CENTER.x + POOL_RADIUS + 0.05
@@ -137,16 +161,63 @@ func _check_pool(site: Node3D) -> void:
 			"x %.2f..%.2f, z %.2f..%.2f" % [
 				water_box.position.x, water_box.end.x, water_box.position.z, water_box.end.z,
 			])
-	var collider: CollisionShape3D = null
+	# Collision: the bowl's own surface, and no flat disc on top of it. The cylinder that used to be
+	# here put a 10 cm plate 4 cm over the water sheet -- that is what the avatar stood on.
+	var basin: CollisionShape3D = null
+	var flat_plate: CollisionShape3D = null
 	for child: Node in site.get_node("ColdSpringBody").get_children():
 		var candidate: CollisionShape3D = child as CollisionShape3D
-		if candidate != null and candidate.shape is CylinderShape3D:
-			collider = candidate
-	_check("the pool keeps its walk-through shallow collider",
-		collider != null and (collider.shape as CylinderShape3D).radius > POOL_RADIUS - 0.01,
-		"" if collider == null else "radius %.2f, height %.2f" % [
-			(collider.shape as CylinderShape3D).radius, (collider.shape as CylinderShape3D).height,
+		if candidate == null:
+			continue
+		if candidate.name == "BasinCollider":
+			basin = candidate
+		if candidate.shape is CylinderShape3D:
+			flat_plate = candidate
+	_check("the pool collides as the bowl it is drawn as",
+		basin != null and basin.shape is ConcavePolygonShape3D,
+		"no BasinCollider" if basin == null else "%d triangles" % (
+			(basin.shape as ConcavePolygonShape3D).get_faces().size() / 3
+		))
+	_check("no flat walk-on plate is left over the water", flat_plate == null,
+		"a %s collider still spans the pool" % flat_plate.name if flat_plate != null else "removed")
+	_check_volume(site)
+
+
+## The volume the avatar reads its depth from, and the profile it reports. Numbers, not the claim
+## that some Area3D exists.
+func _check_volume(site: Node3D) -> void:
+	var volume: Node = site.get_node_or_null("WaterVolume")
+	_check("the spring registers a water volume", volume != null and volume.is_in_group("water_volume"),
+		"WaterVolume" if volume != null else "no node")
+	if volume == null:
+		return
+	var water: WaterVolume3D = volume as WaterVolume3D
+	if water == null:
+		_check("the volume is a WaterVolume3D", false, "wrong script")
+		return
+	_check("the volume's surface matches the sheet",
+		absf(water.surface_y - (SITE_CENTER.y + WATER_TOP_MAX)) < 0.01,
+		"surface y %.3f" % water.surface_y)
+	var centre: Vector3 = SITE_CENTER
+	var bank: Vector3 = SITE_CENTER + Vector3(SHORE_RADIUS - 0.4, 0.0, 0.0)
+	var mid: Vector3 = SITE_CENTER + Vector3(3.4, 0.0, 0.0)
+	_check("the middle of the pool is deep enough to swim",
+		water.is_deep_at(centre), "depth %.2f m at the centre" % water.depth_at(centre))
+	_check("the bank is shallow enough to wade in",
+		water.depth_at(bank) > 0.02 and water.depth_at(bank) < WADE_DEPTH_AT_BANK
+			and not water.is_deep_at(bank),
+		"depth %.2f m %.2f m from the centre" % [water.depth_at(bank), SHORE_RADIUS - 0.4])
+	_check("the beach gets deeper step by step",
+		water.depth_at(mid) > water.depth_at(bank) and water.depth_at(centre) > water.depth_at(mid),
+		"%.2f -> %.2f -> %.2f m" % [
+			water.depth_at(bank), water.depth_at(mid), water.depth_at(centre),
 		])
+	_check("the float line sits inside the water column at the centre",
+		water.float_feet_y() > water.bed_at(centre) + 0.05,
+		"feet float %.2f m above the floor" % (water.float_feet_y() - water.bed_at(centre)))
+	_check("the volume only covers the pool",
+		water.contains_xz(centre) and not water.contains_xz(centre + Vector3(9.0, 0.0, 0.0)),
+		"radius %.2f m" % SHORE_RADIUS)
 
 
 ## One board per location: the marker's. The second 3.2 m board built by `_build_cold_spring_sign()`
@@ -193,9 +264,15 @@ func _check_stones(site: Node3D) -> void:
 	# stone box (an invisible wall ~1.5 m outside its own stone) cannot pass.
 	var oversized: Array[String] = []
 	var widest_collider: float = 0.0
+	var safety_floor: CollisionShape3D = null
 	for collider: Node in site.get_node("ColdSpringBody").get_children():
 		var shape_node: CollisionShape3D = collider as CollisionShape3D
 		if shape_node == null or not (shape_node.shape is BoxShape3D):
+			continue
+		# The basin's own safety floor is the one box that is meant to be wide: it is a bottom
+		# boundary under the bowl, not a stone's collider. Checked separately below.
+		if shape_node.name == "BasinFloor":
+			safety_floor = shape_node
 			continue
 		var effective: float = (shape_node.shape as BoxShape3D).size.x * shape_node.transform.basis.get_scale().x
 		widest_collider = maxf(widest_collider, effective)
@@ -205,6 +282,14 @@ func _check_stones(site: Node3D) -> void:
 		"widest collision box in the site: %.2f m (an unscaled stone would be %.2f)" % [
 			widest_collider, ROCK_X_SIZE,
 		] if oversized.is_empty() else "oversized: %s" % ", ".join(oversized))
+	# A fall through the basin must not become a fall out of the world. The floor has to be under
+	# the deep bed, not through it.
+	var floor_top: float = -INF
+	if safety_floor != null and safety_floor.shape is BoxShape3D:
+		floor_top = safety_floor.position.y + (safety_floor.shape as BoxShape3D).size.y * 0.5
+	_check("the basin has a safe bottom boundary under its floor",
+		floor_top < SITE_CENTER.y - BED_DEPTH, 
+		"floor top y %.2f, bed y %.2f" % [floor_top, SITE_CENTER.y - BED_DEPTH])
 
 
 func _check_walk(site: Node3D) -> void:

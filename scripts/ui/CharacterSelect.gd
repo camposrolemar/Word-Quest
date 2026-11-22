@@ -2,7 +2,8 @@ extends Control
 ## Character selection and player-name entry.
 ##
 ## Uses a 3D village backdrop with real-time previews of the Boy and Girl characters.
-## Writes the chosen name and character through GameState, then continues to the Player Hub.
+## Writes the chosen name and character through GameState, then continues to the Player Hub,
+## which is the way into the 3D village. Day 1 HOME is entered from the village itself.
 
 const TITLE_SCREEN_SCENE: String = "res://scenes/ui/TitleScreen.tscn"
 const HUB_SCENE: String = "res://scenes/ui/PlayerHub.tscn"
@@ -21,6 +22,9 @@ var girl_preview: Player3D = null
 
 var _selected_id: String = ""
 var _selection_state: Dictionary = {"boy": false, "girl": false}
+var _saved_name: String = ""
+var _saved_char: String = ""
+var _was_new_profile: bool = false
 
 func _ready() -> void:
 	UIKit.fill(self)
@@ -38,10 +42,15 @@ func _ready() -> void:
 		# Full profile restoration
 		_selected_id = CharacterProfiles.normalize_id(GameState.character_id)
 		name_input.text = GameState.player_name
+		_saved_name = GameState.player_name
+		_saved_char = GameState.character_id
 	else:
 		# Incomplete or new profile: start fresh
 		_selected_id = ""
 		name_input.text = ""
+		_was_new_profile = true
+		_saved_name = ""
+		_saved_char = ""
 
 	_selection_state["boy"] = (_selected_id == "boy")
 	_selection_state["girl"] = (_selected_id == "girl")
@@ -62,12 +71,6 @@ func _setup_3d_world() -> void:
 		default_player.free()
 	village.hub_mode = true
 	viewport.add_child(village)
-	
-	# Hide any NPCs that might have spawned.
-	for child in village.get_children():
-		if "NPC" in child.name:
-			child.visible = false
-			child.process_mode = Node.PROCESS_MODE_DISABLED
 	
 	# 2. Create Previews
 	boy_preview = _create_preview("boy", Vector3(-1.7, 0.0, 0.0))
@@ -166,8 +169,17 @@ func _on_start_pressed() -> void:
 	if name_text.is_empty():
 		# This is a fallback; the button should be disabled.
 		return
+	# A genuinely new player is one whose name or character differs from the saved
+	# profile (or where no saved profile existed). Reset progress in that case so a
+	# new character never inherits a previous player's stars, XP or completed sessions.
+	var is_new_player: bool = _was_new_profile \
+		or name_text != _saved_name \
+		or CharacterProfiles.normalize_id(_selected_id) != CharacterProfiles.normalize_id(_saved_char)
+	if is_new_player:
+		GameState.reset_progress()
 	var character: String = CharacterProfiles.normalize_id(_selected_id)
 	if not GameState.set_profile(name_text, character):
+		push_warning("[CharacterSelect] Profile updated in memory but could not be saved.")
 		return
 	if not GameState.save_progress():
 		push_warning("[CharacterSelect] Profile updated in memory but could not be saved.")

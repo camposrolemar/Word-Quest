@@ -44,46 +44,53 @@ text = "CHOOSE YOUR CHARACTER"
 
 [node name="BackButton" type="Button" parent="UI_Layer"]
 anchor_left = 0.02
-anchor_top = 0.04
+anchor_top = 0.0
 anchor_right = 0.15
-anchor_bottom = 0.15
+anchor_bottom = 0.0
+offset_top = 8.0
+offset_bottom = 96.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("2_chunky")
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(120, 88)
 text = "BACK"
 is_primary = false
 
 [node name="BoyButton" type="Button" parent="UI_Layer"]
 anchor_left = 0.20
-anchor_top = 0.70
+anchor_top = 1.0
 anchor_right = 0.325
-anchor_bottom = 0.78
+anchor_bottom = 1.0
+offset_top = -250.0
+offset_bottom = -162.0
 grow_horizontal = 2
 grow_vertical = 2
-custom_minimum_size = Vector2(150, 64)
+custom_minimum_size = Vector2(140, 88)
 script = ExtResource("2_chunky")
 text = "BOY"
 is_primary = false
 
 [node name="GirlButton" type="Button" parent="UI_Layer"]
 anchor_left = 0.675
-anchor_top = 0.70
+anchor_top = 1.0
 anchor_right = 0.80
-anchor_bottom = 0.78
+anchor_bottom = 1.0
+offset_top = -250.0
+offset_bottom = -162.0
 grow_horizontal = 2
 grow_vertical = 2
-custom_minimum_size = Vector2(150, 64)
+custom_minimum_size = Vector2(140, 88)
 script = ExtResource("2_chunky")
 text = "GIRL"
 is_primary = false
 
 [node name="NamePrompt" type="Label" parent="UI_Layer"]
-anchors_preset = 5
 anchor_left = 0.5
-anchor_top = 0.75
+anchor_top = 1.0
 anchor_right = 0.5
-anchor_bottom = 0.79
+anchor_bottom = 1.0
+offset_top = -202.0
+offset_bottom = -178.0
 grow_horizontal = 2
 grow_vertical = 2
 horizontal_alignment = 1
@@ -91,9 +98,11 @@ text = "What's your name?"
 
 [node name="NameInput" type="LineEdit" parent="UI_Layer"]
 anchor_left = 0.35
-anchor_top = 0.80
+anchor_top = 1.0
 anchor_right = 0.65
-anchor_bottom = 0.86
+anchor_bottom = 1.0
+offset_top = -172.0
+offset_bottom = -126.0
 grow_horizontal = 2
 grow_vertical = 2
 placeholder_text = "Type your name"
@@ -102,13 +111,15 @@ alignment = 1
 
 [node name="StartButton" type="Button" parent="UI_Layer"]
 anchor_left = 0.35
-anchor_top = 0.88
+anchor_top = 1.0
 anchor_right = 0.65
-anchor_bottom = 0.95
+anchor_bottom = 1.0
+offset_top = -114.0
+offset_bottom = -26.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("2_chunky")
-custom_minimum_size = Vector2(0, 54)
+custom_minimum_size = Vector2(0, 88)
 text = "START MY JOURNEY"
 is_primary = true
 disabled = true

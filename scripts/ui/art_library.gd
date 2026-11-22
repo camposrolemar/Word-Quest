@@ -5,7 +5,8 @@ extends RefCounted
 ## Every SVG is preloaded here rather than scattered across screens, so a missing or
 ## renamed file fails in one obvious place instead of producing a silently blank panel in
 ## whichever screen happened to load it first. This is also the only place that knows how
-## a texture turns into a 9-sliced StyleBoxTexture.
+## a texture turns into a 9-sliced StyleBoxTexture (buttons and the slider rail, which are
+## still art) and how the shared flat cream panel is assembled for everything else.
 ##
 ## The artwork is deliberately plain SVG with no runtime dependency: Godot's built-in
 ## importer rasterises it at build time, so the APK carries textures and never touches the
@@ -35,7 +36,16 @@ const UI_ICON_TASK: Texture2D = preload("res://assets/art/ui/menu_icon_task.svg"
 ## menu_icon_* family, so the six activity cards share one icon weight.
 const UI_ACTIVITY_SOUND: Texture2D = preload("res://assets/art/ui/activity_icon_sound.svg")
 const UI_ACTIVITY_SENTENCE: Texture2D = preload("res://assets/art/ui/activity_icon_sentence.svg")
+# The two Day 1 HOME choices. Rendered from real 3D models (leather-and-paper storybook,
+# spiral notebook and pencil) by scripts/tools/render_home_icons.gd, then baked to transparent
+# PNGs: the shipped game does no 3D rendering for these, and Android gets two ordinary
+# textures. Rendered from the same camera and light rig, so they read as one pair.
+const UI_ICON_DISCUSSION: Texture2D = preload("res://assets/art/ui/home_icon_discussion.png")
+const UI_ICON_ACTIVITY: Texture2D = preload("res://assets/art/ui/home_icon_activity.png")
 const UI_PADLOCK: Texture2D = preload("res://assets/art/ui/padlock.svg")
+# Retired surface art. No stylebox draws parchment_panel.svg or the wood_* files any more
+# -- the shared cream card replaced them -- but the constants stay because verify() still
+# loads every shipped SVG, and the files stay on disk so no art reference can break.
 const UI_PARCHMENT: Texture2D = preload("res://assets/art/ui/parchment_panel.svg")
 const UI_STAR: Texture2D = preload("res://assets/art/ui/star.svg")
 const UI_STARBURST: Texture2D = preload("res://assets/art/ui/starburst.svg")
@@ -56,19 +66,16 @@ const UI_CARD_GREEN: Texture2D = preload("res://assets/art/ui/card_green.svg")
 
 ## Settings controls. Godot's engine-default CheckBox tick is a flat grey square and its
 ## HSlider uses a plain grey grabber on an invisible track -- both read as foreign controls
-## dropped onto a parchment card, so the tick pair and the slider rail are hand-authored to
-## the same carved language as everything else.
+## dropped onto a cream card, so the tick pair and the slider rail are hand-authored to
+## the same rounded language as everything else.
 const UI_CHECKBOX_OFF: Texture2D = preload("res://assets/art/ui/checkbox_off.svg")
 const UI_CHECKBOX_ON: Texture2D = preload("res://assets/art/ui/checkbox_on.svg")
 const UI_SLIDER_TRACK: Texture2D = preload("res://assets/art/ui/slider_track.svg")
 const UI_SLIDER_FILL: Texture2D = preload("res://assets/art/ui/slider_fill.svg")
 const UI_SLIDER_THUMB: Texture2D = preload("res://assets/art/ui/slider_thumb.svg")
-## Header banner board, authored at a header-friendly aspect instead of stretching
-## wood_sign.svg (1024x320) across a 9:1 panel.
+# Retired band art, kept for verify() only: the header and footer bands are flat cream
+# surfaces now and no stylebox 9-slices these any more.
 const UI_SIGN_BOARD: Texture2D = preload("res://assets/art/ui/sign_board.svg")
-
-## The activity footer's action plank: same carved language as sign_board.svg but authored
-## at 7:1 to suit a wide, short band.
 const UI_FOOTER_PLANK: Texture2D = preload("res://assets/art/ui/footer_plank.svg")
 
 ## The hub's profile board: a cream rounded panel with a thick carved contour and a soft
@@ -134,15 +141,11 @@ const CHAR_SELECT_PLAQUE: Texture2D = preload("res://assets/art/backgrounds/char
 ## Green foliage "START MY JOURNEY" button, lettering baked in to match the reference.
 const CHAR_SELECT_START: Texture2D = preload("res://assets/art/backgrounds/char_select_start.png")
 
-## Hero figures for the landing page. Deliberately separate from the legacy 2D
-## avatars: these are read at ~300px tall on the title screen, so they carry far more
-## costume and face detail than the in-game map sprites need.
+## Hero figures for the landing page. Deliberately separate from the in-game
+## character sprites: these are read at ~300px tall on the title screen, so they carry far
+## more costume and face detail than the small map portraits need.
 const TITLE_BOY: Texture2D = preload("res://assets/art/characters/title_boy.svg")
 const TITLE_GIRL: Texture2D = preload("res://assets/art/characters/title_girl.svg")
-
-## Tiled across the scrolling map world so the meadow keeps real surface texture while
-## staying a live 2D world rather than one static image.
-const MAP_GRASS: Texture2D = preload("res://assets/art/map/ground_grass.svg")
 
 const CHARACTERS: Dictionary = {
 	"ana": preload("res://assets/art/characters/ana.svg"),
@@ -185,16 +188,11 @@ const WORDS: Dictionary = {
 ## art is actually used on, so the top and bottom slices overlapped on every button and
 ## duplicated the painted drop shadow into a dark blob hanging off the bottom edge.
 const BUTTON_MARGIN: float = 26.0
-const ROW_MARGIN_H: float = 72.0
-const ROW_MARGIN_V: float = 60.0
-const CARD_MARGIN: float = 28.0
-const SIGN_MARGIN: float = 90.0
 
 ## 9-slice margins for the compact art. Each of those files draws its dark silhouette edge to
 ## edge precisely so these values only ever capture painted pixels.
 const COMPACT_MARGIN: float = 40.0
 const CARD_ART_MARGIN: float = 44.0
-const HEADER_SIGN_MARGIN: float = 50.0
 ## slider_track.svg / slider_fill.svg are authored 96x28 with their groove symmetric about
 ## y=14, so a 14px vertical slice gives a top cap, a ZERO-height middle band and a bottom
 ## cap that re-butt into the groove exactly as drawn. Slicing vertically any other amount
@@ -319,49 +317,51 @@ static func button_styles(kind: String) -> Dictionary:
 	}
 
 
-## Parchment content card. Same split as button_box: the 46px slice border is not also
-## the padding, or every card would claim a 92px minimum in each direction.
+## The one shared panel surface, used by every helper below so no screen can drift into
+## a look of its own. Warm cream fill, a single 2px dark-chocolate contour, one rounded
+## radius and one soft shadow: the approved Player Hub card, restated once here.
 ##
-## The content margins MUST clear the parchment's own drawn inset. parchment_panel.svg
-## draws its wood frame at x/y=4 and its parchment inset at x/y=26 with a 5px contour, so
-## the visible border line sits about 28.5px in. The old margins were 20px horizontal and
-## 14px vertical -- inside the border -- which is why every label on My Progress, In
-## Progress and Level Complete had a line drawn straight through it.
-static func card_box() -> StyleBoxTexture:
-	var box: StyleBoxTexture = StyleBoxTexture.new()
-	box.texture = UI_PARCHMENT
-	box.texture_margin_left = CARD_MARGIN
-	box.texture_margin_right = CARD_MARGIN
-	box.texture_margin_top = CARD_MARGIN
-	box.texture_margin_bottom = CARD_MARGIN
-	box.content_margin_left = 20.0
-	box.content_margin_right = 20.0
-	box.content_margin_top = 14.0
-	box.content_margin_bottom = 14.0
-	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
-	box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+## The colours themselves live in UITheme (COLOR_CARD_*), which is the layer every screen
+## already reads its palette from; this builder only assembles them.
+##
+## Content margins are the REAL padding. Godot lays a PanelContainer out from
+## content_margin_* alone, so a flat card occupies exactly the space its 9-sliced
+## predecessor did -- only the drawn edge moves, from a painted contour about 28px in to
+## a 2px line at the border.
+static func _cream_card(radius: float, pad_h: float, pad_v: float) -> StyleBoxFlat:
+	var box: StyleBoxFlat = StyleBoxFlat.new()
+	box.bg_color = UITheme.COLOR_CARD_FILL
+	box.set_border_width_all(2)
+	box.border_color = UITheme.COLOR_CARD_EDGE
+	box.set_corner_radius_all(int(radius))
+	box.content_margin_left = pad_h
+	box.content_margin_right = pad_h
+	box.content_margin_top = pad_v
+	box.content_margin_bottom = pad_v
+	box.shadow_color = UITheme.COLOR_CARD_SHADOW
+	box.shadow_size = 8
+	box.shadow_offset = Vector2(0.0, 3.0)
 	return box
 
 
-## Carved wooden signboard, for banners and headers. `margin` is the 9-slice border; a
-## smaller value lets a board hug its text instead of reserving a fixed 90px frame.
+## Content card. The carved wood frame + painted parchment inset this used to 9-slice
+## (parchment_panel.svg, 28px margin) is gone; the surface is the shared flat cream card.
 ##
-## Content margins clear the plank's own carved rim (wood_sign.svg draws its inner rim
-## about 31px in). Padding less than that put the lettering on top of the rim.
-static func sign_box(margin: float = SIGN_MARGIN) -> StyleBoxTexture:
-	var box: StyleBoxTexture = StyleBoxTexture.new()
-	box.texture = UI_WOOD_SIGN
-	box.texture_margin_left = margin
-	box.texture_margin_right = margin
-	box.texture_margin_top = margin
-	box.texture_margin_bottom = margin
-	box.content_margin_left = 34.0
-	box.content_margin_right = 34.0
-	box.content_margin_top = 16.0
-	box.content_margin_bottom = 16.0
-	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
-	box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
-	return box
+## The margins here are only a default: UIKit.padded_card() and Location Preview both
+## set all four explicitly, which is why this default can be roomier than the 20/14 the
+## old texture shipped with without moving a single control.
+static func card_box() -> StyleBoxFlat:
+	return _cream_card(16.0, 24.0, 18.0)
+
+
+## Banner panel for headers and name signs. The carved wooden signboard this used to
+## build (wood_sign.svg at a 90px slice) is gone: a banner now reads as a cream panel
+## with the same contour as every other surface.
+##
+## It deliberately takes no slice argument any more -- there is no 9-slice left to size.
+## Callers that need their own room override the content margins, exactly as before.
+static func sign_box() -> StyleBoxFlat:
+	return _cream_card(14.0, 36.0, 18.0)
 
 
 ## Compact action button, for controls that cannot reach the 116px that BUTTON_MARGIN's 58px
@@ -429,61 +429,21 @@ static func character_card_box(selected: bool) -> StyleBoxTexture:
 	return _slice(UI_CARD_GREEN if selected else UI_CARD_CREAM, CARD_ART_MARGIN, CARD_ART_MARGIN, 16.0, 16.0, 12.0, 12.0)
 
 
-## Screen-header banner board.
-static func header_sign_box() -> StyleBoxTexture:
-	return _slice(UI_SIGN_BOARD, HEADER_SIGN_MARGIN, HEADER_SIGN_MARGIN, 30.0, 30.0, 8.0, 8.0)
+## The header board for an activity session: the shared cream surface, with enough
+## vertical room for the title, subtitle and score line to breathe.
+static func banner_sign_box() -> StyleBoxFlat:
+	return _cream_card(14.0, 40.0, 24.0)
 
 
-## The header board for a banner that is only about 100px tall.
+## Activity action bar.
 ##
-## header_sign_box() slices sign_board.svg at 50px, which is right for its carved corners
-## but means a 100px banner has 2 x 50 = the whole height: the middle band collapses to
-## zero and the top and bottom corner slices butt against each other, which shows as a dark
-## seam and a smeared end. Slicing at 30 leaves a real middle band to stretch, so the
-## gradient stays continuous across the full width.
-static func banner_sign_box() -> StyleBoxTexture:
-	return _slice(UI_SIGN_BOARD, 38.0, 38.0, 40.0, 40.0, 6.0, 6.0)
-
-
-## Wide, short footer plank for the activity action bar.
-##
-## Its own asset rather than a stretched sign: the signs are 4:1, the footer is about 10:1,
-## and 9-slicing a 4:1 texture into a 10:1 slot squashes the middle band vertically and
-## stretches it horizontally at the same time, which flattens the grain. footer_plank.svg is
-## authored at 7:1 so the distortion is small, and it carries the same carved silhouette,
-## rim and corner bolts so header and footer still read as a matched pair.
-const FOOTER_PLANK_MARGIN: float = 34.0
-
-static func footer_plank_box(pad_h: float = 30.0, pad_v: float = 10.0) -> StyleBoxTexture:
-	return _slice(UI_FOOTER_PLANK, FOOTER_PLANK_MARGIN, FOOTER_PLANK_MARGIN, pad_h, pad_h, pad_v, pad_v)
-
-
-## Footer plank sized so the hint message clears the painted bolts.
-##
-## footer_plank.svg is 1006px wide with its bolts at cx 52 / cx 972, r 12 and a 5px stroke, so
-## each bolt's painted outer edge sits 37.5px from its end of the art. The activity frame is
-## 1240px wide (1280 less the 20px page margins), which scales that art by ~1.233 and puts the
-## left bolt's outer edge at x~82 and the right bolt's at x~1180. footer_plank_box()'s flat 30px
-## padding therefore started the hint text at x=30 -- underneath the left bolt, which is what
-## made the message look like it was falling off the edge of the board.
-##
-## 92 clears the left bolt with ~10px to spare; 68 clears the right one, so CHECK still sits
-## inside the carved rim rather than straddling the bolt.
-static func footer_hint_box(pad_left: float = 92.0, pad_right: float = 68.0, pad_v: float = 10.0) -> StyleBoxTexture:
-	return _slice(UI_FOOTER_PLANK, FOOTER_PLANK_MARGIN, FOOTER_PLANK_MARGIN, pad_left, pad_right, pad_v, pad_v)
-
-
-## Wide footer plank whose grain NEVER stretches.
-##
-## wood_sign.svg is 4:1, so 9-slicing it across a full-width footer squashed the middle band
-## vertically and stretched it horizontally at the same time -- the grain came out smeared
-## and the corner bolts pulled apart. wood_plank.svg is authored tileable and used through
-## AXIS_STRETCH_MODE_TILE, so the middle repeats instead of scaling, which keeps the grain
-## the same size whatever width the footer is.
-static func plank_box(pad_h: float = 30.0, pad_v: float = 10.0) -> StyleBoxTexture:
-	var box: StyleBoxTexture = _slice(UI_WOOD_PLANK, 40.0, 40.0, pad_h, pad_h, pad_v, pad_v)
-	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
-	box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+## Explicit left and right padding rather than one symmetric value: the hint column
+## starts clear of the left edge, and CHECK keeps the safe margin from the right edge it
+## had when this band was a carved plank with painted bolts to dodge. `pad_v` keeps the
+## band at the documented 84px floor (56px of buttons + 2 x 14px padding).
+static func footer_hint_box(pad_left: float = 40.0, pad_right: float = 68.0, pad_v: float = 14.0) -> StyleBoxFlat:
+	var box: StyleBoxFlat = _cream_card(14.0, pad_left, pad_v)
+	box.content_margin_right = pad_right
 	return box
 
 
@@ -522,24 +482,70 @@ static func hub_row_styles() -> Dictionary:
 ## Content margins are deliberately separate from the 28px slice: the hero row carries an
 ## icon and two lines, while a utility tile sets its own fuller padding in screen code.
 static func hub_button_styles(kind: String = "secondary") -> Dictionary:
-	var texture: Texture2D = UI_HUB_BUTTON_GREEN if kind == "primary" else UI_HUB_BUTTON_CREAM
+	var primary: bool = (kind == "primary")
+	var fill_normal: Color
+	var fill_hover: Color
+	var fill_pressed: Color
+	var fill_disabled: Color
+	if primary:
+		fill_normal = UITheme.COLOR_GREEN_PRIMARY
+		fill_hover = UITheme.COLOR_GREEN_HOVER
+		fill_pressed = UITheme.COLOR_GREEN_PRESSED
+		fill_disabled = Color(0.78, 0.92, 0.82)
+	else:
+		fill_normal = UITheme.COLOR_PARCHMENT
+		fill_hover = UITheme.COLOR_TAN_HOVER
+		fill_pressed = UITheme.COLOR_TAN_PRESSED
+		fill_disabled = Color(0.85, 0.82, 0.75, 0.75)
+
+	var border: Color = UITheme.COLOR_WOOD_DARK
+	var radius: int = 16 if primary else 14
+	var border_w: int = 2
+	var shadow_alpha: float = 0.22 if primary else 0.16
+	var pad_h: int = 16 if primary else 12
+	var pad_v: int = 10 if primary else 6
+	var shadow_sz: int = 6
+	var shadow_off: Vector2 = Vector2(0.0, 3.0)
+
+	var normal: StyleBoxFlat = StyleBoxFlat.new()
+	normal.bg_color = fill_normal
+	normal.set_border_width_all(border_w)
+	normal.border_color = border
+	normal.set_corner_radius_all(radius)
+	normal.shadow_color = Color(0.12, 0.08, 0.04, shadow_alpha)
+	normal.shadow_size = shadow_sz
+	normal.shadow_offset = shadow_off
+	normal.content_margin_left = pad_h
+	normal.content_margin_right = pad_h
+	normal.content_margin_top = pad_v
+	normal.content_margin_bottom = pad_v
+
+	var hover: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+	hover.bg_color = fill_hover
+	hover.shadow_size = shadow_sz + 2
+	hover.shadow_offset = Vector2(0.0, 4.0)
+
+	var pressed: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = fill_pressed
+	pressed.shadow_size = 3
+	pressed.shadow_offset = Vector2(0.0, 1.0)
+
+	var hover_pressed: StyleBoxFlat = pressed.duplicate() as StyleBoxFlat
+	hover_pressed.bg_color = fill_pressed
+
+	var disabled: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+	disabled.bg_color = fill_disabled
+	disabled.shadow_size = 0
+	disabled.shadow_offset = Vector2.ZERO
+
 	return {
-		"normal": _slice(texture, HUB_BUTTON_MARGIN, HUB_BUTTON_MARGIN, 22.0, 22.0, 8.0, 8.0),
-		"hover": _slice(texture, HUB_BUTTON_MARGIN, HUB_BUTTON_MARGIN, 22.0, 22.0, 8.0, 8.0,
-			Color(1.06, 1.06, 1.04)),
-		"pressed": _slice(texture, HUB_BUTTON_MARGIN, HUB_BUTTON_MARGIN + 3.0, 22.0, 22.0, 11.0, 11.0,
-			Color(0.88, 0.87, 0.83)),
-		"hover_pressed": _slice(texture, HUB_BUTTON_MARGIN, HUB_BUTTON_MARGIN + 3.0, 22.0, 22.0, 11.0, 11.0,
-			Color(0.88, 0.87, 0.83)),
-		"disabled": _slice(texture, HUB_BUTTON_MARGIN, HUB_BUTTON_MARGIN, 22.0, 22.0, 8.0, 8.0,
-			Color(0.73, 0.71, 0.67, 0.85)),
+		"normal": normal,
+		"hover": hover,
+		"pressed": pressed,
+		"hover_pressed": hover_pressed,
+		"disabled": disabled,
 		"focus": StyleBoxEmpty.new(),
 	}
-
-
-## Horizontal plank, for the hub menu rows.
-static func row_box() -> StyleBoxTexture:
-	return _slice(UI_WOOD_ROW, ROW_MARGIN_H, ROW_MARGIN_V, 30.0, 30.0, 10.0, 10.0)
 
 
 ## The hero PLAY button plank. 54px border, generous content padding so the word has room.

@@ -1,0 +1,811 @@
+{
+  "schema_version": 1,
+  "location_id": "church",
+  "day_index": 3,
+  "title": "The Kindness Words at Church",
+  "target_words": [
+    "they",
+    "went",
+    "to",
+    "the",
+    "we"
+  ],
+  "learning_competency": "Identify high-frequency words accurately; identify parts of simple sentences (who/what and what they do); comprehend story characters and setting.",
+  "learning_objectives": [
+    "Identify at least 4 of 5 target words.",
+    "Find target words in church-related sentences and read one sentence with audio support.",
+    "Listen carefully and show respect for the setting."
+  ],
+  "daily": {
+    "title": "My Daily Word Warm-Up",
+    "time": "5 minutes",
+    "instructions": "Listen carefully to the word spoken by the app. Choose the correct word from the two choices, then read it aloud.",
+    "encouragement": "Great job! Listen carefully, recognize your church words, and keep trying. You are ready to begin the Church Word Path!",
+    "items": [
+      {
+        "kind": "listen_choice",
+        "spoken": "they",
+        "choices": [
+          "they",
+          "went"
+        ],
+        "answer": "they"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "went",
+        "choices": [
+          "to",
+          "went"
+        ],
+        "answer": "went"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "to",
+        "choices": [
+          "the",
+          "to"
+        ],
+        "answer": "to"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "the",
+        "choices": [
+          "we",
+          "the"
+        ],
+        "answer": "the"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "we",
+        "choices": [
+          "they",
+          "we"
+        ],
+        "answer": "we"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "they",
+        "choices": [
+          "the",
+          "they"
+        ],
+        "answer": "they"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "to",
+        "choices": [
+          "to",
+          "we"
+        ],
+        "answer": "to"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "went",
+        "choices": [
+          "went",
+          "they"
+        ],
+        "answer": "went"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "we",
+        "choices": [
+          "the",
+          "we"
+        ],
+        "answer": "we"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "the",
+        "choices": [
+          "to",
+          "the"
+        ],
+        "answer": "the"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "step1",
+      "label": "LEARN",
+      "title": "Church Word Path",
+      "instructions": "Tap LISTEN to hear the word spoken by the app. Read the three words displayed on the stepping stones. Tap the word that matches what you heard. If your answer is correct, the character moves forward one step toward the church. If your answer is incorrect, listen again and try once more. Tap REPLAY if you need to hear the word again.",
+      "remember": "Recognize the target words and complete the path to the church.",
+      "parts": [
+        {
+          "title": "Church Word Path",
+          "instructions": "Tap the word that matches what you heard.",
+          "items": [
+            {
+              "kind": "listen_choice",
+              "spoken": "they",
+              "choices": [
+                "went",
+                "they",
+                "we"
+              ],
+              "answer": "they"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "went",
+              "choices": [
+                "to",
+                "went",
+                "the"
+              ],
+              "answer": "went"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "to",
+              "choices": [
+                "they",
+                "the",
+                "to"
+              ],
+              "answer": "to"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "the",
+              "choices": [
+                "we",
+                "went",
+                "the"
+              ],
+              "answer": "the"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "we",
+              "choices": [
+                "they",
+                "to",
+                "we"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "they",
+              "choices": [
+                "the",
+                "they",
+                "went"
+              ],
+              "answer": "they"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "to",
+              "choices": [
+                "to",
+                "we",
+                "the"
+              ],
+              "answer": "to"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "went",
+              "choices": [
+                "they",
+                "went",
+                "we"
+              ],
+              "answer": "went"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "we",
+              "choices": [
+                "went",
+                "the",
+                "we"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "the",
+              "choices": [
+                "to",
+                "the",
+                "they"
+              ],
+              "answer": "the"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step2",
+      "label": "EXPLORE",
+      "title": "Church Word Match",
+      "instructions": "Look at the church scene and the three printed word choices on the screen. Tap LISTEN to hear the target word spoken by the app. Read the three word choices carefully. Tap the word that matches what you heard. If your answer is correct, a star appears on the screen.",
+      "remember": "Can you find all five target words in the sentences?",
+      "parts": [
+        {
+          "title": "Part 1 - Listen and Choose",
+          "instructions": "Tap the word that matches what you heard.",
+          "items": [
+            {
+              "kind": "listen_choice",
+              "spoken": "they",
+              "choices": [
+                "went",
+                "they",
+                "we"
+              ],
+              "answer": "they"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "went",
+              "choices": [
+                "to",
+                "went",
+                "the"
+              ],
+              "answer": "went"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "to",
+              "choices": [
+                "they",
+                "the",
+                "to"
+              ],
+              "answer": "to"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "the",
+              "choices": [
+                "we",
+                "went",
+                "the"
+              ],
+              "answer": "the"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "we",
+              "choices": [
+                "they",
+                "to",
+                "we"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "they",
+              "choices": [
+                "the",
+                "they",
+                "went"
+              ],
+              "answer": "they"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "to",
+              "choices": [
+                "to",
+                "we",
+                "the"
+              ],
+              "answer": "to"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "went",
+              "choices": [
+                "they",
+                "went",
+                "we"
+              ],
+              "answer": "went"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "we",
+              "choices": [
+                "went",
+                "the",
+                "we"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "the",
+              "choices": [
+                "to",
+                "the",
+                "they"
+              ],
+              "answer": "the"
+            }
+          ]
+        },
+        {
+          "title": "Part 2 - Church-Themed Sentence Practice",
+          "instructions": "Listen to the sentence and find the requested word.",
+          "items": [
+            {
+              "kind": "find_sentence",
+              "sentence": "They went to the church.",
+              "target": "they",
+              "choices": [
+                "went",
+                "they",
+                "church"
+              ],
+              "answer": "they"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They went to the church.",
+              "target": "went",
+              "choices": [
+                "to",
+                "went",
+                "the"
+              ],
+              "answer": "went"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They went to the church.",
+              "target": "to",
+              "choices": [
+                "they",
+                "church",
+                "to"
+              ],
+              "answer": "to"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They went to the church.",
+              "target": "the",
+              "choices": [
+                "went",
+                "the",
+                "they"
+              ],
+              "answer": "the"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We went to the church.",
+              "target": "we",
+              "choices": [
+                "the",
+                "we",
+                "went"
+              ],
+              "answer": "we"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step3",
+      "label": "SIMULATE",
+      "title": "The Kindness Words at Church",
+      "instructions": "Listen carefully as the app reads, \"They went to the church.\" Look at the sentence and the picture of the church. Tap the word requested by the app: they, went, or to. Listen to the sentence again and follow the words from left to right. Practice recognizing all five target words.",
+      "remember": "Read carefully to understand who the sentence is about and what happened. Always show respect when visiting community places!",
+      "parts": [
+        {
+          "title": "Part 1 - Listen and Tap the Correct Word",
+          "instructions": "Tap the word named by the app.",
+          "items": [
+            {
+              "kind": "follow_words",
+              "sentence": "They went to the church.",
+              "request": "they",
+              "answer": "they"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "They went to the church.",
+              "request": "went",
+              "answer": "went"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "They went to the church.",
+              "request": "to",
+              "answer": "to"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "They went to the church.",
+              "request": "the",
+              "answer": "the"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "They went to the church.",
+              "request": "church",
+              "answer": "church"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "We went to the church.",
+              "request": "we",
+              "answer": "we"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "We went to the church.",
+              "request": "went",
+              "answer": "went"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "We went to the church.",
+              "request": "to",
+              "answer": "to"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "We went to the church.",
+              "request": "the",
+              "answer": "the"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "We went to the church.",
+              "request": "church",
+              "answer": "church"
+            }
+          ]
+        },
+        {
+          "title": "Part 2 - Follow the Words",
+          "instructions": "Tap the word requested. Follow the sentence from left to right.",
+          "items": [
+            {
+              "kind": "follow_words",
+              "sentence": "They went to the church.",
+              "request": "first word",
+              "answer": "They"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "They went to the church.",
+              "request": "went",
+              "answer": "went"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "They went to the church.",
+              "request": "to",
+              "answer": "to"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "They went to the church.",
+              "request": "the",
+              "answer": "the"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "They went to the church.",
+              "request": "last word",
+              "answer": "church"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "We went to the church.",
+              "request": "first word",
+              "answer": "We"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "We went to the church.",
+              "request": "went",
+              "answer": "went"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "We went to the church.",
+              "request": "to",
+              "answer": "to"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "We went to the church.",
+              "request": "the",
+              "answer": "the"
+            },
+            {
+              "kind": "follow_words",
+              "sentence": "We went to the church.",
+              "request": "last word",
+              "answer": "church"
+            }
+          ]
+        }
+      ],
+      "discussion": "Discuss the church as the story setting and remind learners to be respectful in community places. Read: \"They went to the church.\" Explain that \"they\" names the people and \"went\" tells what they did.",
+      "questions": [
+        "Who went?",
+        "Where did they go?"
+      ]
+    },
+    {
+      "id": "step4",
+      "label": "PLAY",
+      "title": "The Kindness Words at Church",
+      "instructions": "Listen as the app reads each sentence. Look at the sentence with the missing word. Choose the correct word from the choices. Tap the word to complete the sentence. Tap REPLAY if you need help. Complete the sentences using they, went, to, the, and we.",
+      "remember": "Use the five-word bank to complete every sentence. Read each completed sentence aloud.",
+      "parts": [
+        {
+          "title": "Fill in the Blank",
+          "instructions": "Word choices: they - went - to - the - we",
+          "items": [
+            {
+              "kind": "fill_blank",
+              "sentence": "_____ went to the church.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "They"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "They _____ to the church.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "went"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "They went _____ the church.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "to"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "They went to _____ church.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "the"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "_____ can help others.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "We"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "_____ went to pray together.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "They"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "We _____ to the church.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "went"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "We went _____ the church.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "to"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "We went to _____ church.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "the"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "_____ can show kindness.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "We"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "They went _____ pray.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "to"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "_____ went with their family.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "They"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "We _____ to pray.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "went"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "They went to _____ altar.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "the"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "_____ can help clean the church.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "We"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "We went _____ the church together.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "to"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "_____ went to listen to the story.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "They"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "They _____ to the church on Sunday.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "went"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "We went to _____ church to pray.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "the"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "_____ can be kind to everyone.",
+              "choices": [
+                "they",
+                "went",
+                "to",
+                "the",
+                "we"
+              ],
+              "answer": "We"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

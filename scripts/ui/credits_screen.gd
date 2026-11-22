@@ -5,7 +5,7 @@ extends Control
 ## pre-proposal and which is still placeholder content awaiting teacher review, so a
 ## classroom reviewer can see the gaps from inside the game rather than only in the data.
 ##
-## PRESENTATION. Three distinct parchment cards instead of one text wall: About, Curriculum
+## PRESENTATION. Three distinct cream cards instead of one text wall: About, Curriculum
 ## source, and Known content gaps. Each card opens with a section header carrying an icon
 ## badge, and every gap line is prefixed with a status chip.
 ##
@@ -44,11 +44,15 @@ const STATUS_MISMATCH: String = "WORDING KEPT"
 ## Badge colour and the ink that stays legible on it. The contrast ratios were chosen
 ## against the same luminance reasoning used for the activity footer's judgement colours:
 ## cream ink only on the two dark badges, dark ink on the three light ones.
+##
+## NOT COVERED used to be a wood brown (COLOR_WOOD_MEDIUM). That was a leftover of the
+## retired wooden surfaces: the five states now read green / amber / grey / sky / terracotta,
+## and the sky accent is one of the approved palette's own hues.
 const BADGE_STYLE: Dictionary = {
 	STATUS_VERIFIED: {"fill": UITheme.COLOR_GREEN_PRIMARY, "ink": UITheme.COLOR_TEXT_DARK},
 	STATUS_PLACEHOLDER: {"fill": UITheme.COLOR_WARNING, "ink": UITheme.COLOR_TEXT_DARK},
 	STATUS_UNAVAILABLE: {"fill": UITheme.COLOR_LOCKED, "ink": UITheme.COLOR_TEXT_LIGHT},
-	STATUS_UNCOVERED: {"fill": UITheme.COLOR_WOOD_MEDIUM, "ink": UITheme.COLOR_TEXT_LIGHT},
+	STATUS_UNCOVERED: {"fill": UITheme.COLOR_SKY_DEEP, "ink": UITheme.COLOR_TEXT_DARK},
 	STATUS_MISMATCH: {"fill": UITheme.COLOR_TERRA_COTTA, "ink": UITheme.COLOR_TEXT_DARK},
 }
 
@@ -74,7 +78,7 @@ const CLOSING_NOTES: Array = [
 func _ready() -> void:
 	UIKit.fill(self)
 	UIKit.begin_for(self)
-	add_child(UIKit.sky_backdrop())
+	add_child(UIKit.calm_backdrop())
 
 	var margin: MarginContainer = MarginContainer.new()
 	UIKit.full_rect(margin)
@@ -113,15 +117,17 @@ func _ready() -> void:
 	column.add_child(back)
 
 
-## 44 vertical, as on every other parchment card in the game.
+## 44 vertical, as on every other content card in the game.
 ##
-## parchment_panel.svg draws its wood frame at x/y=4 with an 8px contour and its parchment
-## inset at x/y=26 with a 5px contour. A column-by-column scan of a real render put the
-## inner contour at dx 23..27 and a row-by-row scan put it at dy 24..27, so content must
-## clear 28. 32 cleared it but left a one-pixel gap to the descenders' ink; 44 leaves about
-## 12px of visible parchment. 32 horizontal clears the same contour by only 4px, which is
-## why Settings moved to 44 on both axes; Credits' text is centred or single-line, so 32 is
-## left alone here rather than changed without measurement.
+## The figures below were measured against the painted contour the old parchment texture
+## drew: a column-by-column scan of a real render put the inner contour at dx 23..27 and a
+## row-by-row scan put it at dy 24..27, so content had to clear 28. 32 cleared it but left
+## a one-pixel gap to the descenders' ink; 44 leaves about 12px of visible surface. 32
+## horizontal cleared the same contour by only 4px, which is why Settings moved to 44 on
+## both axes; Credits' text is centred or single-line, so 32 is left alone here rather than
+## changed without measurement. The surface is a flat 2px contour now, so these margins are
+## breathing room rather than a clearance requirement -- kept because they are what the
+## screen's rhythm was measured at.
 func _card() -> PanelContainer:
 	var card: PanelContainer = UIKit.padded_card(32.0, 44.0)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -156,7 +162,7 @@ func _section_header(icon: Texture2D, title_text: String) -> Control:
 	row.add_child(label)
 
 	var rule: ColorRect = ColorRect.new()
-	rule.color = UITheme.COLOR_PARCHMENT_SHADE
+	rule.color = UITheme.COLOR_CARD_EDGE
 	rule.custom_minimum_size = Vector2(0, UIKit.px(3))
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wrap.add_child(rule)

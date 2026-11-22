@@ -21,6 +21,25 @@ Read this file before creating or modifying any project file.
 | Audience | Grade 3 learners |
 | Subject | English vocabulary via high-frequency words in meaningful sentences |
 
+**OFFICIAL VILLAGE: Production 3D Village** — `res://scenes/gameplay/VillageWorld.tscn`
+(script: `scripts/gameplay/village_world.gd`).
+
+This is the **only** village in the game. Landing Page, Character Selection, Player Hub,
+HOME → Home Activity Selection, Discussion and all four activities navigate to and from
+this scene, and every "BACK TO MAP" destination declares it as `MAP_SCENE`.
+
+The legacy 2D Village (`res://scenes/ui/VillageMap.tscn` with
+`scripts/ui/village_map.gd`, `map_scenery.gd`, `location_marker.gd`,
+`scripts/player/player_character.gd`, `scripts/ui/touch_joystick.gd`) was **removed**.
+**Legacy 2D Village scenes must not be used for new development, tests, tools or
+diagnostics** — instantiate the production 3D Village instead. `test_3d_navigation.gd`
+fails if anything reintroduces a reference to it.
+
+Not affected by this rule: the shared menu backdrop art (`village_sky/far/near.svg`,
+`VillageBackdrop`) is UI, not the 2D village; and the separate legacy 3D prototype
+(`scenes/gameplay/prototype/Village3DPrototype.tscn`) still requires explicit user
+approval before it may be removed.
+
 **Renderer rule:** the project is on GL Compatibility for maximum Android device
 reach. This is a deliberate constraint, not a default. It means no Vulkan-only
 features: no compute shaders, no SDFGI, no volumetric fog, no screen-space

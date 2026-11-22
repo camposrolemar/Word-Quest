@@ -5,60 +5,6 @@
     "ast_hash": "f2ae21510d07365eb2bce8159272c7a0",
     "semantic_hash": ""
   },
-  "backups/2026-10-27_educational_content_removal/data/challenges/session_1_home.json": {
-    "mtime": 1793092008.467301,
-    "seen": 1793092427.4679012,
-    "ast_hash": "cc8bfc9b64aff714b39ceab001cfd325",
-    "semantic_hash": ""
-  },
-  "backups/2026-10-27_educational_content_removal/data/challenges/session_2_road.json": {
-    "mtime": 1793092008.4693022,
-    "seen": 1793092427.4679034,
-    "ast_hash": "3efb22d8b89a5f5db77b87dc479116a2",
-    "semantic_hash": ""
-  },
-  "backups/2026-10-27_educational_content_removal/data/challenges/session_3_church.json": {
-    "mtime": 1793092008.4713035,
-    "seen": 1793092427.467905,
-    "ast_hash": "087998964e51d2da32c4b16ab232955d",
-    "semantic_hash": ""
-  },
-  "backups/2026-10-27_educational_content_removal/data/challenges/session_4_sari_sari_store.json": {
-    "mtime": 1793092008.4737897,
-    "seen": 1793092427.4679065,
-    "ast_hash": "552d86cbe35ce8c268b028ef95b52df7",
-    "semantic_hash": ""
-  },
-  "backups/2026-10-27_educational_content_removal/data/challenges/session_5_farm.json": {
-    "mtime": 1793092008.4757965,
-    "seen": 1793092427.4679077,
-    "ast_hash": "523266ed99736e05cdd7c6d22cab3745",
-    "semantic_hash": ""
-  },
-  "backups/2026-10-27_educational_content_removal/data/challenges/session_6_gymnasium.json": {
-    "mtime": 1793092008.4778106,
-    "seen": 1793092427.4679093,
-    "ast_hash": "ea1c2842e6592e4d3674126a3c3bd9af",
-    "semantic_hash": ""
-  },
-  "backups/2026-10-27_educational_content_removal/data/challenges/session_7_libuacan_cold_spring.json": {
-    "mtime": 1793092008.479796,
-    "seen": 1793092427.4679108,
-    "ast_hash": "cba87554ac0677a33f91e56d7f14ef58",
-    "semantic_hash": ""
-  },
-  "backups/2026-10-27_educational_content_removal/data/challenges/session_8_school.json": {
-    "mtime": 1793092008.4827988,
-    "seen": 1793092427.4679117,
-    "ast_hash": "244504ddd53094f0cf762f57fdea262c",
-    "semantic_hash": ""
-  },
-  "backups/2026-10-27_educational_content_removal/data/locations/locations.json": {
-    "mtime": 1793092008.6064034,
-    "seen": 1793092427.467913,
-    "ast_hash": "f57bf2bed885cf877322f79c8593cea1",
-    "semantic_hash": ""
-  },
   "data/challenges/session_1_home.json": {
     "mtime": 1793283731.3599772,
     "seen": 1793327970.8791156,
@@ -83,18 +29,6 @@
     "ast_hash": "5c581916caad185fb98254def02bcff7",
     "semantic_hash": ""
   },
-  "data/challenges/session_5_farm.json": {
-    "mtime": 1793182581.48205,
-    "seen": 1793204201.7004929,
-    "ast_hash": "4234ad8a7815912db6ab3e85fc7afc11",
-    "semantic_hash": ""
-  },
-  "data/challenges/session_6_gymnasium.json": {
-    "mtime": 1793182581.4874797,
-    "seen": 1793204201.7004943,
-    "ast_hash": "6f8dbb811293d7bbf421e77994f0bd99",
-    "semantic_hash": ""
-  },
   "data/challenges/session_7_libuacan_cold_spring.json": {
     "mtime": 1793182581.491602,
     "seen": 1793204201.700496,
@@ -108,9 +42,9 @@
     "semantic_hash": ""
   },
   "data/locations/locations.json": {
-    "mtime": 1793283740.4946535,
-    "seen": 1793327970.8791308,
-    "ast_hash": "0d522e74daca9e4adf9fd5eb4facb9fd",
+    "mtime": 1794124609.6824207,
+    "seen": 1794231025.747086,
+    "ast_hash": "535ab2b7a476d958cb574120da3b9ef6",
     "semantic_hash": ""
   },
   "data/words/en3vwk_i1_high_frequency.json": {
@@ -120,9 +54,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1793182581.46252,
-    "seen": 1793204201.700504,
-    "ast_hash": "41ec7055d0ac991017dc3ba6f2574bbf",
+    "mtime": 1794055249.4731345,
+    "seen": 1794055513.6450665,
+    "ast_hash": "95c81b3a16052b243882bec293f9d3be",
     "semantic_hash": ""
   },
   "assets/fonts/OFL-Fredoka.txt": {
@@ -174,9 +108,9 @@
     "semantic_hash": ""
   },
   "docs/WORD_QUEST_MASTER_ROADMAP.md": {
-    "mtime": 1793182581.5210915,
-    "seen": 1793204201.7005184,
-    "ast_hash": "d0f3aac4845adfc4601e22c88f146fb0",
+    "mtime": 1794055264.6172626,
+    "seen": 1794055513.645084,
+    "ast_hash": "ae4371daee62b6a1e2aad579b41ea745",
     "semantic_hash": ""
   },
   "assets/art/backgrounds/char_card_boy.png": {
@@ -339,12 +273,6 @@
     "mtime": 1791871744.0525253,
     "seen": 1793092427.4679675,
     "ast_hash": "08c9a7ef7491effa4b73af8845958ae3",
-    "semantic_hash": ""
-  },
-  "assets/art/map/ground_grass.svg": {
-    "mtime": 1791880411.2720325,
-    "seen": 1793092427.4679687,
-    "ast_hash": "bfcfba6299b34ad789df9bef652dc3ff",
     "semantic_hash": ""
   },
   "assets/art/ui/app_icon_192.png": {
@@ -1037,18 +965,6 @@
     "ast_hash": "7628a223471660747a85344b9d736a95",
     "semantic_hash": ""
   },
-  "icon.svg": {
-    "mtime": 1791797288.911161,
-    "seen": 1793092427.4681025,
-    "ast_hash": "6078de94cf287aacb17a5f66f055e9fd",
-    "semantic_hash": ""
-  },
-  "scripts/tests/_colors.py": {
-    "mtime": 1793114777.2177577,
-    "seen": 1793204201.700502,
-    "ast_hash": "6f1cf5219ee39e630f2af154427c6100",
-    "semantic_hash": ""
-  },
   "assets/models/characters/kenney/schoolBoyV2.png": {
     "mtime": 1793174325.5320573,
     "seen": 1793204201.7006578,
@@ -1056,8 +972,8 @@
     "semantic_hash": ""
   },
   "assets/models/characters/kenney/schoolGirlV2.png": {
-    "mtime": 1793174325.7446795,
-    "seen": 1793204201.7006593,
+    "mtime": 1794208649.7208128,
+    "seen": 1794231025.7475417,
     "ast_hash": "93a608ecacfb14247421f94f3313fb17",
     "semantic_hash": ""
   },
@@ -1065,12 +981,6 @@
     "mtime": 1793115389.9974818,
     "seen": 1793204201.7007494,
     "ast_hash": "3746a3e90bfcbe9fd8a973cb0765419a",
-    "semantic_hash": ""
-  },
-  "backups/main_menu_integration_20261029_192848/SAVE_BASELINE.txt": {
-    "mtime": 1793273329.6939847,
-    "seen": 1793275824.2297335,
-    "ast_hash": "7f6a4f360db695c3c85a3c173552c6fc",
     "semantic_hash": ""
   },
   "assets/art/ui/activity_icon_sentence.svg": {
@@ -1179,6 +1089,84 @@
     "mtime": 1793329121.3068318,
     "seen": 1793340457.0615292,
     "ast_hash": "fc619d731029ea4206ef58aabb3f19dd",
+    "semantic_hash": ""
+  },
+  "assets/art/ui/home_icon_activity.png": {
+    "mtime": 1793624446.4553633,
+    "seen": 1794046370.6406882,
+    "ast_hash": "a6c5850bbe90ac9c55b1e72780d7e014",
+    "semantic_hash": ""
+  },
+  "assets/art/ui/home_icon_discussion.png": {
+    "mtime": 1793624446.1939108,
+    "seen": 1794046370.6406944,
+    "ast_hash": "fa0ee5e23396cb86e133e182d5115e64",
+    "semantic_hash": ""
+  },
+  "data/sessions/day_2_road.json": {
+    "mtime": 1794105119.6884584,
+    "seen": 1794123204.472214,
+    "ast_hash": "c30da1b21480ec0632967f24b86a31a6",
+    "semantic_hash": ""
+  },
+  "data/sessions/day_3_church.json": {
+    "mtime": 1794105119.6924603,
+    "seen": 1794123204.4722157,
+    "ast_hash": "99201f7dcc09ae441162d68f2e4c5e1a",
+    "semantic_hash": ""
+  },
+  "data/sessions/day_4_sari_sari_store.json": {
+    "mtime": 1794105119.6974564,
+    "seen": 1794123204.4722173,
+    "ast_hash": "299e6da0ac8fcabeb6d8fd7599a262b8",
+    "semantic_hash": ""
+  },
+  "data/sessions/day_7_libuacan_cold_spring.json": {
+    "mtime": 1794122442.1766248,
+    "seen": 1794123204.4722211,
+    "ast_hash": "64fd701d19202a5c0b33a6101eb321ce",
+    "semantic_hash": ""
+  },
+  "data/sessions/day_8_school.json": {
+    "mtime": 1794122487.2459085,
+    "seen": 1794123204.4722226,
+    "ast_hash": "103528ed91ad08d5ac51087740d06636",
+    "semantic_hash": ""
+  },
+  "data/challenges/session_5_farm.json": {
+    "mtime": 1794124698.204121,
+    "seen": 1794231025.7470703,
+    "ast_hash": "68b74b03ffece06f8bd80d09887b1db2",
+    "semantic_hash": ""
+  },
+  "data/challenges/session_6_gymnasium.json": {
+    "mtime": 1794124698.2031112,
+    "seen": 1794231025.7470746,
+    "ast_hash": "5f86313a388fa74a1c67f6f6a64e9cae",
+    "semantic_hash": ""
+  },
+  "data/sessions/day_5_farm.json": {
+    "mtime": 1794124591.908394,
+    "seen": 1794231025.747101,
+    "ast_hash": "87f531e6c941eba7cce83ba0253c5a4e",
+    "semantic_hash": ""
+  },
+  "data/sessions/day_6_gymnasium.json": {
+    "mtime": 1794124591.903694,
+    "seen": 1794231025.7471042,
+    "ast_hash": "4e45bfe728ace4c1cfb8da4f5e1e66ea",
+    "semantic_hash": ""
+  },
+  "assets/art/ui/maglambing_app_icon.png": {
+    "mtime": 1794142405.0585172,
+    "seen": 1794231025.7474246,
+    "ast_hash": "2e55912d2ae0a9e14eb1fb930aef4d88",
+    "semantic_hash": ""
+  },
+  "assets/art/ui/title_screen_background.png": {
+    "mtime": 1794125404.6897845,
+    "seen": 1794231025.74749,
+    "ast_hash": "6da260be762af97bc5165417bd660896",
     "semantic_hash": ""
   }
 }

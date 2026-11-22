@@ -68,8 +68,9 @@ var _answer_buttons: Dictionary = {}
 var _content_pending: bool = false
 
 # --- content-pending visuals --------------------------------------------------
-# Soft, modern palette for the placeholder only. Deliberately local: the shared storybook
-# theme and every other screen keep their existing wood-and-parchment surfaces.
+# Soft palette for the placeholder only. Deliberately local so a pending session reads as
+# a calmer, plainer surface than the activity frame's cream card and can never be
+# mistaken for a playable one.
 const PLACEHOLDER_CARD: Color = Color(1.0, 0.992, 0.966)
 const PLACEHOLDER_EYEBROW: Color = Color(0.29, 0.50, 0.55)
 const PLACEHOLDER_BACKDROP_TOP: Color = Color(0.87, 0.95, 1.0)
@@ -84,7 +85,7 @@ func _ready() -> void:
 
 	UIKit.fill(self)
 	UIKit.begin_for(self)
-	add_child(UIKit.sky_backdrop())
+	add_child(UIKit.calm_backdrop())
 
 	# Authoritative gate: a direct scene launch cannot start a locked session. Only these
 	# failure paths build the storybook frame; the content-pending screen owns its layout.
@@ -141,10 +142,9 @@ func _build_chrome() -> void:
 
 	_build_header(frame)
 
-	# padded_card, not card(): card()'s 14px vertical padding sits inside the border line the
-	# parchment art draws about 28.5px in, which put the sentence prompt, the clue line and
-	# the answer grid straight onto the contour. 30px now clears it, which is what stopped the
-	# answer cards from riding across the panel's own lower border.
+	# padded_card, not card(): the roomier 16px box is what the sentence prompt, the clue
+	# line and the answer grid were measured with when this surface was a painted
+	# parchment, and it is kept so the layout does not move under the redesign.
 	var card: PanelContainer = UIKit.padded_card(16.0, 16.0)
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	frame.add_child(card)
@@ -162,7 +162,7 @@ func _build_chrome() -> void:
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	# Centre the mechanic vertically. Several sessions have far less content than the card
-	# is tall and used to sit against the top edge, leaving a large blank parchment half
+	# is tall and used to sit against the top edge, leaving a large blank cream half
 	# below. Children that expand (the picture, the answer grid) absorb the slack first,
 	# so this only moves the genuinely short ones.
 	_body.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -177,9 +177,8 @@ func _build_chrome() -> void:
 ## one letter per line and inflated the header to ~330px.
 func _build_header(frame: VBoxContainer) -> void:
 	var board: PanelContainer = PanelContainer.new()
-	# header_sign_box(), NOT UIKit.panel(false). sign_board.svg is authored 4:1 for exactly
-	# this banner, whereas wood_sign.svg is also 4:1 but carries a carved rim and corner
-	# bolts that a 1240x125 panel stretches into a smeared bar with the bolts pulled apart.
+	# The shared cream banner surface, not UIKit.panel(false): banner_sign_box() ships
+	# 40/24 content margins, the room this title, subtitle and score line were measured at.
 	board.add_theme_stylebox_override("panel", ArtLibrary.banner_sign_box())
 	frame.add_child(board)
 	var row: HBoxContainer = HBoxContainer.new()
@@ -194,9 +193,9 @@ func _build_header(frame: VBoxContainer) -> void:
 	row.add_child(names)
 	# The bold display face, not UIKit.title_label(). title_label uses theme.font_title,
 	# which Godot opens as "Fredoka Light" and then adds a 3px dark outline at this size --
-	# on a brown plank the outline swallowed the letterforms and the text read as a dark
-	# smear. Board text wants the pinned-to-700 display face, a light fill and only a hair
-	# of contour to separate it from the grain.
+	# on the cream banner the outline sat inside the letterforms and the text read as a
+	# dark smear. Board text wants the pinned-to-700 display face in dark ink with no
+	# outline, which is the heading treatment used on every other cream surface.
 	_title_label = _board_label("", 18, UIKit.font_display_face())
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	names.add_child(_title_label)
@@ -220,7 +219,7 @@ func _build_header(frame: VBoxContainer) -> void:
 	meta.add_theme_constant_override("separation", int(UIKit.px(14)))
 	progress_group.add_child(meta)
 	# 19, not 16. At 854x480 a 16pt readout scales to about 11px and the body face's
-	# ExtraLight weight made it all but disappear against the plank. The medium weight
+	# ExtraLight weight made it all but disappear against the banner. The medium weight
 	# keeps it legible without enlarging the header or taking width from the question area.
 	_count_label = _board_label("", 14, UIKit.font_body_medium())
 	meta.add_child(_count_label)
@@ -233,20 +232,18 @@ func _build_header(frame: VBoxContainer) -> void:
 	row.add_child(quit)
 
 
-## A label for text sitting on a wooden board.
+## A label for text sitting on a cream board.
 ##
 ## The font is passed in rather than chosen here: headings use the bold display face and
-## supporting text the medium body face. Both get a light fill with a thin dark contour,
-## which is the readable combination on wood; the 3px outline the shared title_label
-## applies is too heavy at these sizes and turns light text into a dark blob.
+## supporting text the medium body face. Both get dark chocolate ink with no outline,
+## which is the readable combination on the cream surfaces every screen now shares; a
+## dark outline at these sizes sits inside the letterforms and fills the counters in.
 func _board_label(text: String, size: int, font: Font) -> Label:
 	var label: Label = Label.new()
 	label.text = text
 	label.add_theme_font_override("font", font)
 	label.add_theme_font_size_override("font_size", UIKit.sfont(size))
-	label.add_theme_color_override("font_color", UITheme.COLOR_TEXT_LIGHT)
-	label.add_theme_color_override("font_outline_color", UITheme.COLOR_WOOD_DARKEST)
-	label.add_theme_constant_override("outline_size", 2)
+	label.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DARK)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
@@ -256,18 +253,11 @@ func _board_label(text: String, size: int, font: Font) -> Label:
 ## it, and HINT and CHECK sit together as a single control pair.
 func _build_footer(frame: VBoxContainer) -> void:
 	var board: PanelContainer = PanelContainer.new()
-	# sign_box(34), not UIKit.panel(false)'s 48 and not the tileable plank. The plank tiles,
-	# so its grain never stretches, but it carries no carved rim or corner bolts and the
-	# footer ended up looking like a flat board unrelated to the rest of the game. wood_sign
-	# is now full-bleed (its old transparent padding is what used to smear it), and 34 is
-	# wide enough to keep the rim and bolts inside the corner slices while still leaving a
-	# middle band to stretch across a full-width footer.
-	# Its own asset. A 4:1 sign 9-sliced into a ~10:1 footer squashes the middle band
-	# vertically and stretches it horizontally at the same time, which flattened the grain;
-	# the tileable plank fixed the grain but has no carved rim or bolts. footer_plank.svg is
-	# authored at 7:1 with the same silhouette, rim and bolts as the header, so the two bands
-	# still read as a matched pair.
-	board.add_theme_stylebox_override("panel", ArtLibrary.footer_hint_box(UIKit.px(92.0), UIKit.px(68.0), UIKit.px(10.0)))
+	# The shared cream footer band. Its explicit left padding starts the hint clear of the
+	# edge, and the right padding keeps CHECK inside the safe margin it had when this band
+	# was a carved plank with painted bolts to dodge; 14px vertical holds the documented
+	# 84px floor under the 56px button row.
+	board.add_theme_stylebox_override("panel", ArtLibrary.footer_hint_box(UIKit.px(40.0), UIKit.px(68.0), UIKit.px(14.0)))
 	frame.add_child(board)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UIKit.px(12)))
@@ -282,17 +272,17 @@ func _build_footer(frame: VBoxContainer) -> void:
 
 	# This label carries the hint and every answer judgement, so it is the one piece of body
 	# copy a child actually has to read. It used to be UIKit.body_label(..., 19), which is the
-	# plain body face at Nunito's default ExtraLight instance: hairline strokes at 19px on the
-	# mid-tone plank, thinner and smaller than the answer cards it sits directly beneath.
-	# font_body_medium() pins wght 600, and 22 is readable at the 1280x720 base without
-	# pushing CHECK off the reserved right-hand side.
+	# plain body face at Nunito's default ExtraLight instance: hairline strokes at 19px were
+	# thinner and smaller than the answer cards it sits directly beneath. font_body_medium()
+	# pins wght 600, and 22 is readable at the 1280x720 base without pushing CHECK off the
+	# reserved right-hand side.
 	_feedback = UIKit.body_label("", 22, true)
 	# Medium weight still needs a real width to lay out against; without a minimum the label
 	# reports the whole sentence as its own minimum width and fights the buttons for room.
 	_feedback.add_theme_font_override("font", UIKit.font_body_medium())
 	_feedback.add_theme_font_size_override("font_size", UIKit.sfont(22))
 	# No outline: body_label only outlines its light-on-dark form, and a dark outline on
-	# dark-brown text over wood fills the counters in and reads as mud.
+	# dark-brown text over the cream band fills the counters in and reads as mud.
 	_feedback.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DARK)
 	_feedback.remove_theme_constant_override("outline_size")
 	_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -319,12 +309,12 @@ func _build_footer(frame: VBoxContainer) -> void:
 ## Placeholder shown for a location whose old teaching content was removed and whose
 ## replacement has not been authored yet.
 ##
-## A clean, self-contained card rather than the activity frame: no wood, no parchment, no
-## header/footer planks, no item counter and no score. It states the situation plainly and
+## A clean, self-contained card rather than the activity frame: its own wash, no header
+## or footer bands, no item counter and no score. It states the situation plainly and
 ## offers one prominent way back to the village; it records nothing in progression.
 func _build_content_pending() -> void:
 	# A soft two-tone wash covers the illustrated village backdrop, so the card reads as a
-	# calm, modern surface rather than a wooden board floating over scenery.
+	# calm surface of its own rather than a panel floating over scenery.
 	var wash: TextureRect = TextureRect.new()
 	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wash.texture = _placeholder_backdrop_texture()

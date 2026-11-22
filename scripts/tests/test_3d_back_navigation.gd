@@ -3,7 +3,7 @@ extends Node
 ##
 ## WHAT THIS PROVES
 ##   * The village HUD carries a visible HOME control that meets the touch floor and does not
-##     overlap the title, hint, movement pad, RUN or ENTER at 1280x720, 854x480 or 20:9.
+##     overlap the title, movement pad, RUN or ENTER at 1280x720, 854x480 or 20:9.
 ##   * Tapping HOME with a real touch event returns to the production Player Hub through
 ##     SceneRouter, and a held direction does not survive the transition.
 ##   * Android Back (the window notification path) returns to the hub.
@@ -26,6 +26,9 @@ extends Node
 const VILLAGE_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 const HUB_SCENE: String = "res://scenes/ui/PlayerHub.tscn"
 const ACTIVITY_SCENE: String = "res://scenes/gameplay/ActivitySession.tscn"
+## Home opens the Day 1 selection screen first; its Discussion and Activity choices load the
+## lesson and the activity grid from there.
+const HOME_SELECT_SCENE: String = "res://scenes/ui/HomeActivitySelect.tscn"
 const HOME_PATH: String = "HUD/HUDRoot/HomeButton"
 const PAD_PATH: String = "HUD/HUDRoot/TouchPad"
 const RUN_PATH: String = "HUD/HUDRoot/RunButton"
@@ -246,8 +249,8 @@ func _test_overlay_back() -> void:
 	_check(opened, "ENTER opens the real activity overlay")
 	if not opened:
 		return
-	_check(overlay.hosted_screen() == ACTIVITY_SCENE,
-		"the overlay hosts the production ActivitySession (got '%s')" % overlay.hosted_screen())
+	_check(overlay.hosted_screen() == HOME_SELECT_SCENE,
+		"the overlay hosts the Day 1 HOME selection (got '%s')" % overlay.hosted_screen())
 	_check(GameState.active_session_id == "home",
 		"the shipped session handoff ran (active_session_id='%s')" % GameState.active_session_id)
 	_check(home.disabled, "HOME is disabled behind the activity")
@@ -324,7 +327,7 @@ func _test_layout_sizes() -> void:
 		_check(home.position.x >= 0.0 and home.position.y >= 0.0
 				and home.end.x <= canvas.x and home.end.y <= canvas.y,
 			"HOME is inside the canvas at %s" % label)
-		for key: String in ["title", "hint", "pad", "run", "enter"]:
+		for key: String in ["title", "pad", "run", "enter"]:
 			var other: Rect2 = rects[key] as Rect2
 			_check(not home.intersects(other),
 				"HOME does not overlap %s at %s" % [key, label])
@@ -338,7 +341,7 @@ func _hud_rects(canvas: Vector2, target: float, scale: float) -> Dictionary:
 	var margin_x: float = UIKit.safe_inset(canvas.x, true)
 	var margin_y: float = UIKit.safe_inset(canvas.y, false)
 	var pad_edge: float = target * 3.0 + gap * 2.0
-	var hint_bottom: float = VillageWorld.HUD_HINT_BOTTOM * scale
+	var controls_top: float = VillageWorld.HUD_TOP_CONTROLS_TOP * scale
 	# The real button can be wider than its target because "HOME" needs room at the minimum
 	# font. Use the observed ratio as a conservative width; the 1280x720 section measures the
 	# actual control, and the right edge stays on the safe inset in every case.
@@ -349,12 +352,6 @@ func _hud_rects(canvas: Vector2, target: float, scale: float) -> Dictionary:
 			VillageWorld.HUD_TITLE_TOP * scale,
 			canvas.x,
 			(VillageWorld.HUD_TITLE_BOTTOM - VillageWorld.HUD_TITLE_TOP) * scale
-		),
-		"hint": Rect2(
-			0.0,
-			VillageWorld.HUD_HINT_TOP * scale,
-			canvas.x,
-			(VillageWorld.HUD_HINT_BOTTOM - VillageWorld.HUD_HINT_TOP) * scale
 		),
 		"pad": Rect2(margin_x, canvas.y - margin_y - pad_edge, pad_edge, pad_edge),
 		"run": Rect2(
@@ -371,7 +368,7 @@ func _hud_rects(canvas: Vector2, target: float, scale: float) -> Dictionary:
 		),
 		"home": Rect2(
 			canvas.x - margin_x - home_width,
-			hint_bottom + gap,
+			controls_top + gap,
 			home_width,
 			target
 		),

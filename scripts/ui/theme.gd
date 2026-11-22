@@ -1,9 +1,10 @@
 extends Resource
 ## Central theme for WORD QUEST.
 ##
-## Storybook palette: tropical greens, warm wood, cream parchment, sky blue and
-## restrained gold. Holds every colour, font and stylebox the screens share so the
-## game reads as one illustration rather than a set of unrelated panels.
+## Approved palette: warm cream surfaces, dark chocolate-brown ink and contours, fresh
+## green primary actions, sky-blue and natural accents, restrained gold. Holds every
+## colour, font and stylebox the screens share so the game reads as one design rather
+## than a set of unrelated panels.
 ##
 ## Kept as plain constants + a builder rather than a .theme resource so the existing
 ## `UITheme.new()` + `_post_init()` usage in the reusable components keeps working.
@@ -44,6 +45,19 @@ const COLOR_TAN_HOVER: Color = Color(0.96, 0.88, 0.70)
 const COLOR_TAN_PRESSED: Color = Color(0.80, 0.70, 0.52)
 const COLOR_TERRA_COTTA: Color = Color(0.78, 0.40, 0.28)
 
+# --- surfaces ----------------------------------------------------------------
+## The one approved panel surface. Every cream card in the game -- ArtLibrary's
+## card_box()/sign_box()/banner_sign_box()/footer_hint_box(), the shared theme's default
+## PanelContainer panel and the styleboxes built below -- is assembled from these three,
+## which is what stops a screen drifting into a look of its own.
+##
+## These are the exact values the Player Hub's own _card_box() was approved with: a warm
+## cream fill, a 2px dark-chocolate contour instead of a carved wood frame, and a soft
+## brown shadow instead of a hard painted drop shadow.
+const COLOR_CARD_FILL: Color = Color(1.0, 0.969, 0.902)
+const COLOR_CARD_EDGE: Color = Color(0.224, 0.153, 0.098, 0.72)
+const COLOR_CARD_SHADOW: Color = Color(0.12, 0.08, 0.04, 0.16)
+
 # --- text --------------------------------------------------------------------
 const COLOR_TEXT_DARK: Color = Color(0.18, 0.12, 0.06)
 const COLOR_TEXT_LIGHT: Color = Color(0.99, 0.96, 0.91)
@@ -53,15 +67,20 @@ const COLOR_LOCKED: Color = Color(0.45, 0.44, 0.48)
 const COLOR_SUCCESS: Color = Color(0.24, 0.60, 0.30)
 const COLOR_WARNING: Color = Color(0.86, 0.56, 0.16)
 
-# --- judgement text on the activity footer's wooden plank -------------------------
+# --- judgement text on the activity footer ------------------------------------
 # COLOR_SUCCESS and COLOR_WARNING are FILLS (progress badges, the cluster drop target),
-# and they work as fills. They fail badly as text on the footer plank: sampling the rendered
-# footer gives plank luminance 0.305-0.541, which puts COLOR_SUCCESS at 1.21:1 and
+# and they work as fills. As text they are too light, and they were originally rejected
+# here because they failed against the carved wooden plank the footer used to be: sampling
+# that render gave plank luminance 0.305-0.541, which puts COLOR_SUCCESS at 1.21:1 and
 # COLOR_WARNING at 1.12:1 -- both effectively unreadable, and orange-on-amber-wood is the
 # worst pairing on the board. These are the text-weight equivalents, sampled against the
 # same plank and holding at least 4.3:1 across its whole grain range (4.68:1 / 7.79:1 dark
 # to light for the good tone, 4.38:1 / 7.29:1 for the retry tone), while still reading as
 # "went well" and "try again" rather than as two more shades of brown.
+#
+# The footer is now the flat cream card, whose luminance is far higher, so both tones sit
+# well clear of the 4.3:1 floor there too; the values are unchanged because they are the
+# ones that were measured and approved.
 const COLOR_FEEDBACK_GOOD: Color = Color(0.039, 0.204, 0.094)
 const COLOR_FEEDBACK_RETRY: Color = Color(0.376, 0.086, 0.071)
 
@@ -123,32 +142,38 @@ func _rounded(box: StyleBoxFlat, radius: int) -> void:
 
 
 func _build_wood() -> void:
+	# Historically a carved wooden board, hence the name. The approved surface is the
+	# flat cream card now, so this builds the same fill, 2px contour, radius and shadow
+	# as ArtLibrary._cream_card(). My Progress's summary board duplicates this stylebox
+	# and only overrides its content margins, so it stays in step automatically.
 	stylebox_wooden_panel = StyleBoxFlat.new()
-	stylebox_wooden_panel.bg_color = COLOR_WOOD_MEDIUM
-	_style_edge(stylebox_wooden_panel, 6)
+	stylebox_wooden_panel.bg_color = COLOR_CARD_FILL
+	_style_edge(stylebox_wooden_panel, 2, COLOR_CARD_EDGE)
 	_rounded(stylebox_wooden_panel, 14)
-	stylebox_wooden_panel.shadow_color = Color(0, 0, 0, 0.32)
-	stylebox_wooden_panel.shadow_offset = Vector2(3, 4)
-	stylebox_wooden_panel.shadow_size = 6
+	stylebox_wooden_panel.shadow_color = COLOR_CARD_SHADOW
+	stylebox_wooden_panel.shadow_offset = Vector2(0, 3)
+	stylebox_wooden_panel.shadow_size = 8
 
 
 func _build_parchment() -> void:
+	# Inset surface: the shared cream fill with a slightly deeper contour so a card
+	# nested inside another card still reads as a separate plane.
 	stylebox_parchment_inset = StyleBoxFlat.new()
-	stylebox_parchment_inset.bg_color = COLOR_PARCHMENT
-	_style_edge(stylebox_parchment_inset, 3, COLOR_PARCHMENT_DARK)
+	stylebox_parchment_inset.bg_color = COLOR_CARD_FILL
+	_style_edge(stylebox_parchment_inset, 2, COLOR_CARD_EDGE)
 	_rounded(stylebox_parchment_inset, 10)
-	stylebox_parchment_inset.shadow_color = Color(0, 0, 0, 0.18)
+	stylebox_parchment_inset.shadow_color = COLOR_CARD_SHADOW
 	stylebox_parchment_inset.shadow_offset = Vector2(2, 2)
 	stylebox_parchment_inset.shadow_size = 4
 
 
 func _build_cards() -> void:
-	# Small carved plaque used for the HUD (player name, next mission).
+	# Small plaque used for the HUD (player name, next mission).
 	stylebox_plaque = StyleBoxFlat.new()
-	stylebox_plaque.bg_color = COLOR_WOOD_MEDIUM
-	_style_edge(stylebox_plaque, 4, COLOR_WOOD_DARKEST)
+	stylebox_plaque.bg_color = COLOR_CARD_FILL
+	_style_edge(stylebox_plaque, 2, COLOR_CARD_EDGE)
 	_rounded(stylebox_plaque, 12)
-	stylebox_plaque.shadow_color = Color(0, 0, 0, 0.35)
+	stylebox_plaque.shadow_color = COLOR_CARD_SHADOW
 	stylebox_plaque.shadow_offset = Vector2(2, 3)
 	stylebox_plaque.shadow_size = 5
 	stylebox_plaque.content_margin_left = 14
@@ -166,12 +191,12 @@ func _build_cards() -> void:
 	stylebox_chip.content_margin_top = 4
 	stylebox_chip.content_margin_bottom = 4
 
-	# The larger parchment card used for mission bodies and result panels.
+	# The larger content card used for mission bodies and result panels.
 	stylebox_card = StyleBoxFlat.new()
-	stylebox_card.bg_color = COLOR_PARCHMENT
-	_style_edge(stylebox_card, 4, COLOR_WOOD_DARK)
+	stylebox_card.bg_color = COLOR_CARD_FILL
+	_style_edge(stylebox_card, 2, COLOR_CARD_EDGE)
 	_rounded(stylebox_card, 14)
-	stylebox_card.shadow_color = Color(0, 0, 0, 0.28)
+	stylebox_card.shadow_color = COLOR_CARD_SHADOW
 	stylebox_card.shadow_offset = Vector2(0, 4)
 	stylebox_card.shadow_size = 8
 	stylebox_card.content_margin_left = 18
@@ -179,12 +204,13 @@ func _build_cards() -> void:
 	stylebox_card.content_margin_top = 14
 	stylebox_card.content_margin_bottom = 14
 
-	# Vertical plate that backs the side menu so it reads as a carved sign board.
+	# Vertical plate that backs a side menu. Cream with the shared contour, so a menu
+	# reads as a panel of the same family rather than as a carved sign board.
 	stylebox_menu_plate = StyleBoxFlat.new()
-	stylebox_menu_plate.bg_color = Color(0.30, 0.20, 0.11, 0.94)
-	_style_edge(stylebox_menu_plate, 5, COLOR_WOOD_DARKEST)
+	stylebox_menu_plate.bg_color = COLOR_CARD_FILL
+	_style_edge(stylebox_menu_plate, 2, COLOR_CARD_EDGE)
 	_rounded(stylebox_menu_plate, 16)
-	stylebox_menu_plate.shadow_color = Color(0, 0, 0, 0.35)
+	stylebox_menu_plate.shadow_color = COLOR_CARD_SHADOW
 	stylebox_menu_plate.shadow_offset = Vector2(-2, 3)
 	stylebox_menu_plate.shadow_size = 6
 	stylebox_menu_plate.content_margin_left = 10
@@ -193,10 +219,10 @@ func _build_cards() -> void:
 	stylebox_menu_plate.content_margin_bottom = 10
 
 	stylebox_prompt = StyleBoxFlat.new()
-	stylebox_prompt.bg_color = Color(0.99, 0.96, 0.90, 0.97)
-	_style_edge(stylebox_prompt, 5, COLOR_WOOD_DARK)
+	stylebox_prompt.bg_color = COLOR_CARD_FILL
+	_style_edge(stylebox_prompt, 2, COLOR_CARD_EDGE)
 	_rounded(stylebox_prompt, 16)
-	stylebox_prompt.shadow_color = Color(0, 0, 0, 0.4)
+	stylebox_prompt.shadow_color = COLOR_CARD_SHADOW
 	stylebox_prompt.shadow_offset = Vector2(0, 5)
 	stylebox_prompt.shadow_size = 10
 	stylebox_prompt.content_margin_left = 20

@@ -2,15 +2,17 @@ extends Node
 ## TEST-ONLY. Guards the 2D -> 3D navigation migration.
 ##
 ## Production flow is TitleScreen -> CharacterSelect -> PlayerHub -> VillageWorld (3D) ->
-## ActivityOverlay3D -> results -> back to VillageWorld (3D). The legacy 2D map
-## (`res://scenes/ui/VillageMap.tscn`) is still shipped while it is re-audited, so a screen
-## that quietly kept pointing at it would navigate into a scene the production flow never
-## visits -- and it would look fine until someone played all the way through.
+## ActivityOverlay3D -> HOME activity selection -> activity -> back to VillageWorld (3D).
+## OFFICIAL VILLAGE:
+## `res://scenes/gameplay/VillageWorld.tscn` is the only village in the game. The legacy
+## 2D map (`res://scenes/ui/VillageMap.tscn`) has been removed, so a screen that quietly
+## pointed at it could not navigate into a scene the production flow never visits -- and
+## this test fails if anything tries to bring it back.
 ##
 ## This test covers both halves:
 ##   * DECLARED TARGETS. Every production screen that owns a "BACK TO MAP" destination
-##     declares `MAP_SCENE` as the 3D village, and no script outside the test/tool folders
-##     refers to the legacy 2D map.
+##     declares `MAP_SCENE` as the 3D village, the legacy 2D scene is no longer shipped,
+##     and no script outside the test/tool folders refers to it.
 ##   * RUNTIME BEHAVIOUR. The production overlay is driven for real: BACK TO VILLAGE,
 ##     BACK TO MAP, PLAY AGAIN -> BACK TO MAP, and NEXT MISSION, and then Settings, My
 ##     Progress and In Progress each have their BACK TO MAP clicked and must land on
@@ -22,15 +24,23 @@ extends Node
 ##
 ## The harness is detached from `current_scene` first, exactly as `test_title_navigation.gd`
 ## does, so a real scene change cannot free the test node driving it.
+##
+## ROUTING NOTE. Home no longer opens `ActivitySession` directly. The production overlay
+## deliberately opens the Day 1 selection screen (`HomeActivitySelect.tscn`) first, and its
+## ACTIVITY card leads to the real `HomeWordCorner.tscn` activity hub. `test_3d_back_navigation`
+## and `test_3d_touch_controls` already assert that handoff. This test follows the same
+## production route instead of forcing the retired direct-to-activity path.
 
 const VILLAGE_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
+## The retired 2D village. It must stay deleted: the constant exists so the guards below
+## can name it, not so anything can load it.
 const LEGACY_MAP_SCENE: String = "res://scenes/ui/VillageMap.tscn"
-const ACTIVITY_SCENE: String = "res://scenes/gameplay/ActivitySession.tscn"
+const HOME_SELECT_SCENE: String = "res://scenes/ui/HomeActivitySelect.tscn"
+const HOME_WORD_CORNER_SCENE: String = "res://scenes/ui/HomeWordCorner.tscn"
 const COMPLETE_SCENE: String = "res://scenes/ui/LevelComplete.tscn"
 const PREVIEW_SCENE: String = "res://scenes/ui/LocationPreview.tscn"
 const OVERLAY_SCRIPT: String = "res://scripts/gameplay/activity_overlay.gd"
 const LEVEL_COMPLETE_SCRIPT := preload("res://scripts/ui/level_complete.gd")
-const SESSION_PATH: String = "res://data/challenges/session_1_home.json"
 
 ## Every production script that declares a map destination. PlayerHub is included even
 ## though it was already correct, so a future edit cannot quietly point it back at 2D.
@@ -52,8 +62,8 @@ const HUB_SCREENS: Array[Dictionary] = [
 	{"label": "In Progress", "scene": "res://scenes/ui/InProgressScreen.tscn"},
 ]
 
-## Folders whose references are allowed to point at the legacy map: this test, the legacy
-## 2D flow test, and the screenshot tool that still renders it on request.
+## Folders whose references are allowed to name the legacy 2D scene: this test, the
+## screenshot tool's own history, and any other test-only harness. Nothing shipping may.
 const NON_PRODUCTION_PREFIXES: Array[String] = [
 	"res://scripts/tests/",
 	"res://scripts/tools/",
@@ -126,6 +136,10 @@ func _test_declared_targets() -> void:
 	var packed: Resource = load(VILLAGE_SCENE)
 	_check(packed is PackedScene, "VillageWorld.tscn loads as a PackedScene")
 
+	# OFFICIAL VILLAGE: the 3D world ships and the retired 2D map does not.
+	_check(not ResourceLoader.exists(LEGACY_MAP_SCENE),
+		"the legacy 2D village scene is no longer shipped")
+
 	# Any destination that is not hosted closes the overlay instead of being swapped in, so
 	# neither map scene may appear in HOSTED_SCREENS. The village is reached by closing.
 	var overlay_script: Script = load(OVERLAY_SCRIPT) as Script
@@ -135,6 +149,11 @@ func _test_declared_targets() -> void:
 		"the legacy 2D map is not a hosted screen (it would keep the overlay open)")
 	_check(not hosted.has(VILLAGE_SCENE),
 		"the 3D village is not a hosted screen (it is reached by closing the overlay)")
+	# The Home door's real production route: selection screen, then the Word Corner hub.
+	_check(hosted.has(HOME_SELECT_SCENE),
+		"the HOME activity selection is a hosted screen")
+	_check(hosted.has(HOME_WORD_CORNER_SCENE),
+		"the Word Corner activity hub is a hosted screen")
 
 
 ## Scans the shipping scripts (not tests, not tools) for a hard-coded reference to the
@@ -194,39 +213,62 @@ func _test_overlay_round_trip() -> void:
 	add_child(overlay)
 	await _frames(2)
 
-	# A. Leave the content-pending screen from its own primary action. The old placeholder
-	# header (and its QUIT) was replaced by the redesigned card's BACK TO VILLAGE button.
+	# A. Leave the Day 1 HOME selection from its own BACK action. This is the screen the
+	# production Home signpost opens, and BACK is the abort path before an activity is picked.
 	if await _open_overlay(overlay):
-		var leave: Button = _find_button(overlay, "BACK TO VILLAGE", true)
-		_check(leave != null, "the content-pending screen offers BACK TO VILLAGE")
+		_check(_hosted_node(overlay, "DiscussionCard") != null,
+			"the selection screen offers DISCUSSION")
+		_check(_hosted_node(overlay, "ActivityCard") != null,
+			"the selection screen offers ACTIVITY")
+		var leave: Button = _find_button(overlay, "BACK", true)
+		_check(leave != null, "the HOME selection screen offers BACK")
 		if leave != null:
 			leave.pressed.emit()
 			await _frames(4)
-			_check(not overlay.is_open(), "BACK TO VILLAGE closes the overlay and reveals the village")
-			_check(not SceneRouter.has_return_host(), "BACK TO VILLAGE releases the router")
-			_check(GameState.active_session_id == "", "BACK TO VILLAGE clears the session id")
-			_check(_still_no_scene(), "BACK TO VILLAGE did not change the scene")
+			_check(not overlay.is_open(), "BACK closes the overlay and reveals the village")
+			_check(not SceneRouter.has_return_host(), "BACK releases the router")
+			_check(GameState.active_session_id == "", "BACK clears the session id")
+			_check(_still_no_scene(), "BACK did not change the scene")
 
-	# B. Play the session to completion for real, then take BACK TO MAP.
+	# B. ACTIVITY -> the real Word Corner hub -> an activity -> back to the village. This is the
+	# production route the Home door now takes; it must all happen over the living village.
 	if await _open_overlay(overlay):
 		var attempts_before: int = GameState.attempts_for("home")
-		var answered: int = await _answer_all_correctly(overlay)
-		await _frames(3)
-		_check(answered == 5, "all five Day 1 questions were answerable (got %d)" % answered)
-		_check(overlay.is_open(), "the overlay stays open on the rewards screen")
-		_check(overlay.hosted_screen() == COMPLETE_SCENE,
-			"finishing hosts the rewards screen (got '%s')" % overlay.hosted_screen())
-		_check(GameState.attempts_for("home") == attempts_before + 1,
-			"finishing records exactly one attempt (got %d)" % GameState.attempts_for("home"))
-		_check(_still_no_scene(), "finishing did not replace the 3D world")
-		var back: Button = _find_button(overlay, "BACK TO MAP", true)
-		_check(back != null, "the rewards screen offers BACK TO MAP")
-		if back != null:
-			back.pressed.emit()
-			await _frames(4)
-			_check(not overlay.is_open(), "the rewards screen's BACK TO MAP returns to the village")
-			_check(not SceneRouter.has_return_host(), "the router is handed back to the village")
-			_check(_still_no_scene(), "BACK TO MAP did not replace the 3D world")
+		if await _choose_home_activity(overlay):
+			_check(overlay.is_open(), "the activity hub stays hosted over the village")
+			_check(GameState.active_session_id == "home",
+				"the session handoff survives the selection (active_session_id='%s')"
+					% GameState.active_session_id)
+			_check(_still_no_scene(), "opening the activity hub did not change the scene")
+			if await _open_home_hunt(overlay):
+				_check(overlay.is_open(), "an in-hub activity stays inside the overlay")
+				_check(GameState.attempts_for("home") == attempts_before,
+					"opening an activity records no attempt")
+				var back_to_hub: Button = _find_button(overlay, "BACK", true)
+				_check(back_to_hub != null, "the activity offers BACK to the hub")
+				if back_to_hub != null:
+					back_to_hub.pressed.emit()
+					await _frames(3)
+					_check(_hosted_node(overlay, "ActivityGrid") != null,
+						"BACK returns to the Word Corner hub")
+				var village: Button = _find_button(overlay, "BACK TO VILLAGE", true)
+				_check(village != null, "the activity hub offers BACK TO VILLAGE")
+				if village != null:
+					village.pressed.emit()
+					await _frames(4)
+					_check(not overlay.is_open(),
+						"BACK TO VILLAGE closes the overlay and reveals the village")
+					_check(not SceneRouter.has_return_host(), "BACK TO VILLAGE releases the router")
+					_check(GameState.active_session_id == "",
+						"BACK TO VILLAGE clears the session id")
+					_check(GameState.attempts_for("home") == attempts_before,
+						"returning without finishing records no attempt")
+					_check(_still_no_scene(), "BACK TO VILLAGE did not change the scene")
+
+	# Leave the round trip clean whether or not a section above returned early.
+	if overlay.is_open():
+		overlay.close()
+	await _frames(2)
 
 	# C. PLAY AGAIN stays in the overlay, and the preview's BACK TO MAP closes it.
 	if await _open_rewards(overlay):
@@ -275,48 +317,45 @@ func _open_overlay(overlay: ActivityOverlay3D) -> bool:
 	if not opened:
 		return false
 	await _frames(3)
-	_check(overlay.hosted_screen() == ACTIVITY_SCENE,
-		"it hosts the real ActivitySession (got '%s')" % overlay.hosted_screen())
+	_check(overlay.hosted_screen() == HOME_SELECT_SCENE,
+		"it hosts the Day 1 HOME selection (got '%s')" % overlay.hosted_screen())
 	_check(SceneRouter.has_return_host(), "the router is redirected while the activity is open")
 	_check(_still_no_scene(), "opening the activity did not change the scene")
 	return overlay.is_open()
 
 
-## Answers the five verified Day 1 items through the real CHECK and NEXT buttons. The answers
-## come from the session data rather than a hardcoded list, so editing the content cannot make
-## this test lie about which word was tapped.
-func _answer_all_correctly(overlay: ActivityOverlay3D) -> int:
+## Select ACTIVITY on the hosted HOME screen and wait for the Word Corner hub to replace it.
+func _choose_home_activity(overlay: ActivityOverlay3D) -> bool:
+	var card: Control = _hosted_node(overlay, "ActivityCard") as Control
+	_check(card != null, "the ACTIVITY card is on screen")
+	if card == null:
+		return false
+	var hit: Button = _first_button(card)
+	_check(hit != null, "the ACTIVITY card has a tap target")
+	if hit == null:
+		return false
+	hit.pressed.emit()
+	var arrived: bool = await _await_hosted(overlay, HOME_WORD_CORNER_SCENE)
+	_check(arrived, "ACTIVITY opens the Word Corner hub (got '%s')" % overlay.hosted_screen())
+	return arrived
+
+
+## Open the real Home Word Hunt card (step4) inside the hosted hub and confirm it rendered.
+func _open_home_hunt(overlay: ActivityOverlay3D) -> bool:
+	var card: Control = _hosted_node(overlay, "Card_step4") as Control
+	_check(card != null, "the Home Word Hunt card exists")
+	if card == null:
+		return false
+	var hit: Button = _first_button(card)
+	_check(hit != null, "the Home Word Hunt card has a tap target")
+	if hit == null:
+		return false
+	hit.pressed.emit()
+	await _frames(3)
 	var screen: Control = _hosted_screen(overlay)
-	if screen == null:
-		_fail("the overlay is hosting an activity screen to play")
-		return 0
-	var session: ChallengeSession = ChallengeSession.load_session(SESSION_PATH)
-	if not session.is_valid():
-		_fail("the Day 1 session file validates")
-		return 0
-	var answered: int = 0
-	for item: Dictionary in session.items:
-		var answer: String = str(item.get("correct_answer", ""))
-		var card: Button = _find_answer_card(screen, answer)
-		_check(card != null, "question %d offers its verified answer '%s'" % [answered + 1, answer])
-		if card == null:
-			return answered
-		card.pressed.emit()
-		await _frames(1)
-		var check_button: Button = _find_button(screen, "CHECK", true)
-		_check(check_button != null, "question %d shows CHECK" % (answered + 1))
-		if check_button == null:
-			return answered
-		check_button.pressed.emit()
-		await _frames(1)
-		var next: Button = _find_button(screen, "NEXT", true)
-		_check(next != null, "question %d shows NEXT after a correct answer" % (answered + 1))
-		if next == null:
-			return answered
-		next.pressed.emit()
-		await _frames(1)
-		answered += 1
-	return answered
+	var seen: String = _collect_text(screen) if screen != null else ""
+	_check(seen.contains("HOME WORD HUNT"), "the Home Word Hunt activity is on screen")
+	return seen.contains("HOME WORD HUNT")
 
 
 ## The Control the overlay is currently showing, or null.
@@ -331,31 +370,53 @@ func _hosted_screen(overlay: ActivityOverlay3D) -> Control:
 	return null
 
 
-## Scoped to the answer row: the footer controls are legitimately large buttons too, so matching
-## by size or by "any large word" sweeps HINT and CHECK into the results.
-func _find_answer_card(root: Node, answer: String) -> Button:
-	for row: Node in _find_containers(root, "AnswerRow"):
-		for child: Node in row.get_children():
-			var card: Button = child as Button
-			if card != null and card.text.strip_edges() == answer:
-				return card
+## A named node inside the hosted screen, or null. Used for titled cards whose tap target has
+## an empty caption and therefore cannot be found by button text.
+func _hosted_node(overlay: ActivityOverlay3D, node_name: String) -> Node:
+	var screen: Control = _hosted_screen(overlay)
+	if screen == null:
+		return null
+	return screen.find_child(node_name, true, false)
+
+
+## The first direct Button child of a card, which is the card's full-face tap target.
+func _first_button(root: Node) -> Button:
+	for child: Node in root.get_children():
+		var button: Button = child as Button
+		if button != null:
+			return button
 	return null
 
 
-func _find_containers(root: Node, node_name: String) -> Array[Node]:
-	var found: Array[Node] = []
-	if root.name == node_name:
-		found.append(root)
-	for child: Node in root.get_children():
-		found.append_array(_find_containers(child, node_name))
-	return found
+## Waits for the overlay to swap to a hosted screen. The swap is deferred by one frame, and
+## the new screen builds its layout in its own _ready().
+func _await_hosted(overlay: ActivityOverlay3D, path: String) -> bool:
+	for _frame: int in MAX_SETTLE_FRAMES:
+		await get_tree().process_frame
+		if overlay.is_open() and overlay.hosted_screen() == path:
+			await _frames(2)
+			return true
+	return false
+
+
+## Concatenates every Label and Button caption under a node, so a heading can be matched even
+## though it is one of several labels on the screen.
+func _collect_text(node: Node) -> String:
+	var out: String = ""
+	for child: Node in node.get_children():
+		if child is Label:
+			out += str((child as Label).text) + "\n"
+		elif child is BaseButton:
+			out += str((child as BaseButton).text) + "\n"
+		out += _collect_text(child)
+	return out
 
 
 func _open_rewards(overlay: ActivityOverlay3D) -> bool:
 	if not await _open_overlay(overlay):
 		return false
-	# ActivitySession._finish() navigates here through SceneRouter, which hands the request
-	# to the overlay. Driving the router keeps the real handoff under test.
+	# The activity engine's completion handoff goes through SceneRouter.goto_scene() with
+	# LevelComplete; driving the same request keeps the hosted-rewards handoff under test.
 	_check(SceneRouter.goto_scene(COMPLETE_SCENE), "the finish handoff was accepted by the router")
 	await _frames(4)
 	if not overlay.is_open():

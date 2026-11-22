@@ -164,6 +164,8 @@ const SLIDE_VS_RUN_MARGIN: float = 1.5
 
 
 func _ready() -> void:
+	# This test asserts the real sequential lock, so keep review mode out of the run.
+	ActivityReviewMode.set_test_override(false)
 	_save = TestSaveGuard.new("test_prototype_playthrough")
 	# One frame is one physics step, so the frame budget below means the same thing every run.
 	Engine.max_fps = 60

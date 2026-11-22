@@ -1,0 +1,911 @@
+{
+  "schema_version": 1,
+  "location_id": "farm",
+  "day_index": 5,
+  "title": "The Helpful Farm Mission",
+  "content_status": "source_verified",
+  "target_words": [
+    "we",
+    "can",
+    "help",
+    "they",
+    "are"
+  ],
+  "learning_competency": "Identify high-frequency words accurately in farm-related sentences and use them to complete simple sentences.",
+  "learning_objectives": [
+    "Identify at least 4 of 5 target words.",
+    "Find target words in farm-related sentences and complete a sentence using the correct word.",
+    "Show willingness to help and work independently."
+  ],
+  "daily": {
+    "title": "My Daily Word Warm-Up",
+    "time": "5 minutes",
+    "instructions": "Listen carefully to the word spoken by the app. Choose the correct word from the two choices. Read the word aloud after answering. Tap REPLAY if needed.",
+    "encouragement": "Wonderful! You are growing into a helpful word reader!",
+    "items": [
+      {
+        "kind": "listen_choice",
+        "spoken": "we",
+        "choices": [
+          "we",
+          "they"
+        ],
+        "answer": "we"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "can",
+        "choices": [
+          "help",
+          "can"
+        ],
+        "answer": "can"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "help",
+        "choices": [
+          "help",
+          "are"
+        ],
+        "answer": "help"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "they",
+        "choices": [
+          "can",
+          "they"
+        ],
+        "answer": "they"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "are",
+        "choices": [
+          "we",
+          "are"
+        ],
+        "answer": "are"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "help",
+        "choices": [
+          "they",
+          "help"
+        ],
+        "answer": "help"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "we",
+        "choices": [
+          "can",
+          "we"
+        ],
+        "answer": "we"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "are",
+        "choices": [
+          "are",
+          "help"
+        ],
+        "answer": "are"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "they",
+        "choices": [
+          "they",
+          "we"
+        ],
+        "answer": "they"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "can",
+        "choices": [
+          "are",
+          "can"
+        ],
+        "answer": "can"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "step1",
+      "label": "LEARN",
+      "title": "The Helpful Farm Mission",
+      "content_status": "source_verified",
+      "instructions": "Look at the five word cards near the vegetable crops. Tap each card to hear the word. Listen carefully and repeat the word aloud. Practice all five target words: we, can, help, they, and are. In the next round, read the words with fewer picture clues. If a word is difficult, listen again and practice reading it. Challenge: Can you read all five words with less help from the pictures? Keep practicing and show how helpful you can be!",
+      "remember": "If a word is difficult, listen again and practice reading it.",
+      "parts": [
+        {
+          "title": "Farm Word Cards",
+          "instructions": "Tap each card to hear the word, then read it aloud.",
+          "items": [
+            {
+              "kind": "learn_card",
+              "word": "we",
+              "sentence": "We work on the farm.",
+              "picture_clue": true
+            },
+            {
+              "kind": "learn_card",
+              "word": "can",
+              "sentence": "We can plant seeds.",
+              "picture_clue": true
+            },
+            {
+              "kind": "learn_card",
+              "word": "help",
+              "sentence": "I help on the farm.",
+              "picture_clue": true
+            },
+            {
+              "kind": "learn_card",
+              "word": "they",
+              "sentence": "They plant vegetables.",
+              "picture_clue": true
+            },
+            {
+              "kind": "learn_card",
+              "word": "are",
+              "sentence": "They are busy.",
+              "picture_clue": true
+            },
+            {
+              "kind": "learn_card",
+              "word": "we",
+              "sentence": "We water the plants.",
+              "picture_clue": true
+            },
+            {
+              "kind": "learn_card",
+              "word": "can",
+              "sentence": "They can carry a basket.",
+              "picture_clue": true
+            },
+            {
+              "kind": "learn_card",
+              "word": "help",
+              "sentence": "We help the farmer.",
+              "picture_clue": true
+            },
+            {
+              "kind": "learn_card",
+              "word": "they",
+              "sentence": "They pick the crops.",
+              "picture_clue": true
+            },
+            {
+              "kind": "learn_card",
+              "word": "are",
+              "sentence": "We are ready.",
+              "picture_clue": true
+            },
+            {
+              "kind": "learn_card",
+              "word": "we",
+              "sentence": "We grow vegetables.",
+              "picture_clue": false
+            },
+            {
+              "kind": "learn_card",
+              "word": "can",
+              "sentence": "We can gather the crops.",
+              "picture_clue": false
+            },
+            {
+              "kind": "learn_card",
+              "word": "help",
+              "sentence": "They help Jelian.",
+              "picture_clue": false
+            },
+            {
+              "kind": "learn_card",
+              "word": "they",
+              "sentence": "They are working.",
+              "picture_clue": false
+            },
+            {
+              "kind": "learn_card",
+              "word": "are",
+              "sentence": "The plants are green.",
+              "picture_clue": false
+            },
+            {
+              "kind": "learn_card",
+              "word": "we",
+              "sentence": "We can help.",
+              "picture_clue": false
+            },
+            {
+              "kind": "learn_card",
+              "word": "can",
+              "sentence": "They can plant seeds.",
+              "picture_clue": false
+            },
+            {
+              "kind": "learn_card",
+              "word": "help",
+              "sentence": "I can help them.",
+              "picture_clue": false
+            },
+            {
+              "kind": "learn_card",
+              "word": "they",
+              "sentence": "They are carrying baskets.",
+              "picture_clue": false
+            },
+            {
+              "kind": "learn_card",
+              "word": "are",
+              "sentence": "We are farm helpers.",
+              "picture_clue": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step2",
+      "label": "EXPLORE",
+      "title": "The Helpful Farm Mission",
+      "content_status": "source_verified",
+      "instructions": "Listen carefully to the word spoken by the app. Look at the words displayed on the farm signboards. Tap the word that matches what you hear. Read the selected word aloud. Practice all five target words: we, can, help, they, and are. In some rounds, the pictures will disappear. Focus on reading the printed words carefully. If you choose the wrong word, try again. Challenge: Can you match the spoken words correctly, even without picture clues? Listen carefully and keep helping Jelian on the farm!",
+      "remember": "Focus on reading the printed words carefully.",
+      "parts": [
+        {
+          "title": "Farm Signboards",
+          "instructions": "Listen, then tap the word that matches what you heard.",
+          "items": [
+            {
+              "kind": "listen_choice",
+              "spoken": "we",
+              "choices": [
+                "they",
+                "we",
+                "can"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "can",
+              "choices": [
+                "help",
+                "are",
+                "can"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "help",
+              "choices": [
+                "we",
+                "help",
+                "they"
+              ],
+              "answer": "help"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "they",
+              "choices": [
+                "they",
+                "can",
+                "are"
+              ],
+              "answer": "they"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "are",
+              "choices": [
+                "help",
+                "we",
+                "are"
+              ],
+              "answer": "are"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "we",
+              "choices": [
+                "can",
+                "they",
+                "we"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "help",
+              "choices": [
+                "are",
+                "help",
+                "can"
+              ],
+              "answer": "help"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "can",
+              "choices": [
+                "can",
+                "we",
+                "they"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "are",
+              "choices": [
+                "they",
+                "are",
+                "help"
+              ],
+              "answer": "are"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "they",
+              "choices": [
+                "we",
+                "can",
+                "they"
+              ],
+              "answer": "they"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "help",
+              "choices": [
+                "help",
+                "are",
+                "we"
+              ],
+              "answer": "help"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "we",
+              "choices": [
+                "they",
+                "we",
+                "help"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "can",
+              "choices": [
+                "are",
+                "can",
+                "help"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "they",
+              "choices": [
+                "can",
+                "they",
+                "we"
+              ],
+              "answer": "they"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "are",
+              "choices": [
+                "are",
+                "help",
+                "can"
+              ],
+              "answer": "are"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "we",
+              "choices": [
+                "we",
+                "are",
+                "they"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "help",
+              "choices": [
+                "can",
+                "they",
+                "help"
+              ],
+              "answer": "help"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "can",
+              "choices": [
+                "we",
+                "can",
+                "are"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "they",
+              "choices": [
+                "help",
+                "they",
+                "can"
+              ],
+              "answer": "they"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "are",
+              "choices": [
+                "we",
+                "they",
+                "are"
+              ],
+              "answer": "are"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step3",
+      "label": "SIMULATE",
+      "title": "The Helpful Farm Mission",
+      "content_status": "source_verified",
+      "discussion": "Discuss farm work and words connected to helping in the community. Briefly introduce farm-related vocabulary shown in the picture, such as farm, crops, basket, and workers, while keeping these vocabulary words separate from the five target high-frequency words.",
+      "questions": [
+        "Who is helping on the farm?",
+        "What can the people do to help?"
+      ],
+      "instructions": "Look at the farm scene of people working together to gather crops. Listen to and read the sentence: They are ready to help. When the app asks, tap the target word: they, are, or help. Read the next sentence: We ___ help. Choose the missing word from the options to complete the sentence. Listen to the completed sentence and read it aloud. Look at the farm picture and identify the people who are helping. Practice the five target words: we, can, help, they, and are. If you make a mistake, try again. Challenge: Can you identify the correct words and complete both sentences? Show what you have learned through your farm mission!",
+      "remember": "If you make a mistake, try again.",
+      "parts": [
+        {
+          "title": "Farm Cooperation Scene",
+          "instructions": "Find the requested word, or choose the missing word.",
+          "items": [
+            {
+              "kind": "find_sentence",
+              "sentence": "They are ready to help.",
+              "target": "they",
+              "choices": [
+                "are",
+                "they",
+                "help"
+              ]
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They are ready to help.",
+              "target": "are",
+              "choices": [
+                "they",
+                "help",
+                "are"
+              ]
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They are ready to help.",
+              "target": "help",
+              "choices": [
+                "help",
+                "they",
+                "are"
+              ]
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "We ___ help.",
+              "choices": [
+                "can",
+                "they",
+                "are"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___ can help.",
+              "choices": [
+                "are",
+                "We",
+                "they"
+              ],
+              "answer": "We"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "They ___ plant seeds.",
+              "choices": [
+                "help",
+                "are",
+                "can"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can water the plants.",
+              "target": "we",
+              "choices": [
+                "can",
+                "we",
+                "help"
+              ]
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can water the plants.",
+              "target": "can",
+              "choices": [
+                "they",
+                "are",
+                "can"
+              ]
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can water the plants.",
+              "target": "we",
+              "choices": [
+                "help",
+                "we",
+                "they"
+              ]
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "They ___ busy on the farm.",
+              "choices": [
+                "can",
+                "are",
+                "we"
+              ],
+              "answer": "are"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They help the farmer.",
+              "target": "help",
+              "choices": [
+                "they",
+                "help",
+                "are"
+              ]
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "We ___ the farmer.",
+              "choices": [
+                "help",
+                "are",
+                "they"
+              ],
+              "answer": "help"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They are carrying baskets.",
+              "target": "they",
+              "choices": [
+                "are",
+                "help",
+                "they"
+              ]
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They are carrying baskets.",
+              "target": "are",
+              "choices": [
+                "they",
+                "are",
+                "can"
+              ]
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "We ___ ready to work.",
+              "choices": [
+                "help",
+                "are",
+                "can"
+              ],
+              "answer": "are"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "We ___ gather the crops.",
+              "choices": [
+                "can",
+                "they",
+                "are"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They can plant vegetables.",
+              "target": "they",
+              "choices": [
+                "they",
+                "help",
+                "we"
+              ]
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They can plant vegetables.",
+              "target": "can",
+              "choices": [
+                "are",
+                "can",
+                "help"
+              ]
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "The farm workers ___ helpful.",
+              "choices": [
+                "can",
+                "we",
+                "are"
+              ],
+              "answer": "are"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___ can help on the farm.",
+              "choices": [
+                "They",
+                "Are",
+                "Help"
+              ],
+              "answer": "They"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step4",
+      "label": "PLAY",
+      "title": "Farm Helper Challenge",
+      "content_status": "source_verified",
+      "pass_reward_name": "seed",
+      "instructions": "Welcome to the Farm Helper Challenge! A mixed round of word recognition, sentence finding, and missing-word completion. Tap the Word: read the word on the screen and tap the requested word. Find the Word: read the sentence and tap the target word requested by the app. Complete the Sentence: choose the correct word to complete the sentence. Earn Rewards: receive one seed icon for every correct answer. Review Missed Words: practice the words you answered incorrectly. Continue until you finish all the challenges. Practice these five target words: we, can, help, they, and are.",
+      "remember": "Practice the words you answered incorrectly.",
+      "parts": [
+        {
+          "title": "Farm Helper Challenge",
+          "instructions": "Tap the word, find the word, or complete the sentence.",
+          "items": [
+            {
+              "kind": "listen_choice",
+              "spoken": "we",
+              "choices": [
+                "they",
+                "we",
+                "are"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "can",
+              "choices": [
+                "help",
+                "can",
+                "we"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "help",
+              "choices": [
+                "are",
+                "they",
+                "help"
+              ],
+              "answer": "help"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "they",
+              "choices": [
+                "they",
+                "can",
+                "we"
+              ],
+              "answer": "they"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "are",
+              "choices": [
+                "help",
+                "are",
+                "they"
+              ],
+              "answer": "are"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can help.",
+              "target": "we",
+              "choices": [
+                "can",
+                "help",
+                "we"
+              ]
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can plant seeds.",
+              "target": "can",
+              "choices": [
+                "we",
+                "can",
+                "are"
+              ]
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They help the farmer.",
+              "target": "help",
+              "choices": [
+                "they",
+                "help",
+                "are"
+              ]
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They are working.",
+              "target": "they",
+              "choices": [
+                "are",
+                "they",
+                "can"
+              ]
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They are ready.",
+              "target": "are",
+              "choices": [
+                "they",
+                "help",
+                "are"
+              ]
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "We ___ help.",
+              "choices": [
+                "can",
+                "they",
+                "are"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___ can plant seeds.",
+              "choices": [
+                "Help",
+                "We",
+                "Are"
+              ],
+              "answer": "We"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "They ___ the crops.",
+              "choices": [
+                "can",
+                "help",
+                "we"
+              ],
+              "answer": "help"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___ are carrying baskets.",
+              "choices": [
+                "They",
+                "Can",
+                "Help"
+              ],
+              "answer": "They"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "We ___ ready to work.",
+              "choices": [
+                "help",
+                "are",
+                "they"
+              ],
+              "answer": "are"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "They ___ water the plants.",
+              "choices": [
+                "are",
+                "can",
+                "we"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can help the farmer.",
+              "target": "help",
+              "choices": [
+                "we",
+                "help",
+                "can"
+              ]
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They are picking vegetables.",
+              "target": "are",
+              "choices": [
+                "they",
+                "are",
+                "help"
+              ]
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "___ can help on the farm.",
+              "choices": [
+                "They",
+                "Are",
+                "Can"
+              ],
+              "answer": "They"
+            },
+            {
+              "kind": "fill_blank",
+              "sentence": "We ___ gather the crops.",
+              "choices": [
+                "are",
+                "they",
+                "can"
+              ],
+              "answer": "can"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "session_id": "day_5_farm"
+}

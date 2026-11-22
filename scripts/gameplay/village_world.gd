@@ -10,9 +10,16 @@ static var last_ready_ms: float = 0.0
 
 const HUD_TITLE_TOP: float = 4.0
 const HUD_TITLE_BOTTOM: float = 58.0
-const HUD_HINT_TOP: float = 66.0
-const HUD_HINT_BOTTOM: float = 102.0
-## Testing-only override marker, below the movement hint and clear of the top-right buttons.
+## Two lines share the existing title band: the learner's saved name is the heading, and the
+## small line under it keeps the Word Quest / Village branding. An empty, whitespace-only or
+## missing name (fresh profile, legacy save) uses the neutral fallback instead of a blank.
+const HUD_BRAND_TEXT: String = "WORD QUEST  ·  VILLAGE"
+const HUD_WELCOME_FALLBACK: String = "WELCOME TO WORD QUEST!"
+const HUD_WELCOME_FONT: int = 28
+const HUD_BRAND_FONT: int = 14
+## Top of the HOME / RESET row, directly below the title and branding band.
+const HUD_TOP_CONTROLS_TOP: float = 66.0
+## Testing-only override marker, below the top controls and clear of the top-right buttons.
 const HUD_TEST_BANNER_TOP: float = 108.0
 const HUD_TEST_BANNER_BOTTOM: float = 146.0
 
@@ -140,16 +147,28 @@ const STATIC_BATCH_ROOTS: Array[String] = [
 	"School",
 ]
 const PLAYER_SPAWN: Vector3 = Vector3(0.0, 1.0, 17.0)
-## KayKit's Ranger and Mage remain NPCs only. They are not part of CharacterProfiles and
-## cannot be chosen on CharacterSelect or Settings.
-const NPC_KEYS: Array[String] = ["kaykit_ranger", "kaykit_mage"]
-const NPC_LABELS: Dictionary = {
-	"kaykit_ranger": "Ranger (NPC)",
-	"kaykit_mage": "Mage (NPC)",
-}
-const NPC_LINE_Z: float = -5.0
-const NPC_LINE_START_X: float = 6.0
-const NPC_SPACING: float = 5.0
+## Floating name above the learner's head. The text is sized from the font metrics of the saved
+## name, and its height comes from the avatar's own rig (see `_player_visual_top`), so it sits
+## above the head and any hat rather than at a guessed fixed height. It is plain text: a single
+## billboarded Label3D with no plate, badge, panel or other background.
+const NAMEPLATE_FONT_SIZE: int = 44
+const NAMEPLATE_MIN_FONT_SIZE: int = 24
+## `fixed_size` draws the label as if the camera were 1 m away, so this is a screen-size
+## calibration rather than world metres per pixel. It reproduces the former on-screen size at
+## the shipped follow camera (~8 m) while keeping that size at every other distance.
+const NAMEPLATE_PIXEL_SIZE: float = 0.00075
+## The follow camera's default distance, used only for the first placement before the camera
+## exists. Afterwards the label is re-anchored from the real camera each frame.
+const NAMEPLATE_REFERENCE_DISTANCE: float = 8.0
+## Widest the text itself may get, in Label3D pixels, before the font shrinks or a two-word
+## name wraps. At the reference distance this matches the former 1.8 m world-space cap.
+const NAMEPLATE_MAX_WIDTH_PX: float = 300.0
+## Below this size a two-word name is wrapped instead of being shrunk further: two short lines
+## read better than one wide strip, and the name stays compact above the head.
+const NAMEPLATE_WRAP_FONT_SIZE: int = 34
+const NAMEPLATE_LINE_GAP_PX: int = 2
+## Clearance between the top of the avatar's head and the bottom of the name text.
+const NAMEPLATE_HEAD_GAP: float = 0.16
 const COTTAGE: Vector3 = SITE_HOME
 const WALL_HEIGHT: float = 3.123
 const WALL_OUTER: float = 0.314
@@ -164,7 +183,7 @@ const CAMERA_CLEARANCE_RADIUS: float = 4.5
 ## Hub backdrop mode, set by PlayerHub before the scene ever enters the tree.
 ##
 ## The village is built exactly once and in full -- terrain, lighting, road, buildings,
-## trees, props, NPCs and the static batch -- because the hub shows the real world rather
+## trees, props and the static batch -- because the hub shows the real world rather
 ## than a picture of it. What hub mode strips is the *gameplay* layer only: no avatar node,
 ## no input actions, no Back override, no markers, no activity overlay, no HUD, and a fixed
 ## scenic camera pose instead of a rig that follows a learner. Nothing here duplicates the
@@ -189,6 +208,16 @@ const FARM_LOCATION_ID: String = "farm"
 const GYMNASIUM_LOCATION_ID: String = "gymnasium"
 const LIBCUACAN_COLD_SPRING_LOCATION_ID: String = "libuacan_cold_spring"
 const SPRING_WATER_SHADER: Shader = preload("res://resources/water/spring_water.gdshader")
+## The shipped flat bed's radial gradient, kept stop for stop. The bed is a mesh now, so the
+## gradient is sampled per vertex instead of sampled from a radial texture.
+const SPRING_BED_STOPS: Array[float] = [0.0, 0.42, 0.72, 0.90, 1.0]
+const SPRING_BED_TINTS: Array[Color] = [
+	Color(0.018, 0.130, 0.150),
+	Color(0.025, 0.220, 0.230),
+	Color(0.060, 0.330, 0.300),
+	Color(0.300, 0.420, 0.300),
+	Color(0.480, 0.420, 0.270),
+]
 const SCHOOL_LOCATION_ID: String = "school"
 const WINDOW_HOLE_BASE_Y: float = 1.13
 const WINDOW_HOLE_CENTRE_Y: float = 1.735
@@ -284,18 +313,27 @@ const SCHOOL_ROOF_SCALE_X: float = (
 const SCHOOL_ROOF_SCALE_Z: float = (SCHOOL_DEPTH + 2.0 * ROOF_BARGE_OVERHANG) / ROOF_6X8_SIZE.z
 const WALL_COURSE_TOP: float = 3.123
 var _player: Player3D
+## `Player/PlayerNameplate`: the child's name as plain billboarded text above the head.
+## Parenting it to the avatar is what makes it follow walking, running and jumping for free.
+var _nameplate_root: Node3D
+var _nameplate_label: Label3D
+## Height of the laid-out text in Label3D pixels, cached so the per-frame anchor does not have
+## to re-measure the font.
+var _nameplate_text_height_px: float = 0.0
 var _camera_rig: FollowCamera3D
 var _overlay: ActivityOverlay3D
-var _npcs: Array[Player3D] = []
 var _nature_collision: StaticBody3D = null
 var _nature_collider_count: int = 0
 var _nature_bounds_cache: Dictionary = {}
 var _hud: Control
 var _title: Label
-var _hint: Label
+var _brand: Label
 var _prompt: Label
 var _open_button: Button
 var _run_button: Button
+## Slow-walk toggle directly above RUN. It is a sibling of RUN, not a replacement: RUN keeps its
+## position, label, toggle state and 8.0 m/s behaviour exactly.
+var _walk_button: Button
 var _jump_button: Button
 var _home_button: Button
 ## Right-thumb look area and the one-button way back to the behind-the-avatar view. Both are
@@ -380,6 +418,8 @@ func _ready() -> void:
 		_setup_sun()
 		_setup_player()
 		_setup_camera()
+	# The scenery is shared by both modes: the hub backdrop is the real village, not a
+	# picture of it. Only the gameplay layer below is exclusive to the playable world.
 	_setup_ground()
 	_setup_boundary()
 	_setup_apron()
@@ -396,7 +436,6 @@ func _ready() -> void:
 	_setup_gymnasium()
 	_setup_cold_spring()
 	_setup_school()
-	_setup_npcs()
 	if not hub_mode:
 		_setup_markers()
 		_setup_overlay()
@@ -410,7 +449,18 @@ func _ready() -> void:
 
 
 func _batch_static_geometry() -> void:
-	StaticMeshBatcher.batch(self, STATIC_BATCH_ROOTS)
+	# Headless runs have no renderer to optimise and their tests inspect the finished
+	# batches on the first frame, so they keep the synchronous path. Windowed play defers
+	# the merge until after the village has painted, spreading it across frames: the
+	# learner sees the same geometry throughout, but the transition no longer blocks on it.
+	if DisplayServer.get_name() == "headless":
+		StaticMeshBatcher.batch(self, STATIC_BATCH_ROOTS)
+		return
+	_batch_static_geometry_deferred()
+
+
+func _batch_static_geometry_deferred() -> void:
+	await StaticMeshBatcher.batch_incremental(self, STATIC_BATCH_ROOTS)
 
 
 func _disable_realtime_shadows(node: Node) -> void:
@@ -430,6 +480,8 @@ func _exit_tree() -> void:
 		_camera_control.input_enabled = false
 	if _player != null and is_instance_valid(_player):
 		_player.external_direction = Vector2.ZERO
+		_player.external_walk = false
+		_player.external_sprint = false
 	# Hand the engine's Android Back default back to whatever screen comes next. The request
 	# that caused this exit has already been handled, so restoring it cannot quit that frame.
 	# Backdrop mode never changed that flag, so it must not restore it either: while the
@@ -452,6 +504,7 @@ func _process(_delta: float) -> void:
 	if _camera_rig != null:
 		_player.camera_yaw = _camera_rig.orbit_yaw
 	_update_interaction()
+	_update_nameplate_anchor()
 # --- scene construction -----------------------------------------------------
 func _setup_sun() -> void:
 	var sun: DirectionalLight3D = get_node_or_null("Sun") as DirectionalLight3D
@@ -479,6 +532,175 @@ func _setup_player() -> void:
 		shape_node.shape = capsule
 	_player.global_position = PLAYER_SPAWN
 	_player.rotation.y = PI
+	_setup_player_nameplate()
+
+
+## The floating name above the learner's head, built once and then only re-measured when the
+## saved name changes. It is one billboarded Label3D: no SubViewport, no per-frame script, and
+## no background plate or decorative container of any kind.
+func _setup_player_nameplate() -> void:
+	if _player == null:
+		return
+	_nameplate_root = Node3D.new()
+	_nameplate_root.name = "PlayerNameplate"
+	_player.add_child(_nameplate_root)
+
+	_nameplate_label = Label3D.new()
+	_nameplate_label.name = "NameText"
+	_nameplate_label.font = UIKit.font_display_face()
+	_nameplate_label.font_size = NAMEPLATE_FONT_SIZE
+	_nameplate_label.pixel_size = NAMEPLATE_PIXEL_SIZE
+	# Constant screen size: the label must not grow toward the camera when the child walks up
+	# to it or the camera is pulled in close.
+	_nameplate_label.fixed_size = true
+	_nameplate_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_nameplate_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# Warm cream lettering with a chocolate outline: plain text, but strong contrast over grass,
+	# road and sky without any background shape behind it.
+	_nameplate_label.modulate = Color(1.0, 0.95, 0.80)
+	_nameplate_label.outline_modulate = Color(0.20, 0.12, 0.06)
+	_nameplate_label.outline_size = 10
+	_nameplate_label.shaded = false
+	_nameplate_label.double_sided = true
+	_nameplate_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_nameplate_root.add_child(_nameplate_label)
+
+	GameState.profile_changed.connect(_refresh_player_nameplate)
+	_refresh_player_nameplate()
+	# Bone attachments resolve their pose over the first frame, so measure once more after it.
+	_refresh_player_nameplate.call_deferred()
+
+
+func _refresh_player_nameplate() -> void:
+	if _nameplate_root == null or not is_instance_valid(_nameplate_root):
+		return
+	if _nameplate_label == null:
+		return
+	var name_text: String = GameState.player_name.strip_edges().to_upper()
+	# An empty or missing profile shows no nameplate at all rather than the wrong child's name.
+	_nameplate_root.visible = not name_text.is_empty()
+	if name_text.is_empty():
+		return
+
+	var font: Font = _nameplate_label.font
+	var size: int = NAMEPLATE_FONT_SIZE
+	var lines: PackedStringArray = PackedStringArray([name_text])
+	var widest_px: float = _nameplate_text_width(name_text, font, size)
+	# Shrink a long single line only to the point where wrapping a two-word name is better.
+	while size > NAMEPLATE_WRAP_FONT_SIZE \
+			and widest_px > NAMEPLATE_MAX_WIDTH_PX:
+		size -= 2
+		widest_px = _nameplate_text_width(name_text, font, size)
+	# A two-word name that is still too wide becomes two balanced, centred lines: narrower and
+	# more readable than one plaque stretching into a banner.
+	if widest_px > NAMEPLATE_MAX_WIDTH_PX:
+		var split: PackedStringArray = _nameplate_split(name_text)
+		if split.size() == 2:
+			lines = split
+			size = NAMEPLATE_FONT_SIZE
+			widest_px = maxf(
+				_nameplate_text_width(lines[0], font, size),
+				_nameplate_text_width(lines[1], font, size)
+			)
+			while size > NAMEPLATE_MIN_FONT_SIZE \
+					and widest_px > NAMEPLATE_MAX_WIDTH_PX:
+				size -= 2
+				widest_px = maxf(
+					_nameplate_text_width(lines[0], font, size),
+					_nameplate_text_width(lines[1], font, size)
+				)
+	# A name with no space keeps shrinking to the readable floor instead.
+	if lines.size() == 1:
+		while size > NAMEPLATE_MIN_FONT_SIZE \
+				and widest_px > NAMEPLATE_MAX_WIDTH_PX:
+			size -= 2
+			widest_px = _nameplate_text_width(name_text, font, size)
+	_nameplate_label.font_size = size
+	_nameplate_label.line_spacing = NAMEPLATE_LINE_GAP_PX
+	_nameplate_label.text = "\n".join(lines)
+
+	var line_height_px: float = widest_px
+	if font != null:
+		line_height_px = font.get_string_size("Ag", HORIZONTAL_ALIGNMENT_LEFT, -1, size).y
+	else:
+		line_height_px = float(size)
+	_nameplate_text_height_px = line_height_px * float(lines.size())
+	_nameplate_text_height_px += float(NAMEPLATE_LINE_GAP_PX * (lines.size() - 1))
+	_update_nameplate_anchor()
+
+
+## `fixed_size` keeps the text the same size on screen, which means its height in world space
+## grows with camera distance. Re-anchor it every frame from the real camera distance so the
+## bottom of the text stays just above the head instead of sinking through it when the camera
+## pulls back or floating away when it is close.
+func _update_nameplate_anchor() -> void:
+	if _nameplate_root == null or not is_instance_valid(_nameplate_root):
+		return
+	if _player == null or not is_instance_valid(_player):
+		return
+	var head_top: float = _player_visual_top()
+	var distance: float = NAMEPLATE_REFERENCE_DISTANCE
+	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if camera != null:
+		var head_world: Vector3 = _player.global_transform * Vector3(0.0, head_top, 0.0)
+		distance = camera.global_position.distance_to(head_world)
+	var text_height: float = _nameplate_text_height_px * NAMEPLATE_PIXEL_SIZE * distance
+	_nameplate_root.position = Vector3(
+		0.0, head_top + NAMEPLATE_HEAD_GAP + text_height * 0.5, 0.0
+	)
+
+
+func _nameplate_text_width(text: String, font: Font, size: int) -> float:
+	if font != null:
+		return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	# Without the display face, estimate a sane width rather than measuring zero.
+	return float(text.length()) * float(size) * 0.6
+
+
+## Splits a two-word name at the space nearest its middle, so both lines stay balanced. A
+## single word (or a name whose only space is at an edge) is returned unchanged.
+func _nameplate_split(text: String) -> PackedStringArray:
+	var middle: int = text.length() / 2
+	var best: int = -1
+	for index: int in text.length():
+		if text[index] != " ":
+			continue
+		if best < 0 or absi(index - middle) < absi(best - middle):
+			best = index
+	if best <= 0 or best >= text.length() - 1:
+		return PackedStringArray([text])
+	var first: String = text.substr(0, best).strip_edges()
+	var second: String = text.substr(best + 1).strip_edges()
+	if first.is_empty() or second.is_empty():
+		return PackedStringArray([text])
+	return PackedStringArray([first, second])
+
+
+## Height of the top of the learner's head in the player's own space, read from the rig's Head
+## joint rather than from loose mesh bounds: accessory meshes that are present but switched off
+## still carry high bounding boxes, and they must not lift the name above the child's head.
+## The rig's Head joint sits about 0.72 m below the top of the head/hair, and the sombrero adds
+## about 0.42 m when it is actually worn, so both are measured against the model's own scale.
+func _player_visual_top() -> float:
+	var top: float = 1.75
+	if _player == null:
+		return top
+	var skeleton: Skeleton3D = ModelLibrary.find_node_of_class(_player, "Skeleton3D") as Skeleton3D
+	if skeleton == null:
+		return top
+	var head_bone: int = skeleton.find_bone("Head")
+	if head_bone < 0:
+		return top
+	# The REST pose, not the animated one: a crouch, jump or run must never lower the plaque.
+	var head_world: Vector3 = skeleton.global_transform * skeleton.get_bone_global_rest(head_bone).origin
+	var head_y: float = (_player.global_transform.affine_inverse() * head_world).y
+	var scale: float = maxf(_player.model_scale, 0.5)
+	top = head_y + 0.72 * scale
+	if _player.wear_sombrero:
+		top += 0.42 * scale
+	return clampf(top, 1.60, 2.30)
+
+
 func _setup_camera() -> void:
 	if hub_mode:
 		return
@@ -502,53 +724,86 @@ func _setup_hub_camera() -> void:
 		return
 	_camera_rig.refresh_default_pose()
 	_camera_rig.snap_to_target()
+## The ground grid and its vertex colours are identical on every visit, so the generated
+## mesh (and the one material that reads those colours) is built once and shared. Resource
+## sharing is safe here: neither is mutated after creation, and only one village is visible
+## at a time.
+static var _ground_mesh_cache: ArrayMesh = null
+static var _ground_material_cache: StandardMaterial3D = null
+
+
 func _setup_ground() -> void:
 	var ground: StaticBody3D = StaticBody3D.new()
 	ground.name = "Ground"
 	add_child(ground)
 	var depth: float = GROUND_Z_SOUTH - GROUND_Z_NORTH
-	var box: BoxShape3D = BoxShape3D.new()
-	box.size = Vector3(GROUND_HALF_X * 2.0, 1.0, depth)
-	var collider: CollisionShape3D = CollisionShape3D.new()
-	collider.shape = box
-	collider.position = Vector3(0.0, -0.5, (GROUND_Z_SOUTH + GROUND_Z_NORTH) * 0.5)
-	ground.add_child(collider)
+	# One plate with a square of it removed under the spring, where the pool basin is cut into
+	# the ground. Four boxes rather than one: the basin's own mesh carries the collision inside
+	# the hole, so the learner walks down the bowl instead of standing on a disc over it.
+	var hole: float = WaterVolume3D.GROUND_CARVE_RADIUS
+	var hole_x: float = SITE_COLD_SPRING.x
+	var hole_z: float = SITE_COLD_SPRING.z
+	var north_depth: float = (hole_z - hole) - GROUND_Z_NORTH
+	var south_depth: float = GROUND_Z_SOUTH - (hole_z + hole)
+	_ground_plate_collider(ground, Vector3(
+		0.0, -0.5, (GROUND_Z_NORTH + hole_z - hole) * 0.5
+	), Vector3(GROUND_HALF_X * 2.0, 1.0, north_depth))
+	_ground_plate_collider(ground, Vector3(
+		0.0, -0.5, (hole_z + hole + GROUND_Z_SOUTH) * 0.5
+	), Vector3(GROUND_HALF_X * 2.0, 1.0, south_depth))
+	_ground_plate_collider(ground, Vector3(
+		(-GROUND_HALF_X + hole_x - hole) * 0.5, -0.5, hole_z
+	), Vector3((hole_x - hole) + GROUND_HALF_X, 1.0, hole * 2.0))
+	_ground_plate_collider(ground, Vector3(
+		(hole_x + hole + GROUND_HALF_X) * 0.5, -0.5, hole_z
+	), Vector3(GROUND_HALF_X - (hole_x + hole), 1.0, hole * 2.0))
 	const CELL: float = 2.5
 	var x_segments: int = int(round(GROUND_HALF_X * 2.0 / CELL))
 	var z_segments: int = int(round(depth / CELL))
 	var x_step: float = GROUND_HALF_X * 2.0 / float(x_segments)
 	var z_step: float = depth / float(z_segments)
-	var tool: SurfaceTool = SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for z_index: int in (z_segments + 1):
-		for x_index: int in (x_segments + 1):
-			var x: float = -GROUND_HALF_X + float(x_index) * x_step
-			var z: float = GROUND_Z_NORTH + float(z_index) * z_step
-			tool.set_color(_ground_colour(x, z))
-			tool.set_normal(Vector3.UP)
-			tool.add_vertex(Vector3(x, 0.0, z))
-	for z_index: int in z_segments:
-		for x_index: int in x_segments:
-			var i0: int = z_index * (x_segments + 1) + x_index
-			var i1: int = i0 + (x_segments + 1)
-			var i2: int = i0 + 1
-			var i3: int = i1 + 1
-			tool.add_index(i0)
-			tool.add_index(i2)
-			tool.add_index(i1)
-			tool.add_index(i1)
-			tool.add_index(i2)
-			tool.add_index(i3)
+	if _ground_mesh_cache == null:
+		var tool: SurfaceTool = SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for z_index: int in (z_segments + 1):
+			for x_index: int in (x_segments + 1):
+				var x: float = -GROUND_HALF_X + float(x_index) * x_step
+				var z: float = GROUND_Z_NORTH + float(z_index) * z_step
+				tool.set_color(_ground_colour(x, z))
+				tool.set_normal(Vector3.UP)
+				tool.add_vertex(Vector3(x, 0.0, z))
+		for z_index: int in z_segments:
+			for x_index: int in x_segments:
+				# The quads over the spring are removed: the pool basin mesh fills that gap, and a
+				# flat grass triangle left in place would be drawn across the bowl and hide the water.
+				if _ground_carved_at(
+					-GROUND_HALF_X + (float(x_index) + 0.5) * x_step,
+					GROUND_Z_NORTH + (float(z_index) + 0.5) * z_step
+				):
+					continue
+				var i0: int = z_index * (x_segments + 1) + x_index
+				var i1: int = i0 + (x_segments + 1)
+				var i2: int = i0 + 1
+				var i3: int = i1 + 1
+				tool.add_index(i0)
+				tool.add_index(i2)
+				tool.add_index(i1)
+				tool.add_index(i1)
+				tool.add_index(i2)
+				tool.add_index(i3)
+		_ground_mesh_cache = tool.commit() as ArrayMesh
+	if _ground_material_cache == null:
+		# The colour comes from the vertex data, not from a material override, so this is
+		# unlit-friendly: the sun still shades the surface through the per-vertex normal.
+		var material: StandardMaterial3D = StandardMaterial3D.new()
+		material.vertex_color_use_as_albedo = true
+		material.roughness = 0.92
+		material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		_ground_material_cache = material
 	var mesh_instance: MeshInstance3D = MeshInstance3D.new()
 	mesh_instance.name = "GroundMesh"
-	mesh_instance.mesh = tool.commit()
-	# The colour comes from the vertex data, not from a material override, so this is unlit-
-	# friendly: the sun still shades the surface through the per-vertex normal.
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.roughness = 0.92
-	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	mesh_instance.material_override = material
+	mesh_instance.mesh = _ground_mesh_cache
+	mesh_instance.material_override = _ground_material_cache
 	ground.add_child(mesh_instance)
 const BOUNDARY_INSET: float = 0.6
 const BOUNDARY_HEIGHT: float = 4.0
@@ -596,6 +851,22 @@ func _add_boundary_wall(body: StaticBody3D, centre: Vector3, size: Vector3) -> v
 	collider.shape = box
 	collider.position = centre
 	body.add_child(collider)
+
+
+## True for a ground cell whose centre is over the spring: those triangles are not emitted, and
+## the spring's own apron mesh covers the hole.
+static func _ground_carved_at(x: float, z: float) -> bool:
+	var gap: Vector2 = Vector2(x - SITE_COLD_SPRING.x, z - SITE_COLD_SPRING.z)
+	return gap.length() < WaterVolume3D.GROUND_CARVE_RADIUS
+
+
+func _ground_plate_collider(ground: StaticBody3D, centre: Vector3, size: Vector3) -> void:
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = size
+	var collider: CollisionShape3D = CollisionShape3D.new()
+	collider.shape = box
+	collider.position = centre
+	ground.add_child(collider)
 
 
 func _ground_colour(x: float, z: float) -> Color:
@@ -1177,9 +1448,6 @@ func _setup_props() -> void:
 		if _in_site_clearing(candidate):
 			continue
 		var too_close: bool = candidate.distance_to(Vector2(0.0, PLAYER_SPAWN.z)) < 4.0
-		for index: int in NPC_KEYS.size():
-			var npc_x: float = NPC_LINE_START_X + NPC_SPACING * float(index)
-			too_close = too_close or candidate.distance_to(Vector2(npc_x, NPC_LINE_Z)) < 6.0
 		if too_close:
 			continue
 		# Weight the scatter toward small ground cover; a field of 54 trees reads as a forest.
@@ -1287,10 +1555,6 @@ func _ground_detail_allowed(point: Vector2, occupied: Array[Vector2], gap: float
 		return false
 	if point.distance_to(Vector2(0.0, PLAYER_SPAWN.z)) < 5.0:
 		return false
-	for index: int in NPC_KEYS.size():
-		var npc_x: float = NPC_LINE_START_X + NPC_SPACING * float(index)
-		if point.distance_to(Vector2(npc_x, NPC_LINE_Z)) < 6.0:
-			return false
 	for used: Vector2 in occupied:
 		if point.distance_to(used) < gap:
 			return false
@@ -1480,8 +1744,24 @@ func _nature_body() -> StaticBody3D:
 	return _nature_collision
 
 
+## Meadow tufts are deterministic (fixed seed, fixed prop layout), so the MultiMesh and the
+## placement list are generated once and reused. The list is still copied onto the root as
+## metadata because verification tools read it per instance.
+static var _grass_batch_cache: MultiMesh = null
+static var _grass_transforms_cache: Array[Transform3D] = []
+
+
 func _setup_meadow_grass() -> void:
 	var root: Node3D = _node("MeadowGrass")
+	if _grass_batch_cache != null:
+		var cached: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		cached.name = "GrassTufts"
+		cached.multimesh = _grass_batch_cache
+		cached.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cached.custom_aabb = _grass_batch_cache.custom_aabb
+		root.add_child(cached)
+		root.set_meta("instance_transforms", _grass_transforms_cache.duplicate())
+		return
 	var packed: PackedScene = ModelLibrary.nature("grass_short")
 	if packed == null:
 		push_warning("VillageWorld: grass_short is missing; the meadow layer is skipped.")
@@ -1551,6 +1831,8 @@ func _setup_meadow_grass() -> void:
 	tufts.custom_aabb = union
 	root.add_child(tufts)
 	root.set_meta("instance_transforms", transforms)
+	_grass_batch_cache = batch
+	_grass_transforms_cache = transforms
 
 
 func meadow_grass_instances() -> Array[Transform3D]:
@@ -1609,10 +1891,6 @@ func _meadow_grass_allowed(point: Vector2, occupied: Array[Vector2], gap: float)
 	for spec: Dictionary in LOCATION_MARKERS:
 		var anchor: Vector3 = spec.get("anchor", Vector3.ZERO) as Vector3
 		if point.distance_to(Vector2(anchor.x, anchor.z)) < MEADOW_GRASS_MARKER_CLEAR:
-			return false
-	for index: int in NPC_KEYS.size():
-		var npc_x: float = NPC_LINE_START_X + NPC_SPACING * float(index)
-		if point.distance_to(Vector2(npc_x, NPC_LINE_Z)) < 6.0:
 			return false
 	for used: Vector2 in occupied:
 		if point.distance_to(used) < gap:
@@ -2059,14 +2337,7 @@ func _setup_farm() -> void:
 	# Fence along the crop field's south edge. Built through the same run helper as the yards:
 	# the old 2.000 m centre spacing with a 2.064 m module overlapped every neighbouring end post
 	# by 6.4 cm. A run from the field's west boundary to its east boundary now fits whole panels.
-	var dark_wood: StandardMaterial3D = BuildingKit.flat_material(Color(0.30, 0.18, 0.09))
-	var tan_wood: StandardMaterial3D = BuildingKit.flat_material(Color(0.66, 0.47, 0.26))
-	
 	_fence_run_x(root, body, field_min.x, field_max.x, field_max.z + 0.5)
-	
-	# Farm sign on the road side, just outside that fence so the learner reads it from the street
-	# rather than through a fence rail.
-	_build_farm_sign(root, Vector3(FARM_CENTER.x, 1.5, field_max.z + 1.0), 0.0, dark_wood, tan_wood)
 	
 	for i: int in 4:
 		var tree: Node3D = ModelLibrary.nature("tree_common_1").instantiate() as Node3D
@@ -2093,44 +2364,6 @@ func _setup_farm() -> void:
 			continue
 		root.add_child(tree)
 		_add_solid_nature_collider(tree, "tree_common_1")
-
-## A sign board for the Farm, mounted on a post by the road.
-## Similar style to other signs but with "FARM" text.
-func _build_farm_sign(
-	parent: Node3D, centre: Vector3, yaw: float,
-	dark_wood: StandardMaterial3D, tan_wood: StandardMaterial3D
-) -> void:
-	var backing: MeshInstance3D = MeshInstance3D.new()
-	backing.name = "FarmSignBacking"
-	var backing_mesh: BoxMesh = BoxMesh.new()
-	backing_mesh.size = Vector3(2.2, 0.9, 0.07)
-	backing.mesh = backing_mesh
-	backing.material_override = dark_wood
-	backing.position = centre
-	parent.add_child(backing)
-	
-	var face: MeshInstance3D = MeshInstance3D.new()
-	face.name = "FarmSignFace"
-	var face_mesh: BoxMesh = BoxMesh.new()
-	face_mesh.size = Vector3(2.05, 0.75, 0.09)
-	face.mesh = face_mesh
-	face.material_override = tan_wood
-	face.position = centre
-	face.rotation.y = yaw
-	face.translate(Vector3(0.0, 0.0, 0.02))
-	parent.add_child(face)
-	
-	var label: Label3D = Label3D.new()
-	label.name = "FarmSignLabel"
-	label.text = "FARM"
-	label.font_size = 48
-	label.pixel_size = 0.004
-	label.outline_size = 16
-	label.modulate = Color(1, 1, 1)
-	label.outline_modulate = Color(0.15, 0.1, 0.06)
-	label.rotation.y = yaw
-	label.position = face.position + Vector3(0.0, 0.0, 0.065)
-	parent.add_child(label)
 
 ## The Gymnasium location: a community gymnasium building with a distinctive roof,
 ## basketball court markings, and a entrance sign. Built from the Medieval Village kit.
@@ -2297,11 +2530,13 @@ func _setup_cold_spring() -> void:
 	# centre when asking whether it reaches the walk.
 	var rock_half_width_unscaled: float = 1.6125
 	# Rim-stone and inner-boulder scales. A rim stone is a 1.1-1.8 m rock with roughly half of its
-	# body below the surface, so it stands about 0.4-0.6 m proud -- a bank, not a wall.
+	# body below the surface, so it stands about 0.4-0.6 m proud -- a bank, not a wall. The three
+	# inner stones now stand on the beach of the basin rather than on a flat bed, so they are a
+	# little larger: at 0.30-0.42 of the 2.26 m piece their tops still clear the water sheet.
 	var rim_scale_min: float = 0.35
 	var rim_scale_max: float = 0.55
-	var inner_scale_min: float = 0.25
-	var inner_scale_max: float = 0.35
+	var inner_scale_min: float = 0.30
+	var inner_scale_max: float = 0.42
 	# Bounds are read once per key: `_place_scaled_scatter()` needs them for the collider and
 	# `ModelLibrary.bounds_of()` instantiates the scene to measure it.
 	var scatter_bounds: Dictionary = {}
@@ -2309,46 +2544,31 @@ func _setup_cold_spring() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 20261018
 
+	# The pool is a basin cut into the ground, not a disc painted on it: a flat deep floor, a
+	# drop-off and a walkable beach, so the avatar wades in and swims instead of standing on top of
+	# the water. Its vertex colours carry the same turquoise gradient the old flat bed texture did,
+	# and it keeps the `SpringPool` name it has always had.
 	var pool: MeshInstance3D = MeshInstance3D.new()
 	pool.name = "SpringPool"
-	var pool_mesh: CylinderMesh = CylinderMesh.new()
-	pool_mesh.top_radius = pool_radius
-	pool_mesh.bottom_radius = pool_radius
-	pool_mesh.height = 0.05
-	pool.mesh = pool_mesh
-	var bed_gradient: Gradient = Gradient.new()
-	bed_gradient.offsets = PackedFloat32Array([0.0, 0.42, 0.72, 0.90, 1.0])
-	bed_gradient.colors = PackedColorArray([
-		Color(0.018, 0.130, 0.150),
-		Color(0.025, 0.220, 0.230),
-		Color(0.060, 0.330, 0.300),
-		Color(0.300, 0.420, 0.300),
-		Color(0.480, 0.420, 0.270),
-	])
-	var bed_texture: GradientTexture2D = GradientTexture2D.new()
-	bed_texture.gradient = bed_gradient
-	# A radial fill lines up with the cylinder cap's circular UVs: offset 0 is the centre of the
-	# pool and offset 1 is its rim.
-	bed_texture.fill = GradientTexture2D.FILL_RADIAL
-	bed_texture.fill_from = Vector2(0.5, 0.5)
-	bed_texture.fill_to = Vector2(1.0, 0.5)
-	bed_texture.width = 128
-	bed_texture.height = 128
+	pool.mesh = _spring_basin_mesh()
 	var bed_material: StandardMaterial3D = StandardMaterial3D.new()
-	bed_material.albedo_texture = bed_texture
+	bed_material.vertex_color_use_as_albedo = true
 	bed_material.roughness = 0.92
 	bed_material.metallic = 0.0
 	bed_material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	bed_material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 	pool.material_override = bed_material
-	# Top at y = +0.010: 1 cm proud of the grass, so the old cylinder side that drew the teal wall
-	# is almost entirely buried, and 5 cm below the sheet.
-	pool.position = CS_CENTER + Vector3(0.0, -0.015, 0.0)
+	pool.position = CS_CENTER
 	root.add_child(pool)
 
 	var shore: MeshInstance3D = MeshInstance3D.new()
 	shore.name = "SpringShore"
-	shore.mesh = _spring_shore_mesh(pool_radius - 0.12, ring_radius, 0.012)
+	# Draped on the beach rather than laid flat over it: the collar now follows the bed down to
+	# the waterline, so there is no gap under its inner edge where the basin was dug out.
+	shore.mesh = _spring_shore_mesh(
+		pool_radius - 0.12, ring_radius,
+		WaterVolume3D.bed_height(pool_radius - 0.12) + 0.006, 0.012
+	)
 	var shore_material: StandardMaterial3D = StandardMaterial3D.new()
 	shore_material.vertex_color_use_as_albedo = true
 	shore_material.roughness = 0.94
@@ -2366,7 +2586,9 @@ func _setup_cold_spring() -> void:
 		if stone == null:
 			continue
 		stone.position = CS_CENTER + Vector3(
-			sin(stone_angle) * stone_dist, 0.012, cos(stone_angle) * stone_dist
+			sin(stone_angle) * stone_dist,
+			WaterVolume3D.bed_height(stone_dist) + 0.012,
+			cos(stone_angle) * stone_dist
 		)
 		stone.rotation.y = rng.randf_range(0.0, TAU)
 		stone.scale = Vector3(
@@ -2379,7 +2601,9 @@ func _setup_cold_spring() -> void:
 		var shore_angle: float = rng.randf_range(0.0, TAU)
 		var shore_dist: float = rng.randf_range(3.90, 4.28)
 		var shore_pos: Vector3 = CS_CENTER + Vector3(
-			sin(shore_angle) * shore_dist, 0.010, cos(shore_angle) * shore_dist
+			sin(shore_angle) * shore_dist,
+			WaterVolume3D.bed_height(shore_dist) + 0.010,
+			cos(shore_angle) * shore_dist
 		)
 		if shore_pos.x - CS_CENTER.x > 4.05 or not _road_clear(shore_pos):
 			continue
@@ -2404,14 +2628,45 @@ func _setup_cold_spring() -> void:
 	surface.position = CS_CENTER + Vector3(0.0, 0.060, 0.0)
 	root.add_child(surface)
 	
-	# Pool collider (shallow water - player can walk through)
-	var pool_collider: CollisionShape3D = CollisionShape3D.new()
-	var pool_shape: CylinderShape3D = CylinderShape3D.new()
-	pool_shape.radius = pool_radius
-	pool_shape.height = 0.1
-	pool_collider.shape = pool_shape
-	pool_collider.position = CS_CENTER + Vector3(0.0, 0.05, 0.0)
-	body.add_child(pool_collider)
+	# The basin's own surface is the pool's collision: concave, because a bowl is not a primitive.
+	# The flat cylinder that used to sit here (a 10 cm disc whose top stood 4 cm over the water
+	# sheet) was what the learner was standing on.
+	var basin_collider: CollisionShape3D = CollisionShape3D.new()
+	basin_collider.name = "BasinCollider"
+	basin_collider.shape = (pool.mesh as ArrayMesh).create_trimesh_shape()
+	basin_collider.position = CS_CENTER
+	body.add_child(basin_collider)
+	# A safe bottom boundary under the bowl: nothing the learner can do puts them under it, and a
+	# fall through the basin cannot become a fall out of the world.
+	var floor_shape: BoxShape3D = BoxShape3D.new()
+	floor_shape.size = Vector3(
+		WaterVolume3D.APRON_RADIUS * 2.0, 0.40, WaterVolume3D.APRON_RADIUS * 2.0
+	)
+	var basin_floor: CollisionShape3D = CollisionShape3D.new()
+	basin_floor.name = "BasinFloor"
+	basin_floor.shape = floor_shape
+	basin_floor.position = CS_CENTER + Vector3(0.0, -WaterVolume3D.BED_DEPTH - 1.15, 0.0)
+	body.add_child(basin_floor)
+	# The volume the avatar reads its wading depth and swim state from. It is monitorable so a
+	# future system can find it, but it does not monitor: an overlap signal is a boolean, and a
+	# learner half a metre into a beach needs a depth, not a yes.
+	var water: WaterVolume3D = WaterVolume3D.new()
+	water.name = "WaterVolume"
+	water.center = CS_CENTER
+	water.surface_y = CS_CENTER.y + WaterVolume3D.SURFACE_HEIGHT
+	water.position = CS_CENTER
+	water.monitoring = false
+	water.monitorable = true
+	water.collision_mask = 0
+	water.add_to_group(WaterVolume3D.GROUP)
+	var volume_shape: CollisionShape3D = CollisionShape3D.new()
+	var volume_cylinder: CylinderShape3D = CylinderShape3D.new()
+	volume_cylinder.radius = WaterVolume3D.POOL_RADIUS
+	volume_cylinder.height = WaterVolume3D.BED_DEPTH + 0.60
+	volume_shape.shape = volume_cylinder
+	volume_shape.position = Vector3(0.0, WaterVolume3D.SURFACE_HEIGHT - volume_cylinder.height * 0.5, 0.0)
+	water.add_child(volume_shape)
+	root.add_child(water)
 	
 	for i: int in 16:
 		var angle: float = i * TAU / 16.0
@@ -2424,13 +2679,26 @@ func _setup_cold_spring() -> void:
 			root, body, rock_key, rock_pos, rng.randf_range(0.0, TAU), rock_scale, scatter_bounds
 		)
 	
-	# A few stones breaking the surface of the water, well inside the rim.
+	# A few stones breaking the surface of the water, on the shallow beach where the bowl is still
+	# close below the sheet. They sit on the bed at that radius rather than at ground level, so they
+	# cannot hang in the water over the dug-out pool.
+	var inner_dist: float = 3.15
+	var inner_bed: float = WaterVolume3D.bed_height(inner_dist)
 	for i: int in 3:
 		var angle: float = i * TAU / 3.0 + 0.6
-		var rock_pos: Vector3 = CS_CENTER + Vector3(sin(angle) * 2.2, 0.0, cos(angle) * 2.2)
+		if not scatter_bounds.has("rock_medium_1"):
+			scatter_bounds["rock_medium_1"] = ModelLibrary.bounds_of(
+				ModelLibrary.piece_any("rock_medium_1")
+			)
+		var inner_bounds: AABB = scatter_bounds["rock_medium_1"] as AABB
+		var inner_scale: float = rng.randf_range(inner_scale_min, inner_scale_max)
+		var inner_half: float = inner_bounds.size.y * inner_scale * 0.5
+		var rock_pos: Vector3 = CS_CENTER + Vector3(
+			sin(angle) * inner_dist, inner_bed + inner_half * 0.55, cos(angle) * inner_dist
+		)
 		_place_scaled_scatter(
 			root, body, "rock_medium_1", rock_pos, rng.randf_range(0.0, TAU),
-			rng.randf_range(inner_scale_min, inner_scale_max), scatter_bounds
+			inner_scale, scatter_bounds
 		)
 	
 	# Spring shelter: a small wooden structure near the spring
@@ -2613,12 +2881,104 @@ func _spring_surface_mesh(radius: float, segments: int, rings: int) -> ArrayMesh
 			tool.add_index(outer_b)
 	return tool.commit() as ArrayMesh
 
-func _spring_shore_mesh(inner_radius: float, outer_radius: float, height: float) -> ArrayMesh:
+## The basin the spring is cut into: a flat deep floor, a drop-off, a beach, and a flat apron out
+## to `APRON_RADIUS` that fills the hole cut in the ground plate. The apron sits 2 cm under the
+## ground and is coloured with `_ground_colour()`, so the ground's ragged cell edge is hidden by
+## grass-coloured geometry rather than by a visible scar.
+func _spring_basin_mesh() -> ArrayMesh:
+	const SEGMENTS: int = 96
+	const RINGS: int = 36
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_color(_spring_basin_colour(0.0, SITE_COLD_SPRING.x, SITE_COLD_SPRING.z))
+	tool.set_normal(Vector3.UP)
+	tool.add_vertex(Vector3(0.0, WaterVolume3D.bed_height(0.0), 0.0))
+	for ring: int in range(1, RINGS + 1):
+		var ring_radius: float = WaterVolume3D.APRON_RADIUS * float(ring) / float(RINGS)
+		var sink: float = WaterVolume3D.APRON_SINK * smoothstep(
+			WaterVolume3D.SHORE_RADIUS, WaterVolume3D.SHORE_RADIUS + 0.35, ring_radius
+		)
+		var ring_y: float = WaterVolume3D.bed_height(ring_radius) - sink
+		var slope: float = _spring_bed_slope(ring_radius)
+		for segment: int in SEGMENTS:
+			var angle: float = TAU * float(segment) / float(SEGMENTS)
+			var point: Vector3 = Vector3(cos(angle) * ring_radius, ring_y, sin(angle) * ring_radius)
+			tool.set_color(_spring_basin_colour(
+				ring_radius, SITE_COLD_SPRING.x + point.x, SITE_COLD_SPRING.z + point.z
+			))
+			tool.set_normal(Vector3(
+				-slope * cos(angle), 1.0, -slope * sin(angle)
+			).normalized())
+			tool.add_vertex(point)
+	# Fan from the centre to the first ring, then quads between consecutive rings. The winding is
+	# the one `_spring_surface_mesh()` already uses, which renders from above under GL Compatibility.
+	for segment: int in SEGMENTS:
+		var next: int = (segment + 1) % SEGMENTS
+		tool.add_index(0)
+		tool.add_index(1 + segment)
+		tool.add_index(1 + next)
+	for ring: int in range(1, RINGS):
+		var inner_start: int = 1 + (ring - 1) * SEGMENTS
+		var outer_start: int = 1 + ring * SEGMENTS
+		for segment: int in SEGMENTS:
+			var next: int = (segment + 1) % SEGMENTS
+			var inner_a: int = inner_start + segment
+			var inner_b: int = inner_start + next
+			var outer_a: int = outer_start + segment
+			var outer_b: int = outer_start + next
+			tool.add_index(inner_a)
+			tool.add_index(outer_a)
+			tool.add_index(inner_b)
+			tool.add_index(inner_b)
+			tool.add_index(outer_a)
+			tool.add_index(outer_b)
+	return tool.commit() as ArrayMesh
+
+
+## Turquoise on the bed, grass on the apron, with the two blended across the bank so the water's
+## edge does not end on a hard colour seam.
+func _spring_basin_colour(distance: float, x: float, z: float) -> Color:
+	var bed: Color = _spring_bed_colour(distance)
+	var blend: float = smoothstep(
+		WaterVolume3D.POOL_RADIUS - 0.15, WaterVolume3D.SHORE_RADIUS + 0.35, distance
+	)
+	if blend <= 0.0:
+		return bed
+	return bed.lerp(_ground_colour(x, z), blend)
+
+
+## The original flat bed's five-stop radial gradient, sampled in code now that the bed is a mesh
+## rather than a cylinder cap with a texture. Same stops, same colours, same pool.
+func _spring_bed_colour(distance: float) -> Color:
+	var t: float = clampf(distance / WaterVolume3D.POOL_RADIUS, 0.0, 1.0)
+	for index: int in range(1, SPRING_BED_STOPS.size()):
+		if t <= SPRING_BED_STOPS[index]:
+			var span: float = SPRING_BED_STOPS[index] - SPRING_BED_STOPS[index - 1]
+			var local_t: float = 0.0 if span <= 0.0 else (t - SPRING_BED_STOPS[index - 1]) / span
+			return SPRING_BED_TINTS[index - 1].lerp(SPRING_BED_TINTS[index], local_t)
+	return SPRING_BED_TINTS[SPRING_BED_TINTS.size() - 1]
+
+
+## How steeply the bed rises with distance, used for the basin's vertex normals so the beach is
+## shaded as a slope instead of as flat ground.
+static func _spring_bed_slope(distance: float) -> float:
+	if distance <= WaterVolume3D.DEEP_RADIUS or distance >= WaterVolume3D.SHORE_RADIUS:
+		return 0.0
+	if distance <= WaterVolume3D.SHELF_RADIUS:
+		return (WaterVolume3D.SHELF_DEPTH - WaterVolume3D.BED_DEPTH) \
+			/ (WaterVolume3D.SHELF_RADIUS - WaterVolume3D.DEEP_RADIUS)
+	return WaterVolume3D.SHELF_DEPTH / (WaterVolume3D.SHORE_RADIUS - WaterVolume3D.SHELF_RADIUS)
+
+
+func _spring_shore_mesh(
+	inner_radius: float, outer_radius: float, inner_height: float, outer_height: float
+) -> ArrayMesh:
 	var tool: SurfaceTool = SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var segments: int = 64
 	for ring: int in 2:
 		var ring_radius: float = inner_radius if ring == 0 else outer_radius
+		var ring_height: float = inner_height if ring == 0 else outer_height
 		var base_colour: Color = (
 			Color(0.300, 0.320, 0.220) if ring == 0 else Color(0.500, 0.450, 0.300)
 		)
@@ -2631,7 +2991,7 @@ func _spring_shore_mesh(inner_radius: float, outer_radius: float, height: float)
 				+ 0.025 * (0.5 + 0.5 * sin(angle * 9.0 + 0.4))
 			)
 			var point: Vector3 = Vector3(
-				cos(angle) * ring_radius * wobble, height, sin(angle) * ring_radius * wobble
+				cos(angle) * ring_radius * wobble, ring_height, sin(angle) * ring_radius * wobble
 			)
 			var tint: Color = base_colour * (0.94 + 0.06 * sin(angle * 7.0 + float(ring)))
 			tint.a = 1.0
@@ -3476,48 +3836,6 @@ func _build_school_sign(
 
 
 
-func _setup_npcs() -> void:
-	var root: Node3D = _node("NPCs")
-	for index: int in NPC_KEYS.size():
-		var key: String = NPC_KEYS[index]
-		var position: Vector3 = Vector3(NPC_LINE_START_X + NPC_SPACING * float(index), 0.0, NPC_LINE_Z)
-		var blocker: StaticBody3D = StaticBody3D.new()
-		blocker.name = "Blocker_%s" % key
-		blocker.position = position
-		var capsule: CapsuleShape3D = CapsuleShape3D.new()
-		capsule.radius = 0.45
-		capsule.height = 1.9
-		var collider: CollisionShape3D = CollisionShape3D.new()
-		collider.shape = capsule
-		collider.position = Vector3(0.0, 0.95, 0.0)
-		blocker.add_child(collider)
-		root.add_child(blocker)
-		var npc: Player3D = Player3D.new()
-		npc.name = "NPC_%s" % key
-		npc.character_key = key
-		# KayKit's GLBs embed their own textures. Clearing the Player3D default skin stops
-		# the learner's Kenney texture being forced onto these NPC meshes.
-		npc.skin_key = ""
-		# Kinematic figures: they idle in place and must not walk, rotate or fall.
-		npc.control_enabled = false
-		npc.face_movement = false
-		npc.simulate_physics = false
-		npc.analyze_gait = false
-		root.add_child(npc)
-		npc.global_position = position
-		# Look down the road toward the learner's spawn rather than off into the field.
-		npc.rotation.y = PI * 0.5
-		_npcs.append(npc)
-		var plate: Label3D = Label3D.new()
-		plate.text = String(NPC_LABELS.get(key, key))
-		plate.font_size = 46
-		plate.pixel_size = 0.005
-		plate.outline_size = 16
-		plate.modulate = Color(1, 1, 1)
-		plate.outline_modulate = Color(0.15, 0.1, 0.06)
-		plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		plate.position = position + Vector3(0.0, 3.1, 0.0)
-		root.add_child(plate)
 func _setup_markers() -> void:
 	var root: Node3D = _node("Markers")
 	var dark_wood: StandardMaterial3D = BuildingKit.flat_material(Color(0.30, 0.18, 0.09))
@@ -3658,7 +3976,18 @@ func _setup_overlay() -> void:
 	_overlay.name = "ActivityOverlay"
 	_overlay.closed.connect(_on_overlay_closed)
 	add_child(_overlay)
+
+## Takes the village chrome down while an overlay owns the screen and puts it back when the
+## learner returns. The controls stay alive and disabled -- only their drawing is switched
+## off -- so every existing input guard and restore path still applies.
+func _set_hud_visible(is_visible: bool) -> void:
+	if _hud == null or not is_instance_valid(_hud):
+		return
+	_hud.visible = is_visible
+
+
 func _on_overlay_closed() -> void:
+	_set_hud_visible(true)
 	if _touch_pad != null:
 		_touch_pad.release_all()
 		_touch_pad.input_enabled = true
@@ -3667,6 +3996,8 @@ func _on_overlay_closed() -> void:
 		_camera_control.input_enabled = true
 	if _run_button != null:
 		_run_button.disabled = false
+	if _walk_button != null:
+		_walk_button.disabled = false
 	if _jump_button != null:
 		_jump_button.disabled = false
 	if _open_button != null:
@@ -3681,6 +4012,12 @@ func _on_overlay_closed() -> void:
 	_player.simulate_physics = true
 	_player.external_direction = Vector2.ZERO
 	_player.external_jump = false
+	_player.external_walk = false
+	_player.external_sprint = false
+	if _walk_button != null:
+		_walk_button.set_pressed_no_signal(false)
+	if _run_button != null:
+		_run_button.set_pressed_no_signal(false)
 	_player.velocity = Vector3.ZERO
 	print("VillageWorld: activity overlay closed; village restored, player at %s" % str(
 		_player.global_position
@@ -3790,6 +4127,27 @@ func apply_camera_framing(location_id: String) -> void:
 	var framing: Dictionary = _camera_framing(location_id)
 	_camera_rig.offset = framing.get("offset", CAMERA_DEFAULT_OFFSET) as Vector3
 	_camera_rig.look_offset = framing.get("look", CAMERA_DEFAULT_LOOK) as Vector3
+
+
+## The prompt for one destination, e.g. "E - ENTER HOME". Naming the place, not just the key,
+## is what tells a Grade 3 learner what pressing it will do before they press it.
+func _enter_prompt_text(title: String) -> String:
+	var key_hint: String = "TAP" if OS.has_feature("mobile") else "E"
+	return "%s - ENTER %s" % [key_hint, title.to_upper()]
+
+
+## Points both prompts at the marker the learner is standing at: the floating signpost label
+## and the HUD line. Called when the active marker changes, so the text always names the
+## place the interaction will open.
+func _update_prompt_texts(entry: Dictionary) -> void:
+	var title: String = str(entry.get("title", ""))
+	if title.is_empty():
+		return
+	var marker_prompt: Variant = entry.get("prompt", null)
+	if marker_prompt is Label3D:
+		(marker_prompt as Label3D).text = _enter_prompt_text(title)
+	if _prompt != null:
+		_prompt.text = _enter_prompt_text(title)
 ## Returns true while the learner is standing in a marker's ring. Also drives that marker's
 ## prompt and pulse, and the shared ENTER button.
 func _update_interaction() -> bool:
@@ -3807,6 +4165,7 @@ func _update_interaction() -> bool:
 	_active_marker = closest
 	if str(closest.get("id", "")) != str(previous.get("id", "")):
 		apply_camera_framing(str(closest.get("id", "")))
+		_update_prompt_texts(closest)
 	# Also the current home of the shared prompt and ring nodes, so opening an activity can
 	# take the prompt down without knowing which marker it came from.
 	_marker_prompt = closest.get("prompt", null) as Label3D
@@ -3842,10 +4201,10 @@ func _open_active_marker() -> void:
 		_player.simulate_physics = false
 		_player.external_direction = Vector2.ZERO
 		_player.external_jump = false
-		_player.external_sprint = false
+		_clear_movement_modes()
 		_stop_touch_movement()
-		if _run_button != null:
-			_run_button.set_pressed_no_signal(false)
+		# The overlay owns the screen now; the village chrome was competing with it.
+		_set_hud_visible(false)
 		if _marker_prompt != null:
 			_marker_prompt.visible = false
 		if _open_button != null:
@@ -3866,6 +4225,33 @@ func _on_jump_pressed() -> void:
 func _on_run_toggled(pressed: bool) -> void:
 	if _player != null:
 		_player.external_sprint = pressed
+		# RUN wins over WALK: turning sprint on hands the walk toggle back so the two can never
+		# both be lit, and the player's speed is always the one the lit button says.
+		if pressed:
+			_clear_walk_toggle()
+func _on_walk_toggled(pressed: bool) -> void:
+	if _player != null:
+		_player.external_walk = pressed
+	if pressed and _run_button != null:
+		_run_button.set_pressed_no_signal(false)
+		if _player != null:
+			_player.external_sprint = false
+## Switches the walk toggle off without emitting `toggled`, so the mutual-exclusion handlers
+## cannot recurse into each other.
+func _clear_walk_toggle() -> void:
+	if _walk_button != null:
+		_walk_button.set_pressed_no_signal(false)
+	if _player != null:
+		_player.external_walk = false
+## Drops both temporary movement modes without changing the default 5.0 m/s travel speed.
+func _clear_movement_modes() -> void:
+	if _player != null:
+		_player.external_walk = false
+		_player.external_sprint = false
+	if _walk_button != null:
+		_walk_button.set_pressed_no_signal(false)
+	if _run_button != null:
+		_run_button.set_pressed_no_signal(false)
 func _on_home_pressed() -> void:
 	if _overlay != null and _overlay.is_open():
 		return
@@ -3893,6 +4279,8 @@ func _restore_after_failed_navigation() -> void:
 		_camera_control.input_enabled = true
 	if _run_button != null:
 		_run_button.disabled = false
+	if _walk_button != null:
+		_walk_button.disabled = false
 	if _jump_button != null:
 		_jump_button.disabled = false
 	if _open_button != null:
@@ -3919,6 +4307,11 @@ func _notification(what: int) -> void:
 		return
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_on_back_requested()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		# Losing focus is a movement stop: drop the held direction and both temporary gears.
+		_clear_movement_modes()
+		if _player != null:
+			_player.external_direction = Vector2.ZERO
 func _unhandled_input(event: InputEvent) -> void:
 	if hub_mode:
 		return
@@ -3954,8 +4347,13 @@ func _stop_touch_movement() -> void:
 	if _camera_control != null:
 		_camera_control.release_all()
 		_camera_control.input_enabled = false
+	# A forced stop (overlay, scene change, home) also drops the temporary walk/sprint modes, so
+	# the child never resumes in a gear they no longer chose.
+	_clear_movement_modes()
 	if _run_button != null:
 		_run_button.disabled = true
+	if _walk_button != null:
+		_walk_button.disabled = true
 	if _jump_button != null:
 		_jump_button.disabled = true
 	if _open_button != null:
@@ -3980,17 +4378,49 @@ func _setup_hud() -> void:
 	# prototype's chrome matches the 2D screens instead of inventing a second scale rule.
 	UIKit.begin_for(_hud)
 	_title = Label.new()
-	_title.text = "WORD QUEST — VILLAGE"
+	_title.name = "WelcomeTitle"
+	_title.text = _welcome_text()
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_title.add_theme_font_size_override("font_size", UIKit.sfont(30))
-	_title.offset_top = UIKit.px(HUD_TITLE_TOP)
-	_title.offset_bottom = UIKit.px(HUD_TITLE_BOTTOM)
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title.add_theme_font_size_override("font_size", UIKit.sfont(HUD_WELCOME_FONT))
 	_title.add_theme_color_override("font_color", Color(1, 1, 1))
 	_title.add_theme_color_override("font_outline_color", Color(0.2, 0.12, 0.06))
 	_title.add_theme_constant_override("outline_size", 8)
+	# Safety net for a pathological legacy name that cannot fit even at the readable floor: the
+	# line is trimmed with an ellipsis inside its own band instead of drawing under the HUD.
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_title.clip_text = true
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud.add_child(_title)
+
+	_brand = Label.new()
+	_brand.name = "BrandLabel"
+	_brand.text = HUD_BRAND_TEXT
+	_brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_brand.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_brand.add_theme_font_size_override(
+		"font_size", maxi(HUD_BRAND_FONT, int(round(float(HUD_BRAND_FONT) * UIKit.scale)))
+	)
+	_brand.add_theme_color_override("font_color", Color(1.0, 0.91, 0.60))
+	_brand.add_theme_color_override("font_outline_color", Color(0.2, 0.12, 0.06))
+	_brand.add_theme_constant_override("outline_size", 4)
+	_brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	# The heading keeps the original 4..58 band; the top-right HOME / RESET controls sit in
+	# the clear band below it, with no desktop control legend between them.
+	var heading: VBoxContainer = VBoxContainer.new()
+	heading.name = "Heading"
+	heading.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	heading.offset_top = UIKit.px(HUD_TITLE_TOP)
+	heading.offset_bottom = UIKit.px(HUD_TITLE_BOTTOM)
+	heading.alignment = BoxContainer.ALIGNMENT_CENTER
+	heading.add_theme_constant_override("separation", 0)
+	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	heading.add_child(_title)
+	heading.add_child(_brand)
+	_hud.add_child(heading)
+	# Renaming the child in Settings, loading another save or starting a new profile updates
+	# this heading in place: the village never has to reload to show the right name.
+	GameState.profile_changed.connect(_refresh_welcome_heading)
 	_prompt = Label.new()
 	_prompt.text = _action_prompt_text()
 	_prompt.visible = false
@@ -4006,21 +4436,9 @@ func _setup_hud() -> void:
 	_prompt.add_theme_constant_override("outline_size", 8)
 	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(_prompt)
-	_hint = Label.new()
-	_hint.text = _movement_hint_text()
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_hint.offset_top = UIKit.px(HUD_HINT_TOP)
-	_hint.offset_bottom = UIKit.px(HUD_HINT_BOTTOM)
-	_hint.add_theme_font_size_override("font_size", UIKit.sfont(22))
-	_hint.add_theme_color_override("font_color", Color(1, 1, 1))
-	_hint.add_theme_color_override("font_outline_color", Color(0.2, 0.12, 0.06))
-	_hint.add_theme_constant_override("outline_size", 6)
-	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud.add_child(_hint)
-	# TEMPORARY: a visible marker whenever the testing-only unlock override is active, so an
-	# open village can never be mistaken for real progression.
-	if TestingUnlock.is_enabled():
+	# TEMPORARY: a visible marker whenever review mode is active, so an open village can
+	# never be mistaken for real progression.
+	if ActivityReviewMode.is_enabled():
 		_hud.add_child(_build_testing_banner())
 	# The look control owns the right half of empty screen. It is invisible and never
 	# intercepts GUI picking; the pad and the buttons are registered as reserved rects below.
@@ -4045,6 +4463,16 @@ func _setup_hud() -> void:
 	_run_button.toggled.connect(_on_run_toggled)
 	PressFeedback.attach(_run_button)
 	_hud.add_child(_run_button)
+	_walk_button = Button.new()
+	_walk_button.name = "WalkButton"
+	_walk_button.text = "WALK"
+	_walk_button.toggle_mode = true
+	_walk_button.focus_mode = Control.FOCUS_NONE
+	_walk_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_walk_button.tooltip_text = "Stroll at 1.2 m/s"
+	_walk_button.toggled.connect(_on_walk_toggled)
+	PressFeedback.attach(_walk_button)
+	_hud.add_child(_walk_button)
 	_jump_button = UIKit.button("JUMP", false, Vector2(96.0, 96.0), 20)
 	_jump_button.name = "JumpButton"
 	_jump_button.focus_mode = Control.FOCUS_NONE
@@ -4080,15 +4508,16 @@ func _setup_hud() -> void:
 	# A drag that begins on any of these belongs to that control, not to the camera. Registered
 	# after construction because the rects and visibility are what the hit test reads.
 	_camera_control.blocked_controls = [
-		_touch_pad, _run_button, _jump_button, _open_button, _home_button, _reset_button,
+		_touch_pad, _run_button, _walk_button, _jump_button, _open_button, _home_button,
+		_reset_button,
 	]
 
 
-## Informational chip for the testing-only unlock override. It takes no input and is not
-## created at all when the flag is off, so the default HUD is byte-for-byte the same.
+## Informational chip for review mode. It takes no input and is not created at all when
+## the switch is off, so the normal HUD is byte-for-byte unchanged.
 func _build_testing_banner() -> Control:
 	var chip: PanelContainer = PanelContainer.new()
-	chip.name = "TestingUnlockBanner"
+	chip.name = "ActivityReviewBanner"
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	chip.offset_left = UIKit.px(16.0)
@@ -4106,7 +4535,7 @@ func _build_testing_banner() -> Control:
 	chip.add_theme_stylebox_override("panel", box)
 
 	var label: Label = Label.new()
-	label.text = TestingUnlock.BANNER_TEXT
+	label.text = ActivityReviewMode.BANNER_TEXT
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", UIKit.sfont(18))
@@ -4118,10 +4547,43 @@ func _build_testing_banner() -> Control:
 	return chip
 
 
-func _movement_hint_text() -> String:
-	if OS.has_feature("mobile"):
-		return "ARROWS WALK  ·  JUMP HOPS  ·  DRAG RIGHT TO LOOK  ·  RUN SPRINTS  ·  ENTER GOES IN"
-	return "WASD / ARROWS OR PAD  ·  SPACE JUMPS  ·  RIGHT-DRAG TO LOOK  ·  SHIFT / RUN TO SPRINT  ·  E / ENTER TO GO IN"
+## The child's own saved name, in the HUD's voice. Empty or missing names fall back to the
+## neutral welcome, so a legacy save or a fresh profile never shows a blank heading.
+func _welcome_text() -> String:
+	var stored: String = GameState.player_name.strip_edges()
+	if stored.is_empty():
+		return HUD_WELCOME_FALLBACK
+	return "WELCOME, %s!" % stored.to_upper()
+
+
+## Re-reads the profile and repaints the heading. Connected to `GameState.profile_changed`.
+func _refresh_welcome_heading() -> void:
+	if _title == null:
+		return
+	_title.text = _welcome_text()
+	_fit_welcome_heading()
+
+
+## Shrinks the welcome line only as far as it must to stay inside the safe margins. The entry
+## field caps names at 16 characters, but a legacy save can carry a longer one, and the
+## heading must never clip or run under the HUD controls at any width.
+func _fit_welcome_heading() -> void:
+	if _title == null:
+		return
+	var canvas: Vector2 = get_viewport().get_visible_rect().size
+	var available: float = canvas.x - UIKit.safe_inset(canvas.x, true) * 2.0 - UIKit.px(24.0)
+	var floor_size: int = UIKit.sfont(18)
+	var size: int = UIKit.sfont(HUD_WELCOME_FONT)
+	var font: Font = _title.get_theme_font("font")
+	if font != null:
+		while size > floor_size:
+			var width: float = font.get_string_size(
+				_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size
+			).x
+			if width <= available:
+				break
+			size -= 1
+	_title.add_theme_font_size_override("font_size", size)
 
 
 ## The line above the bottom edge while the learner is standing at a signpost. The desktop
@@ -4133,6 +4595,7 @@ func _action_prompt_text() -> String:
 func _apply_hud_layout() -> void:
 	if _hud == null:
 		return
+	_fit_welcome_heading()
 	var canvas: Vector2 = get_viewport().get_visible_rect().size
 	var target: float = UIKit.touch_size()
 	# Clearance grows with the target so the gap stays proportionate: 16 px at the 720p design
@@ -4161,6 +4624,19 @@ func _apply_hud_layout() -> void:
 		_run_button.offset_left = action_right - run_width
 		_run_button.offset_top = -(margin_y + target)
 		_run_button.offset_bottom = -margin_y
+		# WALK stacks directly above RUN: same width, same right edge, one clearance between.
+		# It adds no width to the action row, so RUN/JUMP/ENTER keep their positions on every
+		# aspect ratio.
+		if _walk_button != null:
+			_walk_button.custom_minimum_size = Vector2(target, target)
+			_walk_button.add_theme_font_size_override(
+				"font_size", maxi(20, int(round(target * 0.26)))
+			)
+			var walk_width: float = maxf(target, _walk_button.get_combined_minimum_size().x)
+			_walk_button.offset_right = action_right
+			_walk_button.offset_left = action_right - walk_width
+			_walk_button.offset_top = -(margin_y + target * 2.0 + gap)
+			_walk_button.offset_bottom = -(margin_y + target + gap)
 		action_right -= run_width + gap
 	if _open_button != null:
 		_open_button.custom_minimum_size = Vector2(target, target)
@@ -4183,7 +4659,7 @@ func _apply_hud_layout() -> void:
 		_jump_button.offset_left = action_right - jump_width
 		_jump_button.offset_top = -(margin_y + target)
 		_jump_button.offset_bottom = -margin_y
-	var top: float = UIKit.px(HUD_HINT_BOTTOM) + gap
+	var top: float = UIKit.px(HUD_TOP_CONTROLS_TOP) + gap
 	var home_width: float = 0.0
 	if _home_button != null:
 		_home_button.custom_minimum_size = Vector2(target, target)

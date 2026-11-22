@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "location_id": "school",
+  "day_index": 8,
+  "title": "Maglambing Word Quest Final Challenge",
+  "content_status": "source_described_incomplete",
+  "status_notes": [
+    "Day 8 is the FINAL DESTINATION. The source supplies the ten review words (I, a, the, we, can, help, said, they, is, it), the exact SIMULATE passage, text-based step instructions, and three example PLAY question types.",
+    "The source provides no numbered 20-item question sets or answer keys for Day 8 steps; nothing beyond the described activities was invented. See each step's content_status and status_notes.",
+    "The full expanded story about Jelian and Lola Nena is NOT supplied in the source and was not invented."
+  ],
+  "target_words": [
+    "I",
+    "a",
+    "the",
+    "we",
+    "can",
+    "help",
+    "said",
+    "they",
+    "is",
+    "it"
+  ],
+  "learning_competency": "Identify high-frequency words from all earlier sessions in sentences and a short passage with limited picture support.",
+  "learning_objectives": [
+    "Identify at least 8 of 10 review words.",
+    "Find at least 8 review words in sentences or a short passage with limited picture support.",
+    "Read confidently, show honesty and kindness, and try again when needed."
+  ],
+  "daily": {
+    "title": "My Daily Word Warm-Up",
+    "time": "5 minutes",
+    "instructions": "Listen carefully to the word spoken by the app. Choose the correct word from the two choices. Read the word aloud after answering. Tap REPLAY if needed.",
+    "encouragement": "Amazing work! You have reached the final destination. Keep reading and believe in yourself!",
+    "items": [
+      { "kind": "listen_choice", "spoken": "I", "choices": ["I", "it"], "answer": "I" },
+      { "kind": "listen_choice", "spoken": "the", "choices": ["a", "the"], "answer": "the" },
+      { "kind": "listen_choice", "spoken": "we", "choices": ["we", "they"], "answer": "we" },
+      { "kind": "listen_choice", "spoken": "can", "choices": ["help", "can"], "answer": "can" },
+      { "kind": "listen_choice", "spoken": "said", "choices": ["said", "is"], "answer": "said" },
+      { "kind": "listen_choice", "spoken": "they", "choices": ["it", "they"], "answer": "they" },
+      { "kind": "listen_choice", "spoken": "is", "choices": ["is", "a"], "answer": "is" },
+      { "kind": "listen_choice", "spoken": "help", "choices": ["we", "help"], "answer": "help" },
+      { "kind": "listen_choice", "spoken": "it", "choices": ["it", "the"], "answer": "it" },
+      { "kind": "listen_choice", "spoken": "a", "choices": ["can", "a"], "answer": "a" }
+    ]
+  },
+  "steps": [
+    {
+      "id": "step1",
+      "label": "LEARN",
+      "title": "Maglambing Word Quest Final Challenge",
+      "content_status": "source_described_incomplete",
+      "status_notes": [
+        "The source provides this 10-word review-card activity but does not provide a separate numbered 20-item LEARN question set. Implemented exactly as the described ten-card review; no questions were invented."
+      ],
+      "show_badges": true,
+      "instructions": "Welcome to Maglambing Integrated School! It's time to show what you have learned from all eight destinations. A classroom at Maglambing Integrated School shows Jelian, classmates, and badges from earlier destinations. Ten review word cards appear in mixed order. Look at the ten word cards displayed on the screen. Tap a word card to listen to its pronunciation. Read the word aloud and identify it correctly. Review all ten words: I, a, the, we, can, help, said, they, is, and it. Replay the audio whenever you need help. Continue until you have reviewed all ten words. Final Challenge: Can you recognize all ten words? Collect your final badge and celebrate your progress in the Maglambing Word Quest!",
+      "remember": "Replay the audio whenever you need help.",
+      "parts": [
+        {
+          "title": "Final Review Word Cards",
+          "instructions": "Tap a word card to hear it, then read the word aloud.",
+          "items": [
+            { "kind": "learn_card", "word": "I" },
+            { "kind": "learn_card", "word": "a" },
+            { "kind": "learn_card", "word": "the" },
+            { "kind": "learn_card", "word": "we" },
+            { "kind": "learn_card", "word": "can" },
+            { "kind": "learn_card", "word": "help" },
+            { "kind": "learn_card", "word": "said" },
+            { "kind": "learn_card", "word": "they" },
+            { "kind": "learn_card", "word": "is" },
+            { "kind": "learn_card", "word": "it" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step2",
+      "label": "EXPLORE",
+      "title": "Maglambing Word Quest Final Challenge",
+      "content_status": "source_described_incomplete",
+      "status_notes": [
+        "The source describes spoken-word matching for the ten review words (the app speaks one word and shows three printed options drawn from all earlier sessions) but supplies NO numbered 20-item set or answer key.",
+        "Implemented as the stated ten-word matching activity: one item per approved review word. Distractors are drawn strictly from the ten approved review words, so the choice sets themselves are PENDING TEACHER APPROVAL even though the answer (the spoken word) is source-approved."
+      ],
+      "instructions": "Welcome to the final challenge at Maglambing Integrated School! Show your word-reading skills by choosing the correct words. Listen carefully to the word spoken by the app. Look at the three printed word choices on the screen. Tap the word that matches what you hear. Review these ten words: I, a, the, we, can, help, said, they, is, and it. Use the picture clues if needed, but try to recognize the words by reading them. If your answer is incorrect, read the feedback, try again, and practice the missed word. Final Challenge: Can you match all ten spoken words correctly? Keep practicing, earn your final badge, and celebrate how far you have come in the Maglambing Word Quest!",
+      "remember": "Recognize the words by reading them, not by pictures alone.",
+      "parts": [
+        {
+          "title": "Spoken-Word Matching",
+          "instructions": "Listen, then tap the word that matches what you heard.",
+          "items": [
+            { "kind": "listen_choice", "spoken": "I", "choices": ["I", "it", "a"], "answer": "I" },
+            { "kind": "listen_choice", "spoken": "a", "choices": ["a", "the", "is"], "answer": "a" },
+            { "kind": "listen_choice", "spoken": "the", "choices": ["the", "we", "a"], "answer": "the" },
+            { "kind": "listen_choice", "spoken": "we", "choices": ["we", "can", "they"], "answer": "we" },
+            { "kind": "listen_choice", "spoken": "can", "choices": ["can", "help", "we"], "answer": "can" },
+            { "kind": "listen_choice", "spoken": "help", "choices": ["help", "said", "can"], "answer": "help" },
+            { "kind": "listen_choice", "spoken": "said", "choices": ["said", "they", "help"], "answer": "said" },
+            { "kind": "listen_choice", "spoken": "they", "choices": ["they", "it", "said"], "answer": "they" },
+            { "kind": "listen_choice", "spoken": "is", "choices": ["is", "a", "it"], "answer": "is" },
+            { "kind": "listen_choice", "spoken": "it", "choices": ["it", "I", "the"], "answer": "it" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step3",
+      "label": "SIMULATE",
+      "title": "Maglambing Word Quest Final Challenge",
+      "content_status": "source_described_incomplete",
+      "status_notes": [
+        "The source gives the exact passage and the instructions but no complete numbered 20-item Simulate set, no answer key, and no full expanded story about Lola Nena. Implemented as the described review activity: the passage, requested-word identification for the ten review words, and the supplied event-order discussion point.",
+        "Only the review words that actually APPEAR in the supplied passage (they, the, we, can, help, said) can be tapped; I, a, and is do not occur in the passage, so no tap item exists for them. Reported instead of inventing extra text.",
+        "Open discussion points (characters, setting, how Jelian helped Lola Nena, honesty and helpfulness) are teacher-led questions from the source instructions, not scored items with app answers."
+      ],
+      "passage_title": "Jelian's Story",
+      "passage": "At school, Jelian shared her story. They read how she returned the purse. 'We can help,' said Jelian.",
+      "discussion": "Use the final passage to review the earlier destinations and the main events in Jelian's story. Identify the characters and setting, retell the events in order, and explain how Jelian helped Lola Nena. Discuss honesty and helpfulness as character traits supported by story evidence. Review the ten words first alone, then in the passage.",
+      "questions": [
+        "Who are the characters in the story?",
+        "Where is the story set?",
+        "How did Jelian help Lola Nena?",
+        "How did Jelian show honesty and helpfulness?"
+      ],
+      "instructions": "Listen carefully as the app reads the story one sentence at a time. Follow the text on the screen and tap the word requested by the app. Find and review these words: the, a, I, we, can, help, said, they, is, and it. After reading, identify the characters and the setting. Arrange the story events in order: Jelian found the purse, realized it was not hers, and returned it to Lola Nena. Answer the question: How did Jelian help Lola Nena? Explain how Jelian showed honesty and helpfulness through her actions. Final Challenge: Can you find all the review words and retell the story? Do your best and celebrate your progress in the Maglambing Word Quest!",
+      "remember": "Retell the events in order.",
+      "parts": [
+        {
+          "title": "Story Review",
+          "instructions": "Tap the requested word in the story, arrange the events, then discuss with your teacher.",
+          "items": [
+            { "kind": "follow_words", "sentence": "At school, Jelian shared her story. They read how she returned the purse. 'We can help,' said Jelian.", "request": "they", "answer": "they" },
+            { "kind": "follow_words", "sentence": "At school, Jelian shared her story. They read how she returned the purse. 'We can help,' said Jelian.", "request": "the", "answer": "the" },
+            { "kind": "follow_words", "sentence": "At school, Jelian shared her story. They read how she returned the purse. 'We can help,' said Jelian.", "request": "we", "answer": "we" },
+            { "kind": "follow_words", "sentence": "At school, Jelian shared her story. They read how she returned the purse. 'We can help,' said Jelian.", "request": "can", "answer": "can" },
+            { "kind": "follow_words", "sentence": "At school, Jelian shared her story. They read how she returned the purse. 'We can help,' said Jelian.", "request": "help", "answer": "help" },
+            { "kind": "follow_words", "sentence": "At school, Jelian shared her story. They read how she returned the purse. 'We can help,' said Jelian.", "request": "said", "answer": "said" },
+            {
+              "kind": "sequence_events",
+              "question": "Arrange the story events in order.",
+              "events": [
+                { "id": "A", "text": "Jelian found the purse." },
+                { "id": "B", "text": "Jelian realized it was not hers." },
+                { "id": "C", "text": "Jelian returned it to Lola Nena." }
+              ],
+              "order": ["A", "B", "C"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step4",
+      "label": "PLAY",
+      "title": "Maglambing Word Quest Final Challenge",
+      "content_status": "pending_teacher_approval",
+      "status_notes": [
+        "The source names three example question types for PLAY (tap a word such as 'they'; find 'help' in the passage; complete 'It ___ a purse') but does NOT provide a complete 20-item PLAY question set or full answer key. Exactly those three example questions are implemented; no further questions were invented.",
+        "The choice sets for the tap and completion questions are NOT supplied in the source. Distractors are drawn strictly from the ten approved review words and are PENDING TEACHER APPROVAL.",
+        "The step ends with the final progress report (mastered words and words needing practice) required by the source."
+      ],
+      "final_report": true,
+      "instructions": "Welcome to the Final Word Quest at Maglambing Integrated School! Show what you have learned by completing the word games. Word Matching: listen to the app and choose the correct word, for example tap \"they.\" Find the Word: read the passage and find the requested word, for example find \"help\" in the story. Complete the Sentence: choose the missing word to complete the sentence \"It ___ a purse.\" Read the Story: follow the audio and read the short passage carefully. Check Your Progress: view your final progress report to see which words you have mastered and which words need more practice. Keep Practicing: try the missed words again to improve your reading skills. Final Challenge: Can you recognize all ten review words - I, a, the, we, can, help, said, they, is, and it - and complete every round? Do your best and celebrate your reading progress!",
+      "remember": "Try the missed words again to improve your reading skills.",
+      "passage_title": "Jelian's Story",
+      "passage": "At school, Jelian shared her story. They read how she returned the purse. 'We can help,' said Jelian.",
+      "parts": [
+        {
+          "title": "Final Word Quest",
+          "instructions": "Word matching, find the word, and complete the sentence.",
+          "items": [
+            { "kind": "listen_choice", "spoken": "they", "choices": ["they", "we", "is"], "answer": "they" },
+            { "kind": "follow_words", "sentence": "At school, Jelian shared her story. They read how she returned the purse. 'We can help,' said Jelian.", "request": "help", "answer": "help" },
+            { "kind": "fill_blank", "sentence": "It ___ a purse.", "choices": ["is", "the", "they"], "answer": "is" }
+          ]
+        }
+      ]
+    }
+  ]
+}

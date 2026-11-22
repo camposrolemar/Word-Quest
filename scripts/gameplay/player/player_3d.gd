@@ -1,4 +1,4 @@
-﻿class_name Player3D
+class_name Player3D
 extends CharacterBody3D
 ## Learner avatar for the 3D village world.
 ##
@@ -24,6 +24,11 @@ const BASEBALL_CAP_SCENE: PackedScene = preload("res://scenes/gameplay/player/Ch
 ## but the cadence pipeline above is allowed to range up to 4.0x, so at 8.0 m/s the run clip
 ## still cadence-locks to ~3.17x instead of skating by 5.48 m/s of leftover speed. ACCELERATION
 ## stays on a firm ramp so the feet plant between strides.
+##
+## The walk is the exception: its legs are authored in-engine at the stride and cycle that make it
+## planted at exactly this speed (`WalkCycleAuthor`), so the clip measures ~5.0 m/s as its own
+## ground speed and the lock plays it at 1x -- no retime, and no residual slide left behind.
+## `WALK_CLIP_MAX_RATE` stays as a ceiling for a rig that ships its own, slower walk clip.
 const WALK_SPEED: float = 5.0
 const RUN_SPEED: float = 8.0
 ## Slight bump from 14 so the new higher target speeds are reached in a fraction of a second rather
@@ -36,6 +41,43 @@ const MOVING_THRESHOLD: float = 0.35
 ## clear comfortably, and low enough that the follow camera does not have to lurch.
 const JUMP_VELOCITY: float = 8.4
 
+## --- water ----------------------------------------------------------------
+## The spring's basin reports its own depth (see `WaterVolume3D`). The avatar wades while the floor
+## is close under its feet and floats once the water is deep enough to hold it up, so the same
+## volume answers both states and there is no second area to keep in sync.
+##
+## The swimming speed is deliberately well under the walking speed: a child pushing through water
+## covers about half the ground they would on grass -- 2.4 m/s against WALK_SPEED 5.0.
+const SWIM_SPEED: float = 2.4
+## Wading is slower than walking but not as slow as swimming: 3.0 m/s against WALK_SPEED 5.0,
+## the same ~0.6 ratio. RUN never applies in water.
+const WADE_SPEED: float = 3.0
+## How quickly the horizontal velocity is driven toward the swim/wade target. Lower than on land:
+## water has drag.
+const WATER_ACCELERATION: float = 9.0
+## Buoyancy is a proportional pull toward the float line, clamped to a sane rise/sink rate and
+## accelerated into so the avatar eases up rather than snapping to the surface.
+const SWIM_LIFT_ACCELERATION: float = 14.0
+const SWIM_SINK_ACCELERATION: float = 18.0
+const SWIM_MAX_RISE: float = 2.2
+const SWIM_MAX_SINK: float = 2.8
+## A slow vertical bob while floating, so the avatar reads as held up by the water rather than
+## parked at a height.
+const SWIM_BOB_AMPLITUDE: float = 0.025
+const SWIM_BOB_SPEED: float = 2.1
+## Turning in water is slower than on land.
+const SWIM_TURN_LERP: float = 7.0
+## Vertical lift applied to the model root while the horizontal swim clip plays, so the body
+## sits at the surface rather than a metre under it. Eased like the lean.
+const SWIM_BODY_SUBMERGE: float = 0.10
+## No swim clip ships with either learner rig, so the walk cycle stands in for one: slowed, and
+## not cadence-locked to the ground speed (there is no ground). See `_play_swim_clip()`.
+const SWIM_CLIP_SPEED: float = 0.80
+const SWIM_CLIP_LOW: float = 0.55
+## Forward lean of the whole model while swimming, in radians.
+const SWIM_LEAN: float = 0.16
+const SWIM_LEAN_RATE: float = 1.1
+
 ## --- locomotion cadence ------------------------------------------------------
 ## Every ground clip is authored for one particular ground speed. Playing it at exactly 1x while
 ## the avatar travels at a different speed is what makes the feet skate: the planted foot is
@@ -43,10 +85,24 @@ const JUMP_VELOCITY: float = 8.4
 ## the authored speed out of the clip itself, and the playback is scaled by speed / authored so
 ## the planted foot stands still in the world -- which is the whole of "no foot sliding".
 const CADENCE_MIN: float = 0.45
-## Raised from 1.9: at 5.0 / 8.0 m/s the walk (authored 1.59) needs ~3.14x playback and the run
-## (authored 2.52) needs ~3.17x, so the old cap of 1.9 clamped the cadence in the middle, leaving
-## the feet to skate by the difference rather than standing them still.
+## Raised from 1.9: at 8.0 m/s the run (authored 2.52) needs ~3.17x playback, so the old cap of
+## 1.9 clamped the cadence in the middle, leaving the feet to skate by the difference rather than
+## standing them still. This governs the sprint and the wade now: the authored walk measures its
+## own WALK_SPEED off the clip and therefore plays at 1x, well inside the band.
 const CADENCE_MAX: float = 4.0
+## Ceiling on the *walk* clip's playback rate, applied independently of the ground speed.
+##
+## It does not bind on the Kenney rigs. Their walk is authored in-engine so that the planted foot
+## stands still at WALK_SPEED, which makes the clip measure ~5.0 m/s as its own ground speed and
+## the lock ask for 1x -- a 0.264 s cycle and ~7.6 steps/s.
+##
+## A rig that ships its own slower walk is the case this exists for. Cadence locking alone would
+## force such a clip to the lock's 3.2x at 5.0 m/s (a 0.24 s cycle, the sprint's cadence), which
+## reads as a run. Capping the playback keeps the steps readable and accepts the measured cost:
+## the planted foot then glides by (travel - authored * rate). On the old 1.57 m/s run-derived
+## clip that was 5.0 - 3.14 = 1.86 m/s, about 37% of the ground covered -- which is exactly why
+## the walk is now authored as a gait instead of being retimed.
+const WALK_CLIP_MAX_RATE: float = 2.0
 ## Poses sampled per cycle while measuring. A foot's contact window is a fraction of a cycle, so
 ## this has to be fine enough that the planted band holds several samples.
 const CADENCE_SAMPLES: int = 48
@@ -74,6 +130,34 @@ const MOVING_BONE_ANGLE: float = 0.0087
 const RIG_SAMPLES: int = 12
 ## Name given to the synthesized gait. Already present in WALK_CLIPS, so nothing else changes.
 const SYNTH_WALK_NAME: String = "Walk"
+## How far one ankle travels over the ground during a single stance, in metres, for the authored
+## How far one ankle travels over the ground during a single stance, in metres, for the authored
+## walk. Shorter than the rig's absolute reach (0.66 m) on purpose: a 0.66 m step forces an 8 cm
+## pelvis drop at 7.6 steps/s, which reads as hopping. 0.50 m keeps the step brisk (10 steps/s) while
+## the pelvis only moves ~2.3 cm, so the body stays subtle and the foot still plants with zero
+## solve error. The cadence follows from it -- at WALK_SPEED that is 5.0 / 0.50 steps per second.
+const WALK_STRIDE: float = 0.50
+
+## --- dedicated slow walk -----------------------------------------------------
+## A second, deliberately slower gait for the walk mode, authored by the same solver as `Walk`.
+## At 1.2 m/s a 0.50 m step gives a 0.833 s cycle (2.4 steps/s), which is a real walking cadence
+## on this rig instead of the 10 steps/s the 5.0 m/s travel gait is forced into. The 5.0 m/s clip
+## and its whole authoring path stay exactly as repaired; this is an additive sibling.
+const STROLL_SPEED: float = 1.2
+const STROLL_STRIDE: float = 0.50
+## Name given to the slow gait. Kept out of `WALK_CLIPS` on purpose: the 120-assertion walk test
+## resolves the travel gait through that list, and adding this clip there could change which clip
+## that test gets depending on library order.
+const STROLL_CLIP_NAME: String = "WalkStroll"
+const STROLL_CLIPS: Array[String] = ["WalkStroll"]
+## The speed where the slow walk hands over to the 5.0 m/s gait. `STROLL_SPEED * 2.0` is where the
+## slow clip's own rate cap is reached, and both gaits are then covering ground at 2.4 m/s, so the
+## hand-over adds no slide of its own.
+const STROLL_TO_JOG_SPEED: float = STROLL_SPEED * 2.0
+## The slow walk's arms are retimed from the run like the travel walk's, but a walk swings them
+## less than a run. 0.55 is the same idea as the travel walk's 0.40, taken further.
+const STROLL_IDLE_BLEND: float = 0.55
+
 
 ## Preference order per state. Godot silently ignores a missing clip, so each state names
 ## every spelling the imported packs use, and a state with a fallback list stays animated
@@ -85,6 +169,12 @@ const RUN_CLIPS: Array[String] = ["Running_A", "Run", "Running_B", "Jog_Fwd"]
 const JUMP_CLIPS: Array[String] = [
 	"Jump_Start", "Jump_Idle", "Jump_Full_Short", "Jump_Full_Long", "Jump", "Jump_Land",
 ]
+## Real swim clips baked from the CC0 Quaternius "Move - Swimming" / "Idle - In Water" motion
+## onto the Kenney rig (see `scripts/tools/bake_swim_retarget.gd`). These are preferred over
+## the walk stand-in below; the lists are checked by short name, so they also cover a KayKit
+## rig that happens to ship its own swim clip.
+const SWIM_IDLE_CLIPS: Array[String] = ["SwimIdle", "Idle_Swim", "Swim_Idle"]
+const SWIM_CLIPS: Array[String] = ["SwimForward", "Swim", "Swim_Fwd", "SwimFwd"]
 
 ## Set by the village scene from the on-screen pad. Kept as plain properties rather than
 ## signals so the prototype has no ordering dependency between the two scripts.
@@ -93,6 +183,9 @@ var external_jump: bool = false
 ## Touch has no SHIFT key, so the on-screen RUN toggle drives the same sprint path. Without
 ## this a tablet learner could never reach RUN_SPEED.
 var external_sprint: bool = false
+## Touch has no CTRL key either, so the walk mode's toggle drives this same slow-walk path.
+## Kept as a plain property for the same reason as `external_sprint`: no ordering dependency.
+var external_walk: bool = false
 ## Direction from the learner to the camera, set by the village from its orbit rig. The pad's
 ## UP arrow and the keyboard's forward key must both walk away from the camera, not along a
 ## fixed world axis, once the learner has dragged the view around. Zero is the shipped
@@ -159,6 +252,24 @@ var _backpack_attachment: BoneAttachment3D
 var _sombrero_attachment: BoneAttachment3D
 var _cap_attachment: BoneAttachment3D
 var _current_clip: String = ""
+## --- water state -----------------------------------------------------------
+## The volume the avatar is over right now, or null on dry land. Refreshed every physics step.
+var _water_volume: WaterVolume3D = null
+## Cached water volumes, rebuilt only when a cached one stops being valid.
+var _water_cache: Array[WaterVolume3D] = []
+## World height of the water sheet under the avatar (only meaningful inside a volume).
+var water_surface_y: float = 0.0
+## Depth of the water the avatar is standing over, in metres. Zero on dry land.
+var water_depth: float = 0.0
+## Floating: the water is deep enough to hold the avatar up.
+var is_swimming: bool = false
+## Standing on the bed with the water over the feet, but not deep enough to float in.
+var is_wading: bool = false
+var _swim_bob_time: float = 0.0
+var _lean_applied: float = 0.0
+## Vertical lift applied to the model root while the horizontal swim clip plays, so the body
+## sits at the surface instead of a metre under it. Eased like the lean.
+var _swim_lift_applied: float = 0.0
 var _jump_was_down: bool = false
 var _jump_count: int = 0
 ## One-shot request raised by the HUD's JUMP button. It is consumed by the next grounded
@@ -183,12 +294,19 @@ var _ground_speeds: Dictionary = {}
 ## Clip id -> the raw measurement, including the ones rejected by the sanity band, so
 ## `gait_report()` can print why a clip was not cadence-locked.
 var _authored_speeds: Dictionary = {}
+## What the authored walk measured when it was built, for `walk_authoring_report()`.
+var _walk_authoring: Dictionary = {}
+## What the authored slow walk measured. Kept separately so the 5.0 m/s report is never overwritten.
+var _stroll_authoring: Dictionary = {}
 ## Ankle, knee-parent and hip bones of both legs, found from the rig's own rest pose.
 var _foot_bones: Array[int] = []
 var _knee_bones: Array[int] = []
 var _hip_bones: Array[int] = []
 ## The pelvis the legs hang from; the frame the feet's travel is measured in.
 var _hips_bone: int = -1
+## Rest height of the hips bone in the skeleton's own space, in metres before model_scale. Used
+## to lift the horizontal swim clip so the body floats at the surface.
+var _hips_rest_height: float = 1.0
 ## Set when the gait measurement passed its own sanity checks and cadence locking is in use.
 var _cadence_measured: bool = false
 
@@ -363,7 +481,7 @@ func _install_animations(visual: Node) -> void:
 	if _skeleton == null:
 		push_warning("Player3D: '%s' has no Skeleton3D; model stays static." % character_key)
 		return
-	var cache_key: String = "%s|%s" % [character_key, _skeleton.name]
+	var cache_key: String = "%s|%s|%s" % [character_key, skin_key, _skeleton.name]
 	var library: AnimationLibrary = _animation_library_cache.get(cache_key) as AnimationLibrary
 	var first_build: bool = library == null
 	if first_build:
@@ -382,6 +500,7 @@ func _install_animations(visual: Node) -> void:
 	if first_build:
 		_synthesize_walk(library)
 		_strip_ik_controls_from_jump(library)
+		_add_swim_clips(library)
 		_animation_library_cache[cache_key] = library
 	if analyze_gait:
 		_measure_cadence()
@@ -425,6 +544,8 @@ func _strip_ik_controls_from_jump(library: AnimationLibrary) -> void:
 
 ## Gives a rig with no walk cycle one, built from the clips it does have. A rig that *ships* a
 ## walk clip is never touched -- KayKit's Ranger and Mage keep their authored `Walking_A`.
+## Gives a rig with no walk cycle one, built from the clips it does have. A rig that *ships* a
+## walk clip is never touched -- KayKit's Ranger and Mage keep their authored `Walking_A`.
 func _synthesize_walk(library: AnimationLibrary) -> void:
 	if _find_clip(WALK_CLIPS) != "":
 		return
@@ -446,17 +567,164 @@ func _synthesize_walk(library: AnimationLibrary) -> void:
 	for track: int in run.get_track_count():
 		track_bones[track] = _track_bone(run, track)
 	var profile: Dictionary = _phase_profile(run_clip)
-	library.add_animation(
-		SYNTH_WALK_NAME,
-		WalkCycleSynth.build(
-			run, track_bones, standing[0], running,
-			WalkCycleSynth.IDLE_BLEND,
-			WalkCycleSynth.PERIOD_SCALE,
-			WalkCycleSynth.BOB_SCALE,
-			profile["weights"],
-			profile["warp"]
-		)
+	# The authored cycle replaces the run-derived legs when the rig can support it. Its length is the
+	# cycle the authored stride implies, so the upper body built from the run is retimed to that
+	# cycle and the cadence lock then plays the whole thing at 1x.
+	var gait: Dictionary = _authored_walk_settings(idle_clip)
+	# Measure the slow walk here too, before either clip is authored. Authoring the travel walk
+	# leaves the skeleton in its last authored pose (the pelvis has no idle track to reset it),
+	# so measuring afterwards would read a moved hip and a zero bob. Two measurements in a row,
+	# both from the same clean idle pose, are the only way the two gaits share one geometry.
+	var stroll_gait: Dictionary = {}
+	if not gait.is_empty():
+		stroll_gait = _authored_walk_settings(idle_clip, STROLL_SPEED, STROLL_STRIDE)
+	var period_scale: float = WalkCycleSynth.PERIOD_SCALE
+	# The stance warp exists to turn a run's leg timing into a walk's while the legs are kept.
+	# Once the authored cycle replaces the legs, warping the upper body is actively wrong: the
+	# arms would stall for most of the cycle and whip through the rest, and their swing would
+	# drift out of phase with legs that now run at an even cadence. The upper body is retimed
+	# evenly in that case, which is what makes it swing against the authored legs.
+	var warp: PackedFloat32Array = PackedFloat32Array()
+	if not gait.is_empty():
+		period_scale = float(gait["cycle"]) / run.length
+	var walk: Animation = WalkCycleSynth.build(
+		run, track_bones, standing[0], running,
+		WalkCycleSynth.IDLE_BLEND,
+		period_scale,
+		WalkCycleSynth.BOB_SCALE,
+		profile["weights"],
+		warp
 	)
+	library.add_animation(SYNTH_WALK_NAME, walk)
+	if gait.is_empty():
+		return
+	_walk_authoring = WalkCycleAuthor.author(
+		_animation_player, _skeleton, SYNTH_WALK_NAME, walk, gait
+	)
+	_synthesize_stroll(library, run, track_bones, running, standing, profile, stroll_gait)
+
+
+## Builds the dedicated 1.2 m/s walk from the same run/idle pair and the same leg author as the
+## travel walk. It is a separate clip, built only after the 5.0 m/s `Walk` exists, so the repaired
+## gait and its measurements are never touched. The upper body uses a stronger idle blend than
+## the travel walk because at 2.4 steps/s the run's arm swing would otherwise read too wide.
+func _synthesize_stroll(
+	library: AnimationLibrary,
+	run: Animation,
+	track_bones: PackedInt32Array,
+	running: Array,
+	standing: Array,
+	profile: Dictionary,
+	gait: Dictionary
+) -> void:
+	if _animation_player == null or library == null or run == null or gait.is_empty():
+		return
+	if _find_clip(STROLL_CLIPS) != "":
+		return
+	var period_scale: float = float(gait["cycle"]) / run.length
+	var stroll: Animation = WalkCycleSynth.build(
+		run, track_bones, standing[0], running,
+		STROLL_IDLE_BLEND,
+		period_scale,
+		WalkCycleSynth.BOB_SCALE,
+		profile["weights"],
+		PackedFloat32Array()
+	)
+	library.add_animation(STROLL_CLIP_NAME, stroll)
+	_stroll_authoring = WalkCycleAuthor.author(
+		_animation_player, _skeleton, STROLL_CLIP_NAME, stroll, gait
+	)
+
+
+## Measures what a hand-authored walk needs from this rig, or returns {} when it cannot support one
+## (legs unresolved, no toe below an ankle, no bone above the pelvis). The idle pose is applied
+## before measuring, because bone lengths, the resting ankle height and the reference orientation of
+## every leg bone are all read from it.
+func _authored_walk_settings(
+	idle_clip: String, speed: float = WALK_SPEED, stride: float = WALK_STRIDE
+) -> Dictionary:
+	if _skeleton == null or _animation_player == null:
+		return {}
+	if _foot_bones.size() != 2 or _hip_bones.size() != 2 or _knee_bones.size() != 2:
+		return {}
+	if _hips_bone < 0 or not _animation_player.has_animation(idle_clip):
+		return {}
+	_animation_player.play(idle_clip)
+	_animation_player.seek(0.0, true)
+	_skeleton.force_update_all_bone_transforms()
+	var toes: Array[int] = []
+	for foot: int in _foot_bones:
+		var lowest: int = -1
+		var height: float = INF
+		for child: int in _skeleton.get_bone_children(foot):
+			var height_now: float = (
+				_skeleton.global_transform * _skeleton.get_bone_global_pose(child).origin
+			).y
+			if height_now < height:
+				height = height_now
+				lowest = child
+		if lowest < 0:
+			return {}
+		toes.append(lowest)
+	var head: int = _highest_above(_hips_bone)
+	if head < 0:
+		return {}
+	var legs: Dictionary = {
+		"hips": _hips_bone,
+		"left": {
+			"thigh": _hip_bones[0], "knee": _knee_bones[0],
+			"foot": _foot_bones[0], "toe": toes[0],
+		},
+		"right": {
+			"thigh": _hip_bones[1], "knee": _knee_bones[1],
+			"foot": _foot_bones[1], "toe": toes[1],
+		},
+	}
+	var settings: Dictionary = WalkCycleAuthor.settings(
+		_skeleton, legs, head, speed, stride
+	)
+	settings["legs"] = legs
+	return settings
+
+
+## Highest bone below `root`, in world height: the spine's top, used only to find the rig's "up".
+func _highest_above(root: int) -> int:
+	var best: int = -1
+	var height: float = -INF
+	var frontier: Array[int] = [root]
+	while not frontier.is_empty():
+		var next: Array[int] = []
+		for bone: int in frontier:
+			var world: Vector3 = _skeleton.global_transform * _skeleton.get_bone_global_pose(bone).origin
+			if bone != root and world.y > height:
+				height = world.y
+				best = bone
+			for child: int in _skeleton.get_bone_children(bone):
+				next.append(child)
+		frontier = next
+	return best
+
+
+## What the authored walk measured when it was built, or an empty string when the rig used its own
+## clip or the synthesis fallback instead.
+func walk_authoring_report() -> String:
+	if _walk_authoring.is_empty():
+		return ""
+	return (
+		"authored walk: stride=%.3f m cycle=%.3f s cadence=%.2f steps/s bob=%.3f m reach=%.0f%% "
+		+ "solve_error=%.4f m replay_error=%.4f m hips_error=%.4f m toe_min=%.4f m tracks=%d"
+	) % [
+		float(_walk_authoring.get("stride", 0.0)),
+		float(_walk_authoring.get("cycle", 0.0)),
+		float(_walk_authoring.get("cadence", 0.0)),
+		float(_walk_authoring.get("bob", 0.0)),
+		float(_walk_authoring.get("reach", 0.0)) * 100.0,
+		float(_walk_authoring.get("error", 0.0)),
+		float(_walk_authoring.get("replay_error", -1.0)),
+		float(_walk_authoring.get("replay_hips", -1.0)),
+		float(_walk_authoring.get("replay_toe", 0.0)),
+		int(_walk_authoring.get("tracks", 0)),
+	]
 
 
 ## How the source cycle is re-timed and re-blended to make a walk out of a run, measured from where
@@ -468,15 +736,17 @@ func _synthesize_walk(library: AnimationLibrary) -> void:
 ## WALK_DOWN_SHARE of the output and the airborne phases are squeezed into what is left -- a hop per
 ## step becomes a brief pass instead of a third of the cycle.
 ##
-## **The legs are left exactly as the pack authored them**, and that is a measured decision rather
-## than a stylistic one. The pack's own run clip scores zero skate: its planted foot moves precisely
-## as the avatar's own motion carries it, which `--verify`'s planted-foot probe and the play-through
-## harness both measure. Blending the stance leg toward the standing pose destroys that, because
-## straightening the knee during the stance pushes the ankle forwards while the hip swing carries it
-## backwards, and the two nearly cancel -- the foot then travels *with* the body instead of over the
-## ground, which measured as 1.5 m/s of skate, the whole walking speed. So the blend is applied to
-## everything a walk actually differs in -- arms, torso, and the pelvis travel through BOB_SCALE --
-## and the leg bones are held.
+## **The legs of the intermediate clip are left exactly as the pack authored them**, and that is a
+## measured decision rather than a stylistic one. Blending the stance leg toward the standing pose
+## destroys the pack's contact, because straightening the knee during the stance pushes the ankle
+## forwards while the hip swing carries it backwards, and the two nearly cancel -- the foot then
+## travels *with* the body instead of over the ground, which measured as 1.5 m/s of skate, most of
+## the walking speed. So the blend is applied to everything a walk actually differs in -- arms,
+## torso, and the pelvis travel through BOB_SCALE -- and the leg bones are held.
+##
+## The held legs are not shipped as they are: `WalkCycleAuthor` replaces the pelvis and both leg
+## chains with an authored stride right after this clip is built. Holding them here is what keeps
+## the upper body's blend from being cancelled out by a stance leg moving two ways at once.
 ##
 ## Returns {"weights": bone indices held at the source motion, "warp": source phase -> output phase}.
 ## A bone with no entry keeps the plain constant blend. Both are empty if the rig's legs could not be
@@ -663,6 +933,10 @@ func _resolve_leg_bones() -> void:
 		_hip_bones.append(-1 if shin < 0 else _skeleton.get_bone_parent(shin))
 	if _hip_bones[0] >= 0:
 		_hips_bone = _skeleton.get_bone_parent(_hip_bones[0])
+	if _hips_bone >= 0:
+		_hips_rest_height = _skeleton.get_bone_global_rest(_hips_bone).origin.y
+		if _hips_rest_height < 0.05:
+			_hips_rest_height = 1.0
 
 
 ## Highest point the bone's own chain reaches, looking a few parents up. Used to tell a rig's real
@@ -733,7 +1007,8 @@ func _measure_cadence() -> void:
 		return
 	var walk_clip: String = _find_clip(WALK_CLIPS)
 	var run_clip: String = _find_clip(RUN_CLIPS)
-	for clip: String in [walk_clip, run_clip]:
+	var stroll_clip: String = _find_clip(STROLL_CLIPS)
+	for clip: String in [walk_clip, stroll_clip, run_clip]:
 		if clip == "" or _ground_speeds.has(clip):
 			continue
 		var measured: Dictionary = _measure_clip_ground_speed(clip)
@@ -894,6 +1169,11 @@ func _bone_world(bone: int) -> Vector3:
 
 ## Sets playback speed so the planted foot stands still in the world. Clips with no trustworthy
 ## measurement, and states with no cadence at all (idle, airborne), play at 1x.
+##
+## The walk is the one exception: its rate is additionally held under `WALK_CLIP_MAX_RATE`. The
+## authored Kenney walk is planted at WALK_SPEED and so plays at 1x, where that ceiling does
+## nothing; a rig with its own, slower walk clip would otherwise be pushed to the sprint's cadence.
+## See the constant.
 func _lock_cadence() -> void:
 	if _animation_player == null:
 		return
@@ -902,7 +1182,11 @@ func _lock_cadence() -> void:
 		return
 	var authored: float = float(_ground_speeds[_current_clip])
 	var speed: float = planar_speed()
-	_animation_player.speed_scale = clampf(speed / authored, CADENCE_MIN, CADENCE_MAX)
+	var rate: float = clampf(speed / authored, CADENCE_MIN, CADENCE_MAX)
+	var short: String = _short_name(_current_clip)
+	if WALK_CLIPS.has(short) or STROLL_CLIPS.has(short):
+		rate = minf(rate, WALK_CLIP_MAX_RATE)
+	_animation_player.speed_scale = rate
 
 
 func _physics_process(delta: float) -> void:
@@ -918,11 +1202,27 @@ func _physics_process(delta: float) -> void:
 	if not is_zero_approx(camera_yaw):
 		wish = wish.rotated(Vector3.UP, camera_yaw)
 
+	_update_water_state()
+	if is_swimming:
+		_swim(delta, wish)
+		_update_model_lean(delta)
+		_face(wish, delta, SWIM_TURN_LERP)
+		_update_animation()
+		return
+
 	var sprinting: bool = external_sprint or Input.is_physical_key_pressed(KEY_SHIFT)
-	var target_speed: float = RUN_SPEED if sprinting else WALK_SPEED
+	var strolling: bool = _walk_requested() and not sprinting
+	var target_speed: float = RUN_SPEED if sprinting else (
+		STROLL_SPEED if strolling else WALK_SPEED
+	)
+	if is_wading:
+		# Knees under water: no sprint and no walk mode. Wading keeps its own speed whatever the
+		# dry-land gear is, so the water feel and its frame budgets do not change.
+		target_speed = WADE_SPEED
 	var target: Vector3 = wish * target_speed
-	velocity.x = move_toward(velocity.x, target.x, ACCELERATION * delta)
-	velocity.z = move_toward(velocity.z, target.z, ACCELERATION * delta)
+	var acceleration: float = WATER_ACCELERATION if is_wading else ACCELERATION
+	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
+	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
 
 	var grounded: bool = is_on_floor()
 	var jump_down: bool = _jump_input_down()
@@ -947,11 +1247,101 @@ func _physics_process(delta: float) -> void:
 		_was_airborne = true
 	_apex_y = maxf(_apex_y, global_position.y)
 
+	_update_model_lean(delta)
+	_face(wish, delta, TURN_LERP)
+	_update_animation()
+
+
+## Reads the water state for this step. The volume is found by group and the depth under the
+## avatar's own feet decides between wading and swimming, so walking up the beach and swimming
+## across the pool are the same continuous curve rather than a state that flips on a trigger.
+func _update_water_state() -> void:
+	_water_volume = _volume_at(global_position)
+	if _water_volume == null:
+		water_surface_y = 0.0
+		water_depth = 0.0
+		is_swimming = false
+		is_wading = false
+		_swim_bob_time = 0.0
+		return
+	water_surface_y = _water_volume.surface_y
+	water_depth = _water_volume.depth_at(global_position)
+	is_swimming = _water_volume.is_deep_at(global_position)
+	is_wading = not is_swimming and water_depth > 0.02
+
+
+func _volume_at(point: Vector3) -> WaterVolume3D:
+	for volume: WaterVolume3D in _water_volumes():
+		if is_instance_valid(volume) and volume.contains_xz(point):
+			return volume
+	return null
+
+
+func _water_volumes() -> Array[WaterVolume3D]:
+	var stale: bool = _water_cache.is_empty()
+	if not stale:
+		for volume: WaterVolume3D in _water_cache:
+			if not is_instance_valid(volume):
+				stale = true
+				break
+	if stale:
+		_water_cache.clear()
+		var tree: SceneTree = get_tree()
+		if tree == null:
+			return _water_cache
+		for node: Node in tree.get_nodes_in_group(WaterVolume3D.GROUP):
+			var volume: WaterVolume3D = node as WaterVolume3D
+			if volume != null:
+				_water_cache.append(volume)
+	return _water_cache
+
+
+## Floating: buoyancy instead of gravity, no jump, and the water drives the animation state.
+func _swim(delta: float, wish: Vector3) -> void:
+	var target: Vector3 = wish * SWIM_SPEED
+	velocity.x = move_toward(velocity.x, target.x, WATER_ACCELERATION * delta)
+	velocity.z = move_toward(velocity.z, target.z, WATER_ACCELERATION * delta)
+	_swim_bob_time += delta
+	var float_feet: float = water_surface_y - WaterVolume3D.SWIM_DEPTH \
+		+ sin(_swim_bob_time * SWIM_BOB_SPEED) * SWIM_BOB_AMPLITUDE
+	var desired: float = clampf(
+		(float_feet - global_position.y) * 5.0, -SWIM_MAX_SINK, SWIM_MAX_RISE
+	)
+	var rate: float = SWIM_LIFT_ACCELERATION if desired > velocity.y else SWIM_SINK_ACCELERATION
+	velocity.y = move_toward(velocity.y, desired, rate * delta)
+	# A jump in deep water is not a ground jump: the tap is swallowed rather than queued for the
+	# first step back on land.
+	_jump_queued = false
+	_jump_was_down = _jump_input_down()
+	_was_airborne = false
+	_just_landed = false
+	move_and_slide()
+
+
+func _face(wish: Vector3, delta: float, rate: float) -> void:
 	if face_movement and wish.length_squared() > 0.01:
 		var target_yaw: float = atan2(wish.x, wish.z)
-		rotation.y = lerp_angle(rotation.y, target_yaw, minf(1.0, TURN_LERP * delta))
+		rotation.y = lerp_angle(rotation.y, target_yaw, minf(1.0, rate * delta))
 
-	_update_animation()
+
+## A slight forward lean while swimming, eased in and out so the avatar does not snap upright the
+## instant it touches the beach. The real swim clips already pitch the body, so the lean only
+## applies to the stand-in. The model is also lifted while the horizontal clip plays so the
+## swimmer floats at the surface instead of a metre under it.
+func _update_model_lean(delta: float) -> void:
+	if _model_root == null:
+		return
+	var using_stand_in: bool = is_swimming and not _uses_real_swim_clip()
+	var lean_target: float = SWIM_LEAN if (is_swimming and using_stand_in) else 0.0
+	_lean_applied = move_toward(_lean_applied, lean_target, SWIM_LEAN_RATE * delta)
+	_model_root.rotation.x = _lean_applied
+	# Lift only while the horizontal forward clip is the one playing.
+	var lift_target: float = 0.0
+	if is_swimming and _uses_horizontal_swim_clip():
+		lift_target = maxf(0.0, WaterVolume3D.SWIM_DEPTH - _hips_rest_height * model_scale \
+			- SWIM_BODY_SUBMERGE)
+	_swim_lift_applied = move_toward(_swim_lift_applied, lift_target, SWIM_LEAN_RATE * delta)
+	_model_root.position.y = _swim_lift_applied
 
 
 ## Rising edge only, so holding the key does not turn into a double jump. `_jump_was_down`
@@ -988,8 +1378,86 @@ func _jump_input_down() -> bool:
 ## `external_jump` true: a button release that lands outside its own rect cannot leave the
 ## avatar permanently unable to jump again, and a tap during a frame gap is not lost.
 func request_jump() -> void:
-	if control_enabled and jump_enabled:
+	# A tap while floating is not a jump, so it is not queued for the next step on land either.
+	if control_enabled and jump_enabled and not is_swimming:
 		_jump_queued = true
+
+
+## Bakes the real swim clips onto the rig that owns `library`. The baked clip's tracks are
+## authored for a skeleton named "Skeleton3D"; if this rig's skeleton has a different name the
+## track paths are rewritten so they still bind. Only runs once per cached library.
+func _add_swim_clips(library: AnimationLibrary) -> void:
+	if library == null:
+		return
+	if library.has_animation("SwimForward") or library.has_animation("SwimIdle"):
+		return
+	if _skeleton == null or _skeleton.find_bone("Hips") < 0 or _skeleton.find_bone("LeftUpLeg") < 0:
+		return
+	var skeleton_name: String = _skeleton.name
+	var clips: Array[Dictionary] = [
+		{"name": "SwimIdle", "res": preload("res://resources/animation/swim_idle.tres")},
+		{"name": "SwimForward", "res": preload("res://resources/animation/swim_forward.tres")},
+	]
+	for entry: Dictionary in clips:
+		var source: Animation = entry["res"] as Animation
+		if source == null:
+			continue
+		var copy: Animation = source.duplicate() as Animation
+		if copy == null:
+			continue
+		# Tracks were authored against a skeleton named "Skeleton3D". Rebase them onto whatever
+		# this rig calls its skeleton so they actually bind.
+		for track: int in copy.get_track_count():
+			var path: NodePath = copy.track_get_path(track)
+			var subnames: String = String(path.get_concatenated_subnames())
+			var colon: int = subnames.find(":")
+			var bone: String = subnames if colon < 0 else subnames.substr(colon + 1)
+			copy.track_set_path(track, NodePath("%s:%s" % [skeleton_name, bone]))
+			if copy.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+				copy.track_set_interpolation_type(track, Animation.INTERPOLATION_LINEAR)
+		# Make sure the clip loops: the bake set LOOP_LINEAR, but a duplicate must keep it.
+		copy.loop_mode = Animation.LOOP_LINEAR
+		library.add_animation(str(entry["name"]), copy)
+		print("Player3D: installed swim clip '%s' (%d tracks)" % [str(entry["name"]), copy.get_track_count()])
+
+
+## No swimming clip ships with the Kenney rig (idle, run and jump only) and the KayKit props ship
+## no water state either, so the walk cycle stands in: played slowly, without cadence locking, with
+## the legs cycling under the surface. The rig, skeleton and animation set are untouched.
+func _uses_real_swim_clip() -> bool:
+	var short: String = _short_name(_current_clip)
+	return SWIM_IDLE_CLIPS.has(short) or SWIM_CLIPS.has(short)
+
+func _uses_horizontal_swim_clip() -> bool:
+	return SWIM_CLIPS.has(_short_name(_current_clip))
+
+func _play_swim_clip() -> void:
+	# Prefer the real swim clips. Swim Idle while drifting, Swim Forward once the learner is
+	# actually pushing, so the stroke and the floating pose are never confused.
+	var idle: bool = planar_speed() <= MOVING_THRESHOLD
+	var clip: String = _find_clip(SWIM_IDLE_CLIPS if idle else SWIM_CLIPS)
+	if clip != "":
+		_try_play(clip)
+		if _animation_player != null:
+			var effort: float = clampf(planar_speed() / SWIM_SPEED, 0.0, 1.0)
+			_animation_player.speed_scale = lerpf(0.85, 1.10, effort)
+		return
+	# Stand-in: the walk cycle, played slowly and without cadence locking.
+	clip = _find_clip(WALK_CLIPS)
+	if clip == "":
+		clip = _find_clip(RUN_CLIPS)
+	if clip == "":
+		_play_first_available(IDLE_CLIPS)
+		return
+	_try_play(clip)
+	if _animation_player != null:
+		var effort: float = clampf(planar_speed() / SWIM_SPEED, 0.0, 1.0)
+		_animation_player.speed_scale = SWIM_CLIP_SPEED * lerpf(SWIM_CLIP_LOW, 1.0, effort)
+
+
+## True when the walk mode is asked for: the touch WALK toggle or the desktop CTRL key.
+func _walk_requested() -> bool:
+	return external_walk or Input.is_physical_key_pressed(KEY_CTRL)
 
 
 func _read_direction() -> Vector2:
@@ -1003,16 +1471,34 @@ func _read_direction() -> Vector2:
 
 
 func _update_animation() -> void:
+	if is_swimming:
+		_play_swim_clip()
+		return
+	if is_wading:
+		# The ordinary run animation never plays in water: at wading speed the walk cycle is what
+		# reads as pushing through it.
+		_just_landed = false
+		_play_or_fallback(WALK_CLIPS, RUN_CLIPS)
+		_lock_cadence()
+		return
 	if not is_on_floor():
 		_just_landed = false
 		_play_or_fallback(JUMP_CLIPS, RUN_CLIPS)
 		_lock_cadence()
 		return
 	var speed: float = planar_speed()
+	var sprinting: bool = external_sprint or Input.is_physical_key_pressed(KEY_SHIFT)
+	var wants_stroll: bool = _walk_requested() and not sprinting
+	# The slow walk is selected by intent while below its hand-over speed, and held through that
+	# hand-over in both directions: leaving walk mode keeps the slow clip until the avatar is fast
+	# enough for the travel gait, so the switch always happens where the two contact speeds match.
+	var strolling: bool = STROLL_CLIPS.has(_short_name(_current_clip))
 	if speed <= MOVING_THRESHOLD:
 		_play_first_available(IDLE_CLIPS)
 	elif speed >= (WALK_SPEED + RUN_SPEED) * 0.5:
 		_play_first_available(RUN_CLIPS)
+	elif speed <= STROLL_TO_JOG_SPEED and (wants_stroll or strolling):
+		_play_or_fallback(STROLL_CLIPS, WALK_CLIPS)
 	else:
 		_play_or_fallback(WALK_CLIPS, RUN_CLIPS)
 	# On the first grounded frame after a jump, re-seat the locomotion animation on
@@ -1070,7 +1556,9 @@ func _short_name(clip_id: String) -> String:
 
 ## The clips this player loops, as opposed to the jump, which is a one-shot by design.
 func _looped_locomotion(clip: String) -> bool:
-	for names: Array[String] in [IDLE_CLIPS, WALK_CLIPS, RUN_CLIPS]:
+	for names: Array[String] in [
+		IDLE_CLIPS, WALK_CLIPS, STROLL_CLIPS, RUN_CLIPS, SWIM_IDLE_CLIPS, SWIM_CLIPS,
+	]:
 		if names.has(_short_name(clip)):
 			return true
 	return false
@@ -1120,6 +1608,32 @@ func cycle_seconds() -> float:
 
 func is_airborne() -> bool:
 	return simulate_physics and not is_on_floor()
+
+
+## --- water readout ---------------------------------------------------------
+
+## Water over the avatar's feet but not deep enough to float in.
+func wading() -> bool:
+	return is_wading
+
+
+## Floating off the bed in deep water.
+func swimming() -> bool:
+	return is_swimming
+
+
+func in_water() -> bool:
+	return is_swimming or is_wading
+
+
+## Depth of the water under the avatar's feet in metres; zero on dry land.
+func water_depth_now() -> float:
+	return water_depth
+
+
+## World height of the water sheet the avatar is in; only meaningful while `in_water()`.
+func water_line_y() -> float:
+	return water_surface_y
 
 
 func jump_count() -> int:
@@ -1182,9 +1696,10 @@ func _resolved(preferences: Array[String]) -> String:
 
 
 ## What the gait work actually measured, in one line. Reports the authored ground speed of each
-## locomotion clip, the cycle's stride, and the knee flexion range per clip -- the number that
-## shows the synthesized walk is a gentler gait than the run it came from, rather than a claim
-## that it "looks right".
+## locomotion clip, the cycle's stride, and the knee flexion range per clip -- the numbers that show
+## the walk is a distinct gait rather than the run slowed down, instead of a claim that it "looks
+## right". The walk's legs are authored (`WalkCycleAuthor`); the run is the pack's own clip and
+## stands as the reference.
 func gait_report() -> String:
 	if _foot_bones.size() != 2:
 		return "no ankle pair found on the rig; cadence locking off"
@@ -1232,6 +1747,18 @@ func authored_profile(clip: String) -> Dictionary:
 ## the synthesized `Walk`.
 func walk_clip() -> String:
 	return _find_clip(WALK_CLIPS)
+
+
+## The clip the dedicated slow walk resolves to, or "" on a rig that did not get one (for example
+## a pack with its own authored walk, which `_synthesize_walk` leaves untouched).
+func stroll_clip() -> String:
+	return _find_clip(STROLL_CLIPS)
+
+
+## What the slow walk's authoring pass measured, for diagnostics and verification. Empty when the
+## rig has no slow walk.
+func stroll_authoring() -> Dictionary:
+	return _stroll_authoring
 
 
 ## The clip the sprint state resolves to on this rig: the pack's own run if it ships one, otherwise

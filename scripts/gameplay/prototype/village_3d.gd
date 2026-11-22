@@ -4,9 +4,8 @@ extends Node3D
 ##
 ## Scope: prove the pipeline, not ship a level. It builds a flat grass field with a dirt
 ## road, scatters a subset of the CC0 nature kit, places a cottage kit-bashed from the CC0
-## Medieval Village modular kit, puts the Kenney learner avatar under player control, stands
-## two KayKit characters in the village as NPCs, and opens the real 2D activity engine as an
-## overlay from a world interaction.
+## Medieval Village modular kit, puts the Kenney learner avatar under player control, and opens
+## the real 2D activity engine as an overlay from a world interaction.
 ##
 ## Everything here is additive. No existing 2D scene, script or resource is touched, and
 ## ActivitySession.tscn is instantiated unchanged rather than reimplemented.
@@ -42,21 +41,9 @@ const PLAYER_KEY: String = "kenney_medium"
 const PLAYER_SKIN: String = "kenney_skater_male"
 ## Kenney's FBX imports at roughly twice human scale: its skeleton joints span 3.698 units.
 ## 0.45 puts the avatar at about 1.66 m, which matches the 1.7 m collision capsule and reads
-## as a child standing next to the KayKit adult-scale NPCs (2.28 m as imported).
+## as a child standing under the cottage's 2.08 m doorway.
 const PLAYER_SCALE: float = 0.45
 const PLAYER_SPAWN: Vector3 = Vector3(0.0, 1.0, 2.0)
-
-# --- NPCs --------------------------------------------------------------------
-## KayKit's Ranger and Mage are approved as NPCs and supporting characters, never as the
-## learner avatar. Both share the same 23-bone rig and its 25 free clips.
-const NPC_KEYS: Array[String] = ["kaykit_ranger", "kaykit_mage"]
-const NPC_LABELS: Dictionary = {
-	"kaykit_ranger": "Ranger (NPC)",
-	"kaykit_mage": "Mage (NPC)",
-}
-const NPC_LINE_Z: float = -11.0
-const NPC_LINE_START_X: float = 0.0
-const NPC_SPACING: float = 5.0
 
 # --- cottage -----------------------------------------------------------------
 ## Kit-bashed from the Medieval Village modular kit. Every offset below comes from
@@ -139,7 +126,6 @@ const STORE_SIGN_WIDTH: float = 2.60
 var _player: PrototypePlayer3D
 var _camera_rig: PrototypeFollowCamera3D
 var _overlay: PrototypeActivityOverlay
-var _npcs: Array[PrototypePlayer3D] = []
 var _pad_direction: Vector2 = Vector2.ZERO
 var _pad_buttons: Dictionary = {}
 
@@ -185,7 +171,6 @@ func _ready() -> void:
 	_setup_props()
 	_setup_cottage()
 	_setup_store()
-	_setup_npcs()
 	_setup_markers()
 	_setup_overlay()
 	_setup_hud()
@@ -374,14 +359,12 @@ func _setup_props() -> void:
 		attempts += 1
 		var x: float = rng.randf_range(-GROUND_HALF + 4.0, GROUND_HALF - 4.0)
 		var z: float = rng.randf_range(-GROUND_HALF + 4.0, GROUND_HALF - 4.0)
-		# Keep the road, the player's start, the NPC row, the cottage yard and the store's yard
-		# and apron clear. The store's bounds are measured from its own footprint constants, so
-		# this rule moves if the store moves rather than silently pinning itself to a location.
+		# Keep the road, the player's start, the cottage yard and the store's yard and apron
+		# clear. The store's bounds are measured from its own footprint constants, so this rule
+		# moves if the store moves rather than silently pinning itself to a location.
 		if absf(x) < ROAD_HALF_WIDTH + 1.6:
 			continue
 		if z > COTTAGE.z - 8.0 and z < COTTAGE.z + 10.0 and x > COTTAGE.x - 7.0 and x < COTTAGE.x + 7.0:
-			continue
-		if Vector2(x - NPC_LINE_START_X, z - NPC_LINE_Z).length() < 6.0:
 			continue
 		if Vector2(x, z - PLAYER_SPAWN.z).length() < 4.0:
 			continue
@@ -778,52 +761,6 @@ func _build_produce_counter(
 	shelf.position = Vector3(0.0, 0.20, 0.0)
 	counter.add_child(shelf)
 	return counter
-## KayKit's Ranger and Mage stand in the village and idle. They are deliberately *not* the
-## learner avatar, and they carry a small static blocker so the learner cannot walk through
-## them: a CharacterBody3D that never calls move_and_slide pushes nothing.
-func _setup_npcs() -> void:
-	var root: Node3D = _node("NPCs")
-	for index: int in NPC_KEYS.size():
-		var key: String = NPC_KEYS[index]
-		var position: Vector3 = Vector3(NPC_LINE_START_X + NPC_SPACING * float(index), 0.0, NPC_LINE_Z)
-
-		var blocker: StaticBody3D = StaticBody3D.new()
-		blocker.name = "Blocker_%s" % key
-		blocker.position = position
-		var capsule: CapsuleShape3D = CapsuleShape3D.new()
-		capsule.radius = 0.45
-		capsule.height = 1.9
-		var collider: CollisionShape3D = CollisionShape3D.new()
-		collider.shape = capsule
-		collider.position = Vector3(0.0, 0.95, 0.0)
-		blocker.add_child(collider)
-		root.add_child(blocker)
-
-		var npc: PrototypePlayer3D = PrototypePlayer3D.new()
-		npc.name = "NPC_%s" % key
-		npc.character_key = key
-		# Kinematic figures: they idle in place and must not walk, rotate or fall.
-		npc.control_enabled = false
-		npc.face_movement = false
-		npc.simulate_physics = false
-		root.add_child(npc)
-		npc.global_position = position
-		# Look down the road toward the learner's spawn rather than off into the field.
-		npc.rotation.y = PI * 0.5
-		_npcs.append(npc)
-
-		var plate: Label3D = Label3D.new()
-		plate.text = String(NPC_LABELS.get(key, key))
-		plate.font_size = 46
-		plate.pixel_size = 0.005
-		plate.outline_size = 16
-		plate.modulate = Color(1, 1, 1)
-		plate.outline_modulate = Color(0.15, 0.1, 0.06)
-		plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		plate.position = position + Vector3(0.0, 3.1, 0.0)
-		root.add_child(plate)
-
-
 ## The world interaction points. One per location, built from the same original in-engine
 ## signpost -- and there was no alternative: none of the four free packs on disk ships a
 ## signpost. The Medieval Village MegaKit has 176 free pieces and none is a signpost; the
@@ -1431,10 +1368,8 @@ func _run_selfcheck() -> void:
 	if _player == null:
 		lines.append("  player: MISSING (script failed to load?)")
 	else:
-		lines.append("  scale: player model_scale=%.2f, KayKit NPCs unscaled" % PLAYER_SCALE)
+		lines.append("  scale: player model_scale=%.2f" % PLAYER_SCALE)
 		lines.append("  PLAYER %s" % _player.animation_report())
-	for npc: PrototypePlayer3D in _npcs:
-		lines.append("  NPC    %s" % npc.animation_report())
 	print("\n".join(lines))
 	get_tree().quit(0)
 
@@ -1837,8 +1772,6 @@ func _run_capture_session() -> void:
 	await _shoot("03_player_jump")
 	await _settle(1.0)
 
-	await _shoot_scale_comparison("04_scale_player_vs_npcs")
-
 	await _shoot_cottage("05_cottage")
 	await _shoot_static(
 		"06_village_overview",
@@ -2007,22 +1940,6 @@ func _shoot_static(file_name: String, position: Vector3, look_at_target: Vector3
 	await _write_frame(file_name)
 
 
-## Parks the avatar beside the two NPCs at the same depth, so the scale decision is visible
-## in one frame instead of inferred from two screenshots. Restores the spawn afterwards.
-func _shoot_scale_comparison(file_name: String) -> void:
-	var saved: Vector3 = _player.global_position
-	_player.global_position = Vector3(NPC_LINE_START_X - NPC_SPACING, 1.0, NPC_LINE_Z)
-	_player.external_direction = Vector2.ZERO
-	await _settle(0.9)
-	await _shoot_static(
-		file_name,
-		Vector3(NPC_LINE_START_X + NPC_SPACING * 0.5, 2.2, NPC_LINE_Z + 6.2),
-		Vector3(NPC_LINE_START_X + NPC_SPACING * 0.5, 1.15, NPC_LINE_Z),
-	)
-	_player.global_position = saved
-	await _settle(0.4)
-
-
 func _shoot_cottage(file_name: String) -> void:
 	await _shoot_static(
 		file_name,
@@ -2052,10 +1969,8 @@ func _shoot_interaction(file_name: String) -> void:
 ## counter and the interaction signpost are all in one frame, because that is the frame a reviewer
 ## judges "does this read as a sari-sari store?".
 func _shoot_store(file_name: String) -> void:
-	# The lens goes east of the NPC line on purpose. The Mage and Ranger stand at x = 3.4 and
-	# 6.2, and for any camera west of ~6.6 they sit between the lens and the shopfront -- the
-	# first version of this frame had the Mage's 3 m-tall billboard label lying across the bottom
-	# of it. From here both NPCs are behind the camera and the shopfront is unobstructed.
+	# Framed from the road side, slightly high, so the shopfront sign, the produce counter and
+	# the interaction signpost all read in one frame without the apron fence crossing the lens.
 	await _shoot_static(
 		file_name,
 		STORE + Vector3(-7.5, 3.2, 4.0),

@@ -1,38 +1,45 @@
 extends Node
-## End-to-end village, movement, and eight-session journey test.
+## End-to-end village build, and eight-session journey test.
 ##
-## TEST-ONLY. LEGACY 2D COVERAGE. Production navigation now returns to the 3D
-## `VillageWorld.tscn`; that path is covered by `test_3d_navigation.gd`. This test is kept
-## because it exercises the 2D `VillageMap`/`PlayerCharacter` pair directly, which still
-## ships while it is re-audited for removal.
+## TEST-ONLY. OFFICIAL VILLAGE COVERAGE. WORD QUEST has exactly one village: the
+## production 3D village at `res://scenes/gameplay/VillageWorld.tscn`. The legacy 2D
+## VillageMap (`res://scenes/ui/VillageMap.tscn`) and its exclusive scripts have been
+## removed, so nothing in this project can open it again.
 ##
-## Needs a real scene tree because it instantiates the live VillageMap,
-## steps physics frames so the player actually moves and collides, and drives the real
-## GameState through the whole journey.
+## This harness instantiates that production scene to prove it still builds, then drives
+## the real GameState through the whole eight-session journey and a save/load round trip.
+## Player locomotion (walking, collision, the world boundary, the touch pad and the
+## camera) is asserted against the same scene by `test_3d_touch_controls.gd`,
+## `test_3d_camera.gd` and `test_3d_navigation.gd`, so it is deliberately not duplicated
+## here.
+##
+## Needs a real scene tree because it instantiates the live VillageWorld, steps frames so
+## the village finishes building, and drives the real GameState through the journey.
 ##
 ## Run:
-##   Godot --headless --path C:\Maglambing-Word-Quest --quit-after 900 scenes/ui/test_village_harness.tscn
+##   Godot --headless --path C:\Maglambing-Word-Quest --quit-after 1800 scenes/ui/test_village_harness.tscn
 
-const MAP_SCENE: String = "res://scenes/ui/VillageMap.tscn"
+const VILLAGE_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 const SESSION_DIR: String = "res://data/challenges/"
 
 var _failures: int = 0
-var _map: Node = null
+var _village: Node = null
 ## This test records eight attempts and round-trips save/load, so it writes to a disposable
 ## file rather than the real profile.
 var _save: TestSaveGuard = null
 
 
 func _ready() -> void:
+	# This test asserts the real sequential lock, so keep review mode out of the run.
+	ActivityReviewMode.set_test_override(false)
 	_save = TestSaveGuard.new("test_village_flow")
-	# Detach so SceneRouter transitions inside the map cannot free this test node.
+	# Detach so SceneRouter transitions inside the village cannot free this test node.
 	get_tree().current_scene = null
 
 	GameState.reset_progress()
 	await get_tree().process_frame
 
-	await _test_map_builds()
-	await _test_movement_and_collision()
+	await _test_village_builds()
 	await _test_full_journey()
 	await _test_persistence()
 
@@ -47,106 +54,30 @@ func _ready() -> void:
 	get_tree().quit(1)
 
 
-func _test_map_builds() -> void:
-	print("== Village map builds ==")
-	_map = load(MAP_SCENE).instantiate()
-	add_child(_map)
-	await get_tree().process_frame
-	await get_tree().process_frame
+func _test_village_builds() -> void:
+	print("== Production 3D village builds ==")
+	var packed: PackedScene = load(VILLAGE_SCENE) as PackedScene
+	_check(packed != null, "%s loads as a PackedScene" % VILLAGE_SCENE)
+	if packed == null:
+		return
 
-	_check(_map != null, "the VillageMap scene instantiates")
-	_check(_map.get_node_or_null("Ground") != null, "ground layer exists")
-	_check(_map.get_node_or_null("Decor") != null, "scenery layer exists")
-	_check(_map.get_node_or_null("Markers") != null, "location markers container exists")
-	_check(_map.get_node_or_null("Player") != null, "the player character exists")
-	_check(_map.get_node_or_null("Camera") != null, "a follow camera exists")
-	_check(_map.get_node_or_null("Boundaries") != null, "map boundary colliders exist")
+	_village = packed.instantiate()
+	add_child(_village)
+	# The village builds its HUD, markers and colliders over the first few frames.
+	for frame: int in 8:
+		await get_tree().process_frame
 
-	var markers: Node = _map.get_node_or_null("Markers")
-	if markers != null:
-		_check(markers.get_child_count() == 8, "eight location markers are placed (got %d)" % markers.get_child_count())
+	_check(_village is VillageWorld, "the scene root is a VillageWorld (the official village)")
+	_check(_village.get_node_or_null("WorldEnvironment") != null, "a 3D WorldEnvironment is present")
+	_check(_village.get_node_or_null("Sun") != null, "the village sun light is present")
+	_check(_village.get_node_or_null("Player") is CharacterBody3D, "the 3D player body exists")
+	_check(_village.get_node_or_null("CameraRig") != null, "the follow camera rig exists")
+	_check(_village.get_node_or_null("HUD/HUDRoot") != null, "the village HUD is built")
+	_check(_village.get_node_or_null("ActivityOverlay") != null, "the activity overlay is attached")
 
 	_check(InputMap.has_action("move_left"), "keyboard movement actions are registered at runtime")
 	_check(InputMap.has_action("move_up"), "up movement is registered")
 	_check(InputMap.has_action("interact"), "the interact action is registered")
-
-
-func _test_movement_and_collision() -> void:
-	print("")
-	print("== Character movement and collision ==")
-	var player: PlayerCharacter = _map.get_node_or_null("Player") as PlayerCharacter
-	_check(player != null, "player resolves to a PlayerCharacter")
-	if player == null:
-		return
-
-	# --- keyboard path (desktop demonstration) -------------------------------
-	var start: Vector2 = player.global_position
-	Input.action_press("move_right")
-	for frame: int in 30:
-		await get_tree().physics_frame
-	var moved: Vector2 = player.global_position - start
-	_check(moved.x > 20.0, "WASD / arrow movement moves the player right (moved %.0f px)" % moved.x)
-	_check(player.velocity.length() > 0.0, "the player has velocity while walking")
-	Input.action_release("move_right")
-	for frame: int in 90:
-		await get_tree().physics_frame
-	_check(player.velocity.length() < 5.0, "the player stops when input is released")
-
-	# --- touch path (Android) ------------------------------------------------
-	# The map polls the joystick every frame, so the stick has to be driven with real
-	# touch events rather than an injected vector the poll would immediately clear.
-	var joystick: TouchJoystick = _map.get_node_or_null("UI/Visualizer") as TouchJoystick
-	if joystick == null:
-		var layer: CanvasLayer = _map.get_node_or_null("UI") as CanvasLayer
-		if layer != null:
-			for child: Node in layer.get_children():
-				if child is TouchJoystick:
-					joystick = child
-					break
-	_check(joystick != null, "an on-screen touch joystick exists for Android")
-	if joystick != null:
-		_check(joystick.value() == Vector2.ZERO, "the joystick rests at zero while untouched")
-		player.global_position = Vector2(1300.0, 700.0)
-		var centre: Vector2 = joystick.size * 0.5
-		var touch: InputEventScreenTouch = InputEventScreenTouch.new()
-		touch.index = 1
-		touch.pressed = true
-		touch.position = centre
-		joystick._gui_input(touch)
-		var drag: InputEventScreenDrag = InputEventScreenDrag.new()
-		drag.index = 1
-		drag.position = centre + Vector2(90.0, 0.0)
-		joystick._gui_input(drag)
-		_check(joystick.value().length() > 0.2, "dragging the stick produces a real direction (%.2f)" % joystick.value().length())
-		var touch_start: Vector2 = player.global_position
-		for frame: int in 40:
-			await get_tree().physics_frame
-		_check(player.global_position.x > touch_start.x + 15.0, "the touch joystick actually moves the player")
-		var release: InputEventScreenTouch = InputEventScreenTouch.new()
-		release.index = 1
-		release.pressed = false
-		release.position = drag.position
-		joystick._gui_input(release)
-		_check(joystick.value() == Vector2.ZERO, "releasing the stick returns it to zero")
-
-	# --- map boundary --------------------------------------------------------
-	var boundary_y: float = 1800.0
-	player.global_position = Vector2(1300.0, boundary_y - 20.0)
-	Input.action_press("move_down")
-	for frame: int in 120:
-		await get_tree().physics_frame
-	Input.action_release("move_down")
-	_check(player.global_position.y < boundary_y, "the player cannot walk through the map boundary (y=%.0f)" % player.global_position.y)
-
-	# --- scenery collider ----------------------------------------------------
-	var obstacle_position: Vector2 = Vector2(840.0, 1150.0)
-	player.global_position = obstacle_position + Vector2(0, 130)
-	Input.action_press("move_up")
-	for frame: int in 150:
-		await get_tree().physics_frame
-	Input.action_release("move_up")
-	var gap: float = player.global_position.distance_to(obstacle_position)
-	_check(gap > 20.0, "the player is blocked by scenery instead of walking through it (gap %.0f px)" % gap)
 
 
 func _test_full_journey() -> void:
@@ -173,9 +104,16 @@ func _test_full_journey() -> void:
 					"'%s' stays locked while '%s' is active" % [later.id, entry.id])
 
 		# Play the session for real: load it, answer every item correctly.
+		# Days 2-8 ship their content through the Word Trail bank (data/sessions/);
+		# the legacy challenge files only still carry Day 1's items.
 		var session: ChallengeSession = ChallengeSession.load_session(SESSION_DIR + "session_%d_%s.json" % [entry.day_index, entry.id])
 		_check(session.is_valid(), "session %d content loads" % entry.day_index)
-		_check(GameState.record_attempt(entry.id, session.item_count(), session.item_count()).get("completed", false),
+		var correct: int = session.item_count()
+		if WordTrailContent.has_content(entry.id):
+			var content: WordTrailContent = WordTrailContent.load_content(entry.id)
+			for step_id: String in ["step1", "step2", "step3", "step4"]:
+				correct += content.item_count(step_id)
+		_check(GameState.record_attempt(entry.id, correct, correct).get("completed", false),
 			"playing '%s' marks it complete" % entry.display_name)
 		_check(GameState.best_stars(entry.id) == 3, "'%s' scores 3 stars for a perfect run" % entry.id)
 

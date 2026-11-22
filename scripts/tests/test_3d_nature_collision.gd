@@ -26,6 +26,12 @@ extends Node
 
 const WORLD_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 const ACTIVITY_SCENE: String = "res://scenes/gameplay/ActivitySession.tscn"
+const HOME_ACTIVITY_SCENE: String = "res://scenes/ui/HomeActivitySelect.tscn"
+const WORD_TRAIL_SCENE: String = "res://scenes/ui/WordTrailSession.tscn"
+const WORD_TRAIL_LOCATIONS: Array[String] = [
+	"road", "church", "sari_sari_store",
+	"gymnasium", "farm", "libuacan_cold_spring", "school",
+]
 const ENTER_PATH: String = "HUD/HUDRoot/EnterButton"
 
 ## Mirrors `village_world.gd` so the test fails loudly if the road or its placement rule drifts.
@@ -522,9 +528,14 @@ func _test_all_locations_enterable() -> void:
 		await _tap(_enter_button, 4)
 		await _frames(8)
 		_check(_overlay.is_open(), "%s opens the activity overlay" % location_id)
-		_check(_overlay.hosted_screen() == ACTIVITY_SCENE,
-			"%s hosts the production ActivitySession (got '%s')" % [
-				location_id, _overlay.hosted_screen(),
+		var expected_screen: String = ACTIVITY_SCENE
+		if location_id == "home":
+			expected_screen = HOME_ACTIVITY_SCENE
+		elif WORD_TRAIL_LOCATIONS.has(location_id):
+			expected_screen = WORD_TRAIL_SCENE
+		_check(_overlay.hosted_screen() == expected_screen,
+			"%s hosts its shipped activity screen (expected '%s', got '%s')" % [
+				location_id, expected_screen, _overlay.hosted_screen(),
 			])
 		_overlay.close()
 		await _frames(8)

@@ -33,6 +33,23 @@ var session_results: Dictionary = {}
 ## generic session_results record (which only keeps one best per location) is not
 ## overloaded and old saves still migrate cleanly.
 var home_word_corner: Dictionary = {}
+## Day 2-4 trail progress (Road, Church, Sari-Sari Store): per-location Daily Task record
+## plus one record per LEARN/EXPLORE/SIMULATE/PLAY step. This is an additive key; a save
+## written before it existed simply loads an empty dictionary, so no migration is needed.
+var word_trail: Dictionary = {}
+
+## Locations that carry a Daily Word Warm-Up, in journey order. Home's record lives in
+## `home_word_corner["daily"]` (the original shape); the rest live in `word_trail`.
+## Days 1-4 keep the original behaviour (the task opens as soon as the destination is
+## unlocked). Days 5-8 use the stricter approved rule: the destination's own MAIN SESSION
+## (LEARN-EXPLORE-SIMULATE-PLAY) must be completed first.
+const DAILY_LOCATION_IDS: Array[String] = [
+	"home", "road", "church", "sari_sari_store",
+	"farm", "gymnasium", "libuacan_cold_spring", "school",
+]
+const DAILY_MAIN_GATED_IDS: Array[String] = [
+	"gymnasium", "farm", "libuacan_cold_spring", "school",
+]
 var active_session_id: String = ""
 var journey_complete: bool = false
 
@@ -239,6 +256,7 @@ func to_dictionary() -> Dictionary:
 		"competency_scores": competency_scores.duplicate(true),
 		"session_results": session_results.duplicate(true),
 		"home_word_corner": home_word_corner.duplicate(true),
+		"word_trail": word_trail.duplicate(true),
 		"active_session_id": active_session_id,
 		"journey_complete": journey_complete,
 	}
@@ -311,6 +329,11 @@ func apply_save(data: Dictionary) -> void:
 	if typeof(stored_home) == TYPE_DICTIONARY:
 		home_word_corner = (stored_home as Dictionary).duplicate(true)
 
+	word_trail.clear()
+	var stored_trail: Variant = data.get("word_trail", {})
+	if typeof(stored_trail) == TYPE_DICTIONARY:
+		word_trail = (stored_trail as Dictionary).duplicate(true)
+
 	_reconcile_unlocks()
 	journey_complete = is_journey_complete()
 	profile_changed.emit()
@@ -350,6 +373,7 @@ func reset_progress() -> void:
 	competency_scores.clear()
 	session_results.clear()
 	home_word_corner.clear()
+	word_trail.clear()
 	active_session_id = ""
 	journey_complete = false
 	unlocked_locations = []
@@ -359,6 +383,150 @@ func reset_progress() -> void:
 		unlocked_locations = ["home"]
 	profile_changed.emit()
 	progression_changed.emit()
+
+
+# --- Daily Tasks and Day 2-4 trail records -----------------------------------
+
+## The saved Daily Task record for one destination, or {} when it has never been played.
+## Home keeps its original `home_word_corner["daily"]` shape; Road, Church and Store use
+## `word_trail[location]["daily"]`. Reading both here is what lets one Player Hub card
+## describe every destination without duplicating the screens.
+func daily_record(location_id: String) -> Dictionary:
+	var daily: Variant = null
+	if location_id == "home":
+		daily = home_word_corner.get("daily", {})
+	else:
+		var entry: Variant = word_trail.get(location_id, {})
+		if typeof(entry) == TYPE_DICTIONARY:
+			daily = (entry as Dictionary).get("daily", {})
+	if typeof(daily) != TYPE_DICTIONARY:
+		return {}
+	return (daily as Dictionary).duplicate(true)
+
+
+func daily_completed(location_id: String) -> bool:
+	return bool(daily_record(location_id).get("completed", false))
+
+
+func daily_correct(location_id: String) -> int:
+	return int(daily_record(location_id).get("correct", 0))
+
+
+## Records a finished Daily Task. Keeps the best score so a replay can never lower it,
+## and never touches the main-session completion record, so a warm-up cannot unlock a
+## location on its own.
+func record_daily(location_id: String, correct: int, total: int, missed: Array) -> Dictionary:
+	if location_id.is_empty():
+		return {}
+	var existing: Dictionary = daily_record(location_id)
+	var record: Dictionary = {
+		"completed": true,
+		"correct": maxi(int(existing.get("correct", 0)), correct),
+		"total": maxi(int(existing.get("total", 0)), total),
+		"attempts": int(existing.get("attempts", 0)) + 1,
+		"missed": missed.duplicate(),
+	}
+	if location_id == "home":
+		var home: Dictionary = home_word_corner.duplicate(true)
+		home["daily"] = record
+		home_word_corner = home
+	else:
+		var trail: Dictionary = word_trail.duplicate(true)
+		var entry: Variant = trail.get(location_id, {})
+		var per_location: Dictionary = entry.duplicate(true) if typeof(entry) == TYPE_DICTIONARY else {}
+		per_location["daily"] = record
+		trail[location_id] = per_location
+		word_trail = trail
+	progression_changed.emit()
+	save_progress()
+	return record
+
+
+## The unlocked destinations that carry a Daily Task, in journey order.
+## Days 5-8 additionally require that destination's own main session to be complete;
+## Review Mode stays a pure access bypass and never satisfies this gate (it never writes
+## completion records, so it can never mark a main session complete).
+func available_daily_locations() -> Array[String]:
+	var out: Array[String] = []
+	for location_id: String in DAILY_LOCATION_IDS:
+		if not is_location_unlocked(location_id):
+			continue
+		if daily_requires_main(location_id) and not word_trail_completed(location_id):
+			continue
+		out.append(location_id)
+	if out.is_empty():
+		out.append("home")
+	return out
+
+
+## True when the Daily Task at `location_id` additionally waits for that location's own
+## main session to be finished. Days 1-4 keep the original unlock-only behaviour.
+func daily_requires_main(location_id: String) -> bool:
+	return DAILY_MAIN_GATED_IDS.has(location_id)
+
+
+## The destination whose Daily Task the single Player Hub card should point at: the first
+## available task that has not been completed. When all available tasks are complete it
+## returns the most advanced one so its real completion state is what the card shows.
+func next_daily_location() -> String:
+	var available: Array[String] = available_daily_locations()
+	for location_id: String in available:
+		if not daily_completed(location_id):
+			return location_id
+	return available[available.size() - 1]
+
+
+## One Day 2-4 step record, or {} when that step has never been finished.
+func word_trail_step(location_id: String, step_id: String) -> Dictionary:
+	var entry: Variant = word_trail.get(location_id, {})
+	if typeof(entry) != TYPE_DICTIONARY:
+		return {}
+	var steps: Variant = (entry as Dictionary).get("steps", {})
+	if typeof(steps) != TYPE_DICTIONARY:
+		return {}
+	var record: Variant = (steps as Dictionary).get(step_id, {})
+	if typeof(record) != TYPE_DICTIONARY:
+		return {}
+	return (record as Dictionary).duplicate(true)
+
+
+func word_trail_step_completed(location_id: String, step_id: String) -> bool:
+	return bool(word_trail_step(location_id, step_id).get("completed", false))
+
+
+## True once a Day 2-4 destination's PLAY step has been finished. This is the value that
+## records main-activity completion; it is deliberately independent of the Daily Task.
+func word_trail_completed(location_id: String) -> bool:
+	return word_trail_step_completed(location_id, "step4")
+
+
+## Records one finished Day 2-4 step. Step completion alone never calls record_attempt(),
+## so finishing LEARN/EXPLORE/SIMULATE cannot unlock the next location.
+func record_word_trail_step(
+	location_id: String, step_id: String, correct: int, total: int, missed: Array
+) -> Dictionary:
+	if location_id.is_empty() or step_id.is_empty():
+		return {}
+	var existing: Dictionary = word_trail_step(location_id, step_id)
+	var record: Dictionary = {
+		"completed": true,
+		"correct": maxi(int(existing.get("correct", 0)), correct),
+		"total": total,
+		"attempts": int(existing.get("attempts", 0)) + 1,
+		"missed": missed.duplicate(),
+	}
+	var trail: Dictionary = word_trail.duplicate(true)
+	var entry: Variant = trail.get(location_id, {})
+	var per_location: Dictionary = entry.duplicate(true) if typeof(entry) == TYPE_DICTIONARY else {}
+	var steps: Variant = per_location.get("steps", {})
+	var step_map: Dictionary = steps.duplicate(true) if typeof(steps) == TYPE_DICTIONARY else {}
+	step_map[step_id] = record
+	per_location["steps"] = step_map
+	trail[location_id] = per_location
+	word_trail = trail
+	progression_changed.emit()
+	save_progress()
+	return record
 
 
 # --- internals ---------------------------------------------------------------

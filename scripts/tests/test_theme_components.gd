@@ -17,7 +17,6 @@ extends SceneTree
 ## instantiate both scenes with the real autoloads present.
 
 const UITheme := preload("res://scripts/ui/theme.gd")
-const WoodenPanel := preload("res://scripts/ui/components/wooden_panel.gd")
 const ChunkyButton := preload("res://scripts/ui/components/chunky_button.gd")
 const FoliageSprig := preload("res://scripts/ui/components/foliage_sprig.gd")
 const PadlockIcon := preload("res://scripts/ui/components/padlock_icon.gd")
@@ -50,6 +49,20 @@ func _test_theme_exports() -> void:
 	_check(theme.font_title != null, "font_title resolved")
 	_check(theme.font_body != null, "font_body resolved")
 	_check(theme.stylebox_wooden_panel != null, "stylebox_wooden_panel built")
+	# The name survives (screens still duplicate this stylebox), but what it builds is
+	# the approved cream card rather than a carved board. Same for every other shared
+	# panel stylebox: a brown wood fill anywhere here would be an obsolete surface
+	# waiting to be rendered.
+	_check(theme.stylebox_wooden_panel.bg_color == theme.COLOR_CARD_FILL,
+		"stylebox_wooden_panel is the cream card, not a wood fill")
+	_check(theme.stylebox_plaque.bg_color == theme.COLOR_CARD_FILL,
+		"stylebox_plaque is the cream card, not a wood fill")
+	_check(theme.stylebox_menu_plate.bg_color == theme.COLOR_CARD_FILL,
+		"stylebox_menu_plate is the cream card, not a wood fill")
+	_check(theme.stylebox_card.bg_color == theme.COLOR_CARD_FILL,
+		"stylebox_card is the cream card, not a parchment fill")
+	_check(theme.stylebox_wooden_panel.border_width_top == 2,
+		"the shared panel contour is the 2px line, not a heavy wood border")
 	_check(theme.stylebox_parchment_inset != null, "stylebox_parchment_inset built")
 	_check(theme.stylebox_chunky_button_normal != null, "chunky_button_normal built")
 	_check(theme.stylebox_chunky_button_hover != null, "chunky_button_hover built")
@@ -66,9 +79,12 @@ func _test_theme_exports() -> void:
 func _test_component_instantiation() -> void:
 	print("-- Component instantiation --")
 
-	var wp: WoodenPanel = WoodenPanel.new()
-	_check(wp != null, "WoodenPanel instantiates")
-	wp.free()
+	# WoodenPanel -- the outer-wood-frame + inner-parchment-inset component -- was
+	# removed along with the wooden surfaces it existed to draw. Nothing in scenes/ or
+	# scripts/ referenced it (only this test did), so keeping it would have left an
+	# obsolete wooden panel in the codebase that no screen could ever show.
+	_check(not FileAccess.file_exists("res://scripts/ui/components/wooden_panel.gd"),
+		"WoodenPanel is gone; no obsolete wooden component remains")
 
 	var cb_tan: ChunkyButton = ChunkyButton.new()
 	cb_tan.is_primary = false

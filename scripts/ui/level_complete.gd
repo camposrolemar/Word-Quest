@@ -19,7 +19,7 @@ func _ready() -> void:
 
 	UIKit.fill(self)
 	UIKit.begin_for(self)
-	add_child(UIKit.sky_backdrop())
+	add_child(UIKit.calm_backdrop())
 
 	var margin: MarginContainer = MarginContainer.new()
 	UIKit.full_rect(margin)
@@ -56,20 +56,19 @@ func _ready() -> void:
 	banner_box.add_theme_constant_override("separation", int(UIKit.px(2)))
 	banner.add_child(banner_box)
 	if journey_done:
-		banner_box.add_child(UIKit.title_label("MISSION SUCCESSFUL!", 26))
+		banner_box.add_child(UIKit.display_label("MISSION SUCCESSFUL!", 26, UITheme.COLOR_TEXT_DARK))
 	else:
-		banner_box.add_child(UIKit.title_label("MISSION COMPLETE", 24))
-	banner_box.add_child(UIKit.body_label(entry.display_name if entry != null else "Mission", 14))
+		banner_box.add_child(UIKit.display_label("MISSION COMPLETE", 24, UITheme.COLOR_TEXT_DARK))
+	var banner_name: Label = UIKit.body_label(entry.display_name if entry != null else "Mission", 14, true)
+	banner_box.add_child(banner_name)
 
 	var correct: int = int(last_result.get("correct", 0))
 	var total: int = int(last_result.get("total", 0))
 	var stars: int = int(last_result.get("stars", 0))
 	banner_box.add_child(UIKit.star_row(stars, 3, 28))
 
-	# --- parchment card with the real numbers -------------------------------
-	# padded_card, not card(): card()'s 20px/14px padding sits inside the border line the
-	# parchment art draws about 28.5px in, so the score, the progress captions and the
-	# journey line all sat on the contour.
+	# --- content card with the real numbers ---------------------------------
+	# padded_card keeps the roomier box these figures were measured with.
 	var card: PanelContainer = UIKit.padded_card(40.0, 44.0)
 	column.add_child(card)
 	var body: VBoxContainer = VBoxContainer.new()
@@ -108,7 +107,7 @@ func _ready() -> void:
 		var finale_box: VBoxContainer = VBoxContainer.new()
 		finale_box.add_theme_constant_override("separation", int(UIKit.px(4)))
 		finale.add_child(finale_box)
-		finale_box.add_child(UIKit.title_label("ALL EIGHT SESSIONS FINISHED", 26, UITheme.COLOR_TEXT_DARK))
+		finale_box.add_child(UIKit.display_label("ALL EIGHT SESSIONS FINISHED", 26, UITheme.COLOR_TEXT_DARK))
 		finale_box.add_child(UIKit.body_label("You walked the whole village: Home, Road, Church, Sari-Sari Store, Farm, Gymnasium, Cold Spring and School. What a journey!", 19, true))
 
 	# --- actions -----------------------------------------------------------

@@ -1,17 +1,17 @@
-# Graph Report - Maglambing-Word-Quest  (2026-10-29)
+# Graph Report - Maglambing-Word-Quest  (2026-11-07)
 
 ## Corpus Check
-- 29 files · ~4,556,925 words
+- 19 files · ~4,555,402 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 721 file(s) not represented in the graph (top: .import 210, .uid 165, .gd 154)
+- Unclassified: 749 file(s) not represented in the graph (top: .import 227, .uid 163, .gd 162)
 
 ## Summary
-- 1241 nodes · 1232 edges · 157 communities (48 shown, 109 thin omitted)
+- 1240 nodes · 1229 edges · 159 communities (48 shown, 111 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0bd264c0`
+- Built from commit: `e0b7e194`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -188,10 +188,7 @@
 ## Surprising Connections (you probably didn't know these)
 - None detected - all connections are within the same source files.
 
-## Import Cycles
-- None detected.
-
-## Communities (157 total, 109 thin omitted)
+## Communities (159 total, 111 thin omitted)
 
 ### Community 0 - "VILLAGE_WORLD_DESIGN.md"
 Cohesion: 0.00
@@ -388,22 +385,22 @@ Nodes (3): Original line 4303, Original line 4335, running off the top of it. Th
 ## Knowledge Gaps
 - **1059 isolated node(s):** `1. Project Identity`, `2. GDScript Conventions`, `3. Naming and Folder Layout`, `4. Architecture Separation`, `5. Autoload Singletons` (+1054 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1069 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **109 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **111 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `the reference design language is explicit that signage is a wooden plank.` connect `the reference design language is explicit that signage is a wooden plank.` to `VILLAGE_WORLD_DESIGN.md`?**
-  _High betweenness centrality (0.019) - this node is a cross-community bridge._
+- **Why does `(`shutters_closed`), and a **shop sign on the wall** rather than a free-standing signpost.` connect `(`shutters_closed`), and a **shop sign on the wall** rather than a free-standing signpost.` to `VILLAGE_WORLD_DESIGN.md`?**
+  _High betweenness centrality (0.016) - this node is a cross-community bridge._
 - **What connects `1. Project Identity`, `2. GDScript Conventions`, `3. Naming and Folder Layout` to the rest of the system?**
   _1059 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `VILLAGE_WORLD_DESIGN.md` be split into smaller, more focused modules?**
   _Cohesion score 0.0030165912518853697 - nodes in this community are weakly interconnected._
-- **Why does `(`shutters_closed`), and a **shop sign on the wall** rather than a free-standing signpost.` connect `(`shutters_closed`), and a **shop sign on the wall** rather than a free-standing signpost.` to `VILLAGE_WORLD_DESIGN.md`?**
-  _High betweenness centrality (0.016) - this node is a cross-community bridge._
-- **Should `Asset Inventory — Cartoon 3D Migration` be split into smaller, more focused modules?**
-  _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
 - **Why does `out is what stops a "still walking" direction from being carried into the next scene.` connect `out is what stops a "still walking" direction from being carried into the next scene.` to `VILLAGE_WORLD_DESIGN.md`?**
   _High betweenness centrality (0.015) - this node is a cross-community bridge._
+- **Should `Asset Inventory — Cartoon 3D Migration` be split into smaller, more focused modules?**
+  _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
+- **Why does `decides what is in the world.` connect `decides what is in the world.` to `VILLAGE_WORLD_DESIGN.md`?**
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **Should `(`shutters_closed`), and a **shop sign on the wall** rather than a free-standing signpost.` be split into smaller, more focused modules?**
   _Cohesion score 0.08 - nodes in this community are weakly interconnected._

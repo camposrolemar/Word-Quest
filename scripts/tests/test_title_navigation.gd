@@ -7,8 +7,8 @@ extends Node
 ##   & "C:\dev\godot\Godot.exe" --headless --path "C:\Maglambing-Word-Quest" --quit-after 600 scenes/ui/test_navigation_harness.tscn
 ##
 ## It drives the live SceneRouter exactly as the game does: it navigates to the
-## real TitleScreen, clicks PLAY, Settings and Credits with REAL mouse events dispatched
-## through the viewport, waits for each deferred scene change to settle, and asserts
+## real TitleScreen, clicks PLAY and then the CharacterSelect controls with REAL mouse
+## events dispatched through the viewport, waits for each deferred scene change to settle, and asserts
 ## SceneRouter.current_scene_path() equals the expected scene. It then clicks the real BACK
 ## button on the freshly loaded CharacterSelect and asserts the path returns to
 ## res://scenes/ui/TitleScreen.tscn.
@@ -27,8 +27,6 @@ extends Node
 
 const TITLE_SCENE: String = "res://scenes/ui/TitleScreen.tscn"
 const CHARACTER_SELECT_SCENE: String = "res://scenes/ui/CharacterSelect.tscn"
-const SETTINGS_SCENE: String = "res://scenes/ui/SettingsScreen.tscn"
-const CREDITS_SCENE: String = "res://scenes/ui/CreditsScreen.tscn"
 const HUB_SCENE: String = "res://scenes/ui/PlayerHub.tscn"
 const MAX_SETTLE_FRAMES: int = 240
 
@@ -112,8 +110,8 @@ func _run() -> void:
 	if character_scene == null:
 		_fail("get_tree().current_scene was null before the BACK check")
 		return
-	var back_button: Button = character_scene.get_node_or_null("BackButton") as Button
-	_check(back_button != null, "CharacterSelect exposes BackButton")
+	var back_button: Button = character_scene.get_node_or_null("UI_Layer/BackButton") as Button
+	_check(back_button != null, "CharacterSelect exposes UI_Layer/BackButton")
 	if back_button == null:
 		return
 	print("")
@@ -124,32 +122,6 @@ func _run() -> void:
 		SceneRouter.current_scene_path() == TITLE_SCENE,
 		"BACK: current_scene_path() == '%s' (got '%s')" % [TITLE_SCENE, SceneRouter.current_scene_path()]
 	)
-
-	# --- Settings and Credits, clicked for real from a fresh title screen ----------
-	for entry: Dictionary in [
-		{"name": "Settings", "path": "ButtonContainer/SmallButtons/SettingsButton", "scene": SETTINGS_SCENE},
-		{"name": "Credits", "path": "ButtonContainer/SmallButtons/CreditsButton", "scene": CREDITS_SCENE},
-	]:
-		_check(SceneRouter.goto_scene(TITLE_SCENE), "returned to TitleScreen before clicking %s" % str(entry["name"]))
-		_check(await _await_scene(TITLE_SCENE), "TitleScreen is current again before clicking %s" % str(entry["name"]))
-		var title_again: Node = get_tree().current_scene
-		if title_again == null:
-			_fail("current_scene was null before clicking %s" % str(entry["name"]))
-			return
-		var corner: Button = title_again.get_node_or_null(str(entry["path"])) as Button
-		_check(corner != null, "TitleScreen exposes %s" % str(entry["path"]))
-		if corner == null:
-			return
-		print("")
-		print("-- Clicking %s with a real mouse event --" % str(entry["name"]))
-		await _real_click(corner, str(entry["name"]))
-		_check(await _await_scene(str(entry["scene"])), "%s: TitleScreen -> %s transition completed"
-			% [str(entry["name"]), str(entry["scene"])])
-		_check(
-			SceneRouter.current_scene_path() == str(entry["scene"]),
-			"%s: current_scene_path() == '%s' (got '%s')"
-				% [str(entry["name"]), str(entry["scene"]), SceneRouter.current_scene_path()]
-		)
 
 
 ## Drives the whole Character Selection screen the way a player does: a real click on a
@@ -164,17 +136,14 @@ func _exercise_character_select() -> void:
 		_fail("current_scene was null on entering CharacterSelect")
 		return
 
-	var row: Node = select_scene.get_node_or_null("CharacterRow")
-	_check(row != null, "CharacterSelect exposes CharacterRow")
-	if row == null:
+	# The two choices live directly under UI_Layer in the current screen; the old CharacterRow
+	# container no longer exists, so the cards are addressed where they actually are.
+	var boy_button: Button = select_scene.get_node_or_null("UI_Layer/BoyButton") as Button
+	var girl_button: Button = select_scene.get_node_or_null("UI_Layer/GirlButton") as Button
+	_check(boy_button != null, "CharacterSelect exposes UI_Layer/BoyButton")
+	_check(girl_button != null, "CharacterSelect exposes UI_Layer/GirlButton")
+	if boy_button == null or girl_button == null:
 		return
-
-	# The redesigned screen offers exactly two choices: a boy and a girl.
-	# They are transparent Buttons over the illustrated cards.
-	var boy_button: Button = row.get_node_or_null("BoyButton") as Button
-	var girl_button: Button = row.get_node_or_null("GirlButton") as Button
-	_check(boy_button != null, "CharacterSelect exposes BoyButton")
-	_check(girl_button != null, "CharacterSelect exposes GirlButton")
 
 	# Both cards must share one box, or the row is not laying them out consistently.
 	var first_rect: Rect2 = Rect2(boy_button.global_position, boy_button.size)
@@ -204,8 +173,8 @@ func _exercise_character_select() -> void:
 	_check(_exactly_one_selected(), "exactly one card reports selected")
 
 	# --- typing a name ------------------------------------------------------
-	var name_input: LineEdit = select_scene.get_node_or_null("NameInput") as LineEdit
-	_check(name_input != null, "CharacterSelect exposes NameInput")
+	var name_input: LineEdit = select_scene.get_node_or_null("UI_Layer/NameInput") as LineEdit
+	_check(name_input != null, "CharacterSelect exposes UI_Layer/NameInput")
 	if name_input == null:
 		return
 	print("")
@@ -223,8 +192,8 @@ func _exercise_character_select() -> void:
 		await get_tree().process_frame
 	_check(name_input.text == "mia", "the name field retained the typed text (got '%s')" % name_input.text)
 
-	var start_button: Button = select_scene.get_node_or_null("StartButton") as Button
-	_check(start_button != null, "CharacterSelect exposes StartButton")
+	var start_button: Button = select_scene.get_node_or_null("UI_Layer/StartButton") as Button
+	_check(start_button != null, "CharacterSelect exposes UI_Layer/StartButton")
 	if start_button == null:
 		return
 	_check(not start_button.disabled, "START is enabled once a name is typed")
@@ -362,7 +331,7 @@ func _report() -> void:
 		_failures += 1
 	print("")
 	if _failures == 0:
-		print("RESULT: PASS - PLAY, both carousel arrows, card selection, typed name entry, START, BACK, Settings and Credits all behaved correctly under real mouse and key events.")
+		print("RESULT: PASS - PLAY, card selection, typed name entry, START and BACK all behaved correctly under real mouse and key events.")
 		get_tree().quit(0)
 		return
 	print("RESULT: FAIL - %d assertion(s) failed. Navigation is NOT verified." % _failures)

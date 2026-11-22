@@ -1,21 +1,24 @@
-[gd_resource type="Theme" load_steps=22 format=3]
+[gd_resource type="Theme" load_steps=19 format=3]
 
 ; WORD QUEST shared theme.
 ;
 ; One place for every surface, so panels and buttons cannot drift apart between screens.
-; All shapes are StyleBoxTexture over the hand-authored SVGs in assets/art/ui, 9-sliced so
+; Buttons are StyleBoxTexture over the hand-authored SVGs in assets/art/ui, 9-sliced so
 ; a 128px button and a 640px banner share the same art. Hover and pressed states reuse the
 ; same texture with modulate_color rather than a second file each.
 ;
-; Colours are the reference palette: thick #3A2314 contours, warm wood, cream parchment,
+; PANELS ARE FLAT. The default PanelContainer panel used to be a 9-slice of
+; parchment_panel.svg (a carved wood frame around a painted parchment inset), which is
+; the surface this project retired. It is now the approved cream card -- the same fill,
+; 2px dark-chocolate contour, radius and soft shadow ArtLibrary._cream_card() builds --
+; so a PanelContainer with no override still lands on the modern surface.
+;
+; Colours are the reference palette: dark chocolate-brown contours, warm cream surfaces,
 ; green primary action, gold for rewards.
 
 [ext_resource type="Texture2D" path="res://assets/art/ui/btn_green.svg" id="1_green"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/btn_cream.svg" id="2_cream"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/btn_tan.svg" id="3_tan"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/parchment_panel.svg" id="4_parchment"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/wood_row.svg" id="5_row"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/wood_sign.svg" id="6_sign"]
 [ext_resource type="FontFile" path="res://assets/fonts/Fredoka-Variable.ttf" id="7_fredoka"]
 [ext_resource type="FontFile" path="res://assets/fonts/Nunito-Variable.ttf" id="8_nunito"]
 
@@ -108,32 +111,24 @@ axis_stretch_vertical = 1
 
 [sub_resource type="StyleBoxEmpty" id="btn_empty"]
 
-[sub_resource type="StyleBoxTexture" id="panel_card"]
-texture = ExtResource("4_parchment")
-texture_margin_left = 46.0
-texture_margin_top = 46.0
-texture_margin_right = 46.0
-texture_margin_bottom = 46.0
-axis_stretch_horizontal = 1
-axis_stretch_vertical = 1
-
-[sub_resource type="StyleBoxTexture" id="panel_wood"]
-texture = ExtResource("6_sign")
-texture_margin_left = 90.0
-texture_margin_top = 90.0
-texture_margin_right = 90.0
-texture_margin_bottom = 90.0
-axis_stretch_horizontal = 1
-axis_stretch_vertical = 1
-
-[sub_resource type="StyleBoxTexture" id="panel_row"]
-texture = ExtResource("5_row")
-texture_margin_left = 72.0
-texture_margin_top = 60.0
-texture_margin_right = 72.0
-texture_margin_bottom = 60.0
-axis_stretch_horizontal = 1
-axis_stretch_vertical = 1
+[sub_resource type="StyleBoxFlat" id="panel_card"]
+bg_color = Color(1, 0.969, 0.902, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.224, 0.153, 0.098, 0.72)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_color = Color(0.12, 0.08, 0.04, 0.16)
+shadow_size = 8
+shadow_offset = Vector2(0, 3)
+content_margin_left = 24.0
+content_margin_top = 18.0
+content_margin_right = 24.0
+content_margin_bottom = 18.0
 
 [sub_resource type="StyleBoxFlat" id="field_normal"]
 bg_color = Color(0.996078, 0.984314, 0.945098, 1)

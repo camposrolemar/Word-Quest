@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "location_id": "libuacan_cold_spring",
+  "day_index": 7,
+  "title": "Libuacan Community Story Hunt",
+  "content_status": "source_verified",
+  "target_words": [
+    "the",
+    "we",
+    "was",
+    "and",
+    "said"
+  ],
+  "learning_competency": "Identify high-frequency words accurately in a short community story and answer simple comprehension questions.",
+  "learning_objectives": [
+    "Identify at least 4 of 5 target words.",
+    "Find target words in a three-sentence story and answer one simple comprehension question.",
+    "Show honesty, kindness, and confidence while reading."
+  ],
+  "daily": {
+    "title": "My Daily Word Warm-Up",
+    "time": "5 minutes",
+    "instructions": "Listen carefully to the word spoken by the app. Choose the correct word from the two choices. Read the word aloud after answering. Tap REPLAY if needed.",
+    "encouragement": "Excellent! Keep exploring and practicing your cold spring words!",
+    "items": [
+      { "kind": "listen_choice", "spoken": "the", "choices": ["the", "we"], "answer": "the" },
+      { "kind": "listen_choice", "spoken": "and", "choices": ["was", "and"], "answer": "and" },
+      { "kind": "listen_choice", "spoken": "was", "choices": ["was", "said"], "answer": "was" },
+      { "kind": "listen_choice", "spoken": "said", "choices": ["the", "said"], "answer": "said" },
+      { "kind": "listen_choice", "spoken": "we", "choices": ["we", "and"], "answer": "we" },
+      { "kind": "listen_choice", "spoken": "and", "choices": ["and", "the"], "answer": "and" },
+      { "kind": "listen_choice", "spoken": "said", "choices": ["we", "said"], "answer": "said" },
+      { "kind": "listen_choice", "spoken": "the", "choices": ["was", "the"], "answer": "the" },
+      { "kind": "listen_choice", "spoken": "we", "choices": ["we", "was"], "answer": "we" },
+      { "kind": "listen_choice", "spoken": "was", "choices": ["and", "was"], "answer": "was" }
+    ]
+  },
+  "steps": [
+    {
+      "id": "step1",
+      "label": "LEARN",
+      "title": "Libuacan Word Cards",
+      "content_status": "source_verified",
+      "status_notes": [
+        "The source names no LEARN activity title for Day 7 (destination LIBUACAN with five word cards); 'Libuacan Word Cards' is a presentational title only."
+      ],
+      "instructions": "Look at the word card displayed on the screen. Tap the card to hear the word. Listen carefully and repeat the word aloud. Read the example sentence below the word card. Practice all five target words. In the next round, identify the words without tapping the audio button. Complete all 20 items. Challenge: Can you recognize the five words without audio help?",
+      "remember": "Can you recognize the five words without audio help?",
+      "parts": [
+        {
+          "title": "Cold Spring Word Cards",
+          "instructions": "Tap the card to hear the word, then read the sentence aloud.",
+          "items": [
+            { "kind": "learn_card", "word": "the", "sentence": "The spring is beautiful." },
+            { "kind": "learn_card", "word": "we", "sentence": "We visit the spring." },
+            { "kind": "learn_card", "word": "was", "sentence": "The water was clear." },
+            { "kind": "learn_card", "word": "and", "sentence": "We walked and looked around." },
+            { "kind": "learn_card", "word": "said", "sentence": "Mother said, Be careful." },
+            { "kind": "learn_card", "word": "we", "sentence": "We enjoy the view." },
+            { "kind": "learn_card", "word": "the", "sentence": "The water looks blue." },
+            { "kind": "learn_card", "word": "and", "sentence": "Trees and flowers grow nearby." },
+            { "kind": "learn_card", "word": "said", "sentence": "The visitor said hello." },
+            { "kind": "learn_card", "word": "was", "sentence": "The path was clean." },
+            { "kind": "learn_card", "word": "the", "sentence": "The cottages are beautiful." },
+            { "kind": "learn_card", "word": "we", "sentence": "We walk on the path." },
+            { "kind": "learn_card", "word": "said", "sentence": "The guide said, Follow me." },
+            { "kind": "learn_card", "word": "and", "sentence": "We saw trees and flowers." },
+            { "kind": "learn_card", "word": "was", "sentence": "The spring was peaceful." },
+            { "kind": "learn_card", "word": "we", "sentence": "We keep the place clean." },
+            { "kind": "learn_card", "word": "the", "sentence": "The rocks are near the water." },
+            { "kind": "learn_card", "word": "and", "sentence": "We read and learn." },
+            { "kind": "learn_card", "word": "was", "sentence": "The day was sunny." },
+            { "kind": "learn_card", "word": "said", "sentence": "The guide said, Welcome!" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step2",
+      "label": "EXPLORE",
+      "title": "Libuacan Community Story Hunt",
+      "content_status": "source_verified",
+      "status_notes": [
+        "EXPLORE item 8 in the source offers two sentences that both contain 'the' (options A and C). The validated answer is option C and the ambiguity is flagged for teacher review."
+      ],
+      "instructions": "Welcome to the Libuacan Community Story Hunt! Sentence strips appear beside the cold spring, cottages, and stone pathways. Listen to the target word spoken by the app. Read the three sentence choices carefully. Tap the sentence that contains the spoken word. Read the selected sentence aloud. If your answer is incorrect, try again. Complete all 20 items. Challenge: Find the hidden word in every sentence!",
+      "remember": "If your answer is incorrect, try again.",
+      "parts": [
+        {
+          "title": "Sentence Strips",
+          "instructions": "Listen, then tap the sentence that contains the word you heard.",
+          "items": [
+            { "kind": "sentence_choice", "spoken": "we", "choices": ["The spring is beautiful.", "We visit the spring.", "The water was clear."], "answer": "We visit the spring." },
+            { "kind": "sentence_choice", "spoken": "the", "choices": ["The water is blue.", "We walk slowly.", "Mother said hello."], "answer": "The water is blue." },
+            { "kind": "sentence_choice", "spoken": "was", "choices": ["We enjoy the view.", "Trees and flowers grow.", "The path was clean."], "answer": "The path was clean." },
+            { "kind": "sentence_choice", "spoken": "and", "choices": ["The spring is clear.", "We walked and looked around.", "The guide said welcome."], "answer": "We walked and looked around." },
+            { "kind": "sentence_choice", "spoken": "said", "choices": ["The visitor said hello.", "We visit the spring.", "The water was clear."], "answer": "The visitor said hello." },
+            { "kind": "sentence_choice", "spoken": "we", "choices": ["The rocks are smooth.", "Mother said be careful.", "We keep the place clean."], "answer": "We keep the place clean." },
+            { "kind": "sentence_choice", "spoken": "and", "choices": ["The cottages are beautiful.", "We saw trees and flowers.", "The spring was peaceful."], "answer": "We saw trees and flowers." },
+            { "kind": "sentence_choice", "spoken": "the", "choices": ["The guide said welcome.", "We walked together.", "The water was clear."], "answer": "The water was clear." },
+            { "kind": "sentence_choice", "spoken": "said", "choices": ["We read and learn.", "The path was clean.", "The guide said follow me."], "answer": "The guide said follow me." },
+            { "kind": "sentence_choice", "spoken": "was", "choices": ["We visit the spring.", "The day was sunny.", "Trees and flowers grow."], "answer": "The day was sunny." },
+            { "kind": "sentence_choice", "spoken": "we", "choices": ["We enjoy the view.", "The water was clear.", "The visitor said hello."], "answer": "We enjoy the view." },
+            { "kind": "sentence_choice", "spoken": "the", "choices": ["We walked and looked around.", "Mother said be careful.", "The spring is beautiful."], "answer": "The spring is beautiful." },
+            { "kind": "sentence_choice", "spoken": "and", "choices": ["The path was clean.", "Trees and flowers grow nearby.", "We keep the place clean."], "answer": "Trees and flowers grow nearby." },
+            { "kind": "sentence_choice", "spoken": "was", "choices": ["The spring was peaceful.", "We read and learn.", "The guide said welcome."], "answer": "The spring was peaceful." },
+            { "kind": "sentence_choice", "spoken": "said", "choices": ["The water was blue.", "We visit the spring.", "Mother said be careful."], "answer": "Mother said be careful." },
+            { "kind": "sentence_choice", "spoken": "the", "choices": ["We enjoy the view.", "The rocks are near the water.", "We walked slowly."], "answer": "The rocks are near the water." },
+            { "kind": "sentence_choice", "spoken": "we", "choices": ["The path was clean.", "The guide said hello.", "We walk on the path."], "answer": "We walk on the path." },
+            { "kind": "sentence_choice", "spoken": "was", "choices": ["The day was sunny.", "We saw flowers.", "The visitor said hello."], "answer": "The day was sunny." },
+            { "kind": "sentence_choice", "spoken": "and", "choices": ["The spring was beautiful.", "We read and learn.", "The guide said welcome."], "answer": "We read and learn." },
+            { "kind": "sentence_choice", "spoken": "said", "choices": ["We keep the place clean.", "The water was clear.", "The visitor said thank you."], "answer": "The visitor said thank you." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step3",
+      "label": "SIMULATE",
+      "title": "Libuacan Community Story Hunt",
+      "content_status": "source_verified",
+      "passage_title": "The Lost Purse",
+      "passage": "We found a purse near the Libuacan Cold Spring. The purse was wet, and a visitor said it belonged to her. We gave it to the caretaker, who helped return it to its owner.",
+      "instructions": "Welcome to The Lost Purse story scene! The learner explores the Libuacan Cold Spring through a story scene: a purse is found near the stone pathway, the learner reads the story, locates target words, and solves the problem. Listen as the app reads the story one sentence at a time. Follow the words on the screen. Tap the requested target word in the sentence. Choose the correct answer when the app asks a comprehension question. Arrange the story events in the correct order. Read the completed story aloud. Complete all 20 items. Challenge: Can you find the words and solve the mystery?",
+      "remember": "Read the completed story aloud.",
+      "parts": [
+        {
+          "title": "The Lost Purse",
+          "instructions": "Find the requested word, or choose the correct answer.",
+          "items": [
+            { "kind": "find_sentence", "sentence": "We found a purse near the Libuacan Cold Spring.", "target": "we", "choices": ["found", "we", "purse"] },
+            { "kind": "find_sentence", "sentence": "We found a purse near the Libuacan Cold Spring.", "target": "the", "choices": ["near", "found", "the"] },
+            { "kind": "find_sentence", "sentence": "The purse was wet, and a visitor said it belonged to her.", "target": "was", "choices": ["visitor", "was", "said"] },
+            { "kind": "find_sentence", "sentence": "The purse was wet, and a visitor said it belonged to her.", "target": "and", "choices": ["the", "and", "purse"] },
+            { "kind": "find_sentence", "sentence": "The purse was wet, and a visitor said it belonged to her.", "target": "said", "choices": ["wet", "visitor", "said"] },
+            { "kind": "find_sentence", "sentence": "We gave it to the caretaker.", "target": "we", "choices": ["gave", "caretaker", "we"] },
+            { "kind": "find_sentence", "sentence": "We gave it to the caretaker.", "target": "the", "choices": ["gave", "the", "it"] },
+            { "kind": "question", "question": "What did we find?", "choices": ["A purse", "A hat", "A book"], "answer": "A purse" },
+            { "kind": "question", "question": "Where was the purse found?", "choices": ["Near the cold spring", "Inside a classroom", "On a farm"], "answer": "Near the cold spring" },
+            { "kind": "question", "question": "What was the problem?", "choices": ["The purse was lost.", "The water was dirty.", "The path was closed."], "answer": "The purse was lost." },
+            { "kind": "question", "question": "Who said the purse belonged to her?", "choices": ["A visitor", "A farmer", "A teacher"], "answer": "A visitor" },
+            { "kind": "question", "question": "What did we do with the purse?", "choices": ["We kept it.", "We threw it away.", "We gave it to the caretaker."], "answer": "We gave it to the caretaker." },
+            { "kind": "question", "question": "What happened first?", "choices": ["We gave the purse to the caretaker.", "We found a purse.", "The caretaker returned it."], "answer": "We found a purse." },
+            { "kind": "question", "question": "What happened next?", "choices": ["A visitor explained that the purse belonged to her.", "We went home immediately.", "We bought a new purse."], "answer": "A visitor explained that the purse belonged to her." },
+            { "kind": "question", "question": "What happened last?", "choices": ["We found the purse.", "We left it on the path.", "The caretaker helped return it to its owner."], "answer": "The caretaker helped return it to its owner." },
+            { "kind": "question", "question": "What is the solution to the problem?", "choices": ["Return the purse to its owner.", "Hide the purse.", "Leave the purse on the path."], "answer": "Return the purse to its owner." },
+            { "kind": "question", "question": "Which action shows honesty?", "choices": ["Keeping something that belongs to someone else.", "Giving the purse to the caretaker.", "Hiding the purse from others."], "answer": "Giving the purse to the caretaker." },
+            { "kind": "question", "question": "How might the owner feel when the purse is returned?", "choices": ["Happy and relieved.", "Angry because it was returned.", "Confused about everything."], "answer": "Happy and relieved." },
+            { "kind": "question", "question": "What does the action in the story show?", "choices": ["Honesty and kindness.", "Carelessness.", "Selfishness."], "answer": "Honesty and kindness." },
+            { "kind": "question", "question": "Which sentence uses and?", "choices": ["The purse was wet, and a visitor said it belonged to her.", "We found a purse.", "We gave it to the caretaker."], "answer": "The purse was wet, and a visitor said it belonged to her." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step4",
+      "label": "PLAY",
+      "title": "Cold Spring Word Quest",
+      "content_status": "source_verified",
+      "pass_threshold": 16,
+      "pass_reward_name": "water-drop badge",
+      "instructions": "Welcome to the Cold Spring Word Quest! A final individual challenge with word cards, sentence clues, story questions, and a sequence puzzle. The app records word recognition and comprehension separately. Read the instruction displayed on the screen. Listen to the word or sentence when audio is available. Tap the correct target word or answer. Read the sentence aloud after answering. Arrange story events when prompted. Earn one water-drop badge for every correct answer. Review missed words and questions. Complete all 20 items. Challenge: Earn 16 or more correct answers to complete the Cold Spring Word Quest!",
+      "remember": "Review missed words and questions.",
+      "parts": [
+        {
+          "title": "Final Challenge",
+          "instructions": "Tap the word, find the word, complete the sentence, or answer the question.",
+          "items": [
+            { "kind": "listen_choice", "spoken": "the", "choices": ["was", "the", "we"], "answer": "the" },
+            { "kind": "listen_choice", "spoken": "and", "choices": ["said", "and", "the"], "answer": "and" },
+            { "kind": "listen_choice", "spoken": "was", "choices": ["was", "we", "said"], "answer": "was" },
+            { "kind": "listen_choice", "spoken": "said", "choices": ["and", "the", "said"], "answer": "said" },
+            { "kind": "listen_choice", "spoken": "we", "choices": ["we", "was", "and"], "answer": "we" },
+            { "kind": "find_sentence", "sentence": "We found a purse.", "target": "we", "choices": ["found", "purse", "we"] },
+            { "kind": "find_sentence", "sentence": "The purse was wet.", "target": "the", "choices": ["purse", "the", "wet"] },
+            { "kind": "find_sentence", "sentence": "The purse was wet.", "target": "was", "choices": ["was", "purse", "the"] },
+            { "kind": "find_sentence", "sentence": "The purse was wet, and a visitor said it belonged to her.", "target": "and", "choices": ["visitor", "and", "purse"] },
+            { "kind": "find_sentence", "sentence": "A visitor said it belonged to her.", "target": "said", "choices": ["belonged", "visitor", "said"] },
+            { "kind": "fill_blank", "sentence": "___ found a purse.", "choices": ["We", "Was", "Said"], "answer": "We" },
+            { "kind": "fill_blank", "sentence": "The purse ___ wet.", "choices": ["and", "was", "we"], "answer": "was" },
+            { "kind": "fill_blank", "sentence": "The visitor ___ it belonged to her.", "choices": ["said", "we", "the"], "answer": "said" },
+            { "kind": "fill_blank", "sentence": "The purse was wet, ___ a visitor explained.", "choices": ["and", "was", "the"], "answer": "and" },
+            { "kind": "fill_blank", "sentence": "___ purse was returned to its owner.", "choices": ["We", "The", "Said"], "answer": "The" },
+            { "kind": "question", "question": "What did we find?", "choices": ["A purse", "A ball", "A book"], "answer": "A purse" },
+            { "kind": "question", "question": "What was the problem?", "choices": ["A purse was lost.", "The spring disappeared.", "The cottages were closed."], "answer": "A purse was lost." },
+            { "kind": "question", "question": "Who helped return the purse?", "choices": ["The caretaker", "A shopkeeper", "A farmer"], "answer": "The caretaker" },
+            { "kind": "question", "question": "Which action shows honesty?", "choices": ["Keeping the purse", "Returning the purse to its owner", "Hiding the purse"], "answer": "Returning the purse to its owner" },
+            {
+              "kind": "sequence_events",
+              "question": "Arrange the events in the correct order.",
+              "events": [
+                { "id": "A", "text": "The purse was given to the caretaker." },
+                { "id": "B", "text": "We found a purse near the spring." },
+                { "id": "C", "text": "The purse was returned to its owner." }
+              ],
+              "order": ["B", "A", "C"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

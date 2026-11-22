@@ -16,8 +16,8 @@ const WASD_BINDINGS: Dictionary = {
 	"ui_down": [KEY_S, KEY_DOWN],
 }
 
-## Explicit action names used by PlayerCharacter, kept separate from the ui_* defaults so
-## a future control remap has a stable target.
+## Explicit action names used by the player controller (Player3D), kept separate from the
+## ui_* defaults so a future control remap has a stable target.
 const MOVE_BINDINGS: Dictionary = {
 	"move_left": [KEY_A, KEY_LEFT],
 	"move_right": [KEY_D, KEY_RIGHT],

@@ -18,6 +18,8 @@ var _failures: int = 0
 
 
 func _initialize() -> void:
+	# These assertions describe the shipping progression rule, not the review build.
+	ActivityReviewMode.set_test_override(false)
 	var service: ProgressionService = Progression.new()
 	if not service.is_ready():
 		_failures += 1

@@ -17,11 +17,9 @@ extends Node
 
 const SCREEN: String = "res://scenes/ui/HomeWordCorner.tscn"
 
-## Every card the hub must offer, with the node name the screen gives its hit target.
-const CARDS: Array = ["daily", "step1", "step2", "step3", "step4", "progress"]
-
-## The brief's five target words, checked as rendered chips.
-const WORDS: Array = ["the", "a", "to", "is", "it"]
+## The four activity cards the hub must offer, with the node name the screen gives its hit
+## target. Daily Word Warm-Up and My Progress are Main Menu entries now, not activity cards.
+const CARDS: Array = ["step1", "step2", "step3", "step4"]
 
 ## Laptop, tablet landscape and the smallest landscape the design must survive.
 const SIZES: Array = [
@@ -89,34 +87,22 @@ func _check_layout(size: Vector2) -> void:
 	_check(root_rect.size.x >= size.x - 2.0 and root_rect.size.y >= size.y - 2.0,
 		"%s: the screen fills the viewport (got %.0fx%.0f)" % [tag, root_rect.size.x, root_rect.size.y])
 
-	# --- the five target words ---------------------------------------------------
-	for word: String in WORDS:
-		var label: Control = screen.find_child("Word_" + word, true, false) as Control
-		_check(label != null, "%s: the '%s' word chip exists" % [tag, word])
-		if label == null:
-			continue
-		_check(label.text == word.to_upper() if label is Label else false,
-			"%s: the '%s' chip shows %s" % [tag, word, word.to_upper()])
-		var chip: Control = label.get_parent() as Control
-		var chip_rect: Rect2 = chip.get_global_rect()
-		_check(chip_rect.size.x >= 40.0 and chip_rect.size.y >= 40.0,
-			"%s: '%s' chip is readable at %.0fx%.0f" % [tag, word, chip_rect.size.x, chip_rect.size.y])
-		_check(chip_rect.position.x >= -0.5 and chip_rect.end.x <= size.x + 0.5,
-			"%s: '%s' chip stays inside the screen" % [tag, word])
-		# The word must sit inside its chip, not on the chip's edge.
-		var label_rect: Rect2 = label.get_global_rect()
-		_check(label_rect.position.x >= chip_rect.position.x and label_rect.end.x <= chip_rect.end.x
-			and label_rect.position.y >= chip_rect.position.y and label_rect.end.y <= chip_rect.end.y,
-			"%s: '%s' letters stay inside the chip" % [tag, word])
+	# --- the word strip and the lesson banner are gone from the activity screen ---
+	_check(screen.find_child("TargetWords", true, false) == null,
+		"%s: the word strip is gone from the activity screen" % tag)
+	_check(screen.find_child("IntroText", true, false) == null,
+		"%s: the lesson introduction is gone from the activity screen" % tag)
+	# The five words themselves still live in the lesson: Meet Your Words draws one card
+	# per target word, and the navigation check below verifies them there.
 
-	# --- the six activity cards --------------------------------------------------
+	# --- the four activity cards -------------------------------------------------
 	var cards: Array[Control] = []
 	for key: String in CARDS:
 		var card: Control = screen.find_child("Card_" + key, true, false) as Control
 		_check(card != null, "%s: the '%s' activity card exists" % [tag, key])
 		if card != null:
 			cards.append(card)
-	_check(cards.size() == 6, "%s: all six activity cards are built (%d)" % [tag, cards.size()])
+	_check(cards.size() == 4, "%s: all four activity cards are built (%d)" % [tag, cards.size()])
 
 	var rects: Array[Rect2] = []
 	for card: Control in cards:
@@ -180,7 +166,7 @@ func _check_layout(size: Vector2) -> void:
 							tag, label.text, need, label.size.x])
 	_check(escaped == 0, "%s: no card label leaves its card (%d)" % [tag, escaped])
 	_check(spilled == 0, "%s: every card title is drawn in full (%d cut)" % [tag, spilled])
-	_check(tappable == 6, "%s: all six cards carry a tap target (%d)" % [tag, tappable])
+	_check(tappable == 4, "%s: all four cards carry a tap target (%d)" % [tag, tappable])
 
 	# --- the bottom row is reachable ---------------------------------------------
 	var scroll_rect: Rect2 = Rect2(Vector2.ZERO, size)
@@ -224,18 +210,32 @@ func _check_layout(size: Vector2) -> void:
 	# --- header ------------------------------------------------------------------
 	var title: Label = screen.find_child("HubTitle", true, false) as Label
 	_check(title != null and title.text == "WORD CORNER", "%s: the title reads WORD CORNER" % tag)
-	var sub: Label = screen.find_child("HubSubtitle", true, false) as Label
-	_check(sub != null and sub.text == "Let's learn five little words!",
-		"%s: the subtitle is present" % tag)
-	var intro: Label = screen.find_child("IntroText", true, false) as Label
-	_check(intro != null and intro.text.begins_with("Let's practice five little words"),
-		"%s: the introduction paragraph is present" % tag)
-	if intro != null:
-		var intro_rect: Rect2 = intro.get_global_rect()
-		var panel: Control = intro.get_parent() as Control
-		var panel_rect: Rect2 = panel.get_global_rect()
-		_check(intro_rect.end.x <= panel_rect.end.x + 1.0 and intro_rect.end.y <= panel_rect.end.y + 1.0,
-			"%s: the introduction stays inside its panel" % tag)
+	_check(screen.find_child("HubSubtitle", true, false) == null,
+		"%s: the header subtitle has been removed" % tag)
+	_check(not _collect_text(screen).contains("Let's learn five little words!"),
+		"%s: the removed subtitle is not drawn anywhere on the hub" % tag)
+	# Removing the subtitle must not disturb the rest of the header.
+	var header_home: Button = screen.find_child("HeaderHomeButton", true, false) as Button
+	_check(header_home != null and header_home.text.to_upper().contains("VILLAGE"),
+		"%s: the VILLAGE button is still in the header" % tag)
+	var star_count: Label = screen.find_child("StarCount", true, false) as Label
+	_check(star_count != null and star_count.text == str(GameState.stars),
+		"%s: the star counter is still present and shows the saved count" % tag)
+	var header: Control = screen.find_child("HubHeader", true, false) as Control
+	if title != null and header != null:
+		var drift: float = absf(
+			title.get_global_rect().get_center().y - header.get_global_rect().get_center().y
+		)
+		_check(drift <= 2.0,
+			"%s: the title is vertically centred in the rebalanced header (drift %.1fpx)" % [
+				tag, drift
+			])
+	# Neither moved feature may come back as an activity card on this screen.
+	var hub_copy: String = _collect_text(screen)
+	_check(not hub_copy.contains("Daily Word Warm-Up"),
+		"%s: Daily Word Warm-Up is not an activity card" % tag)
+	_check(not hub_copy.contains("My Progress"),
+		"%s: My Progress is not an activity card" % tag)
 
 	# A scroll view is a legitimate fallback, but an allocated-and-undrawn scrollbar is not:
 	# if the page overflows, the bar must have real width to draw its thumb into.
@@ -250,15 +250,13 @@ func _check_layout(size: Vector2) -> void:
 
 ## Every activity card must open its own screen. A fresh hub is built per card, because the
 ## four sequential activities deliberately keep their original in-flow navigation. Each
-## activity screen (including in-place results) carries one shared BACK control, and
-## My Progress keeps its own BACK panel, so every card route is checked the same way.
+## activity screen (including in-place results) carries one shared BACK control, and every
+## card route is checked the same way.
 const ACTIVITY_MARKERS: Dictionary = {
-	"daily": "MY DAILY WORD WARM-UP",
 	"step1": "WORD CORNER - LEARN",
 	"step2": "WORD CORNER - EXPLORE",
 	"step3": "WORD CORNER - PRACTISE",
 	"step4": "HOME WORD HUNT",
-	"progress": "MY PROGRESS",
 }
 
 
@@ -293,6 +291,10 @@ func _check_navigation() -> void:
 		var seen: String = _collect_text(screen)
 		var marker: String = str(ACTIVITY_MARKERS[key])
 		_check(seen.contains(marker), "'%s' opens '%s'" % [key, marker])
+		if key == "step1":
+			for word: String in ["the", "a", "to", "is", "it"]:
+				_check(screen.find_child("Word_" + word, true, false) != null,
+					"Meet Your Words still teaches '%s'" % word)
 
 		# Every Phase 1 activity screen offers exactly one BACK control, above the
 		# activity heading, and pressing it rebuilds the Word Corner hub without touching

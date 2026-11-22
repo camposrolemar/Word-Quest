@@ -15,10 +15,9 @@ const SCREENS: Array = [
 	"res://scenes/ui/TitleScreen.tscn",
 	"res://scenes/ui/CharacterSelect.tscn",
 	"res://scenes/ui/PlayerHub.tscn",
-	# LEGACY: no longer in the production flow, but still shipped, so it must stay
-	# laid out correctly until it is removed. Its 3D replacement is exercised by
-	# scripts/tests/test_3d_navigation.gd and the VillageWorld verify tools.
-	"res://scenes/ui/VillageMap.tscn",
+	# OFFICIAL VILLAGE: the production 3D village (res://scenes/gameplay/VillageWorld.tscn)
+	# is exercised by scripts/tests/test_3d_navigation.gd and the VillageWorld verify tools.
+	# The legacy 2D VillageMap was removed; do not add it back here.
 	"res://scenes/ui/LocationPreview.tscn",
 	"res://scenes/gameplay/ActivitySession.tscn",
 	"res://scenes/ui/LevelComplete.tscn",
@@ -71,9 +70,10 @@ func _ready() -> void:
 	await _test_component_style()
 	await _test_card_padding_clears_art()
 	await _test_settings_horizontal_clearance()
+	await _test_no_wood_surfaces()
 	await _test_credits_content_preserved()
 	await _test_progress_detail_text_fits()
-	await _test_character_card_ring_fits_frame()
+	await _test_character_cards_share_one_hit_target()
 
 	print("")
 	if not _save.finish():
@@ -187,22 +187,26 @@ func _collect_of(node: Node, cls: String) -> Array:
 	return out
 
 
-## SCOPED TO THE SCREENS AUDITED FOR THIS DEFECT. Every parchment card on them must pad
-## far enough to clear the border its OWN art draws, with room left for ink that overruns a
-## Label's box.
+## SCOPED TO THE SCREENS AUDITED FOR THE CARVED-SURFACE DEFECT. Every cream card on them
+## must pad far enough that a Label's ink cannot touch the card's own drawn edge, with room
+## left for the descenders a Label draws below its box.
 ##
-## parchment_panel.svg (256x256) draws its wood frame at y=4 with an 8px contour and its
-## parchment inset at y=26 with a 5px contour. Row-for-row measurement of the rendered
-## InProgress list card put the outer frame at y=0..7 and the inner parchment contour at
-## y=24..27, so the boundary content must stay clear of is 28px, not the 28.5 the art
-## geometry alone suggests. At 26px padding the first text row landed at y=28 -- one pixel
-## after the contour -- and the render showed "Day 1 Home", "Home", the day medallion and
-## "Player" all touching or cut by the line. Clearing it is not enough on its own either: a
-## Label's box ends at the padding edge but its descenders draw lower still.
-const ART_INSET: float = 28.0
+## WHY THE OLD 28px REQUIREMENT IS GONE -- this replaces that assertion, it does not
+## relax it. The boundary content used to clear was a PAINTED contour: parchment_panel.svg
+## drew its wood frame at y=4 and its parchment inset at y=26 with a 5px contour, and a
+## row-by-row scan of the rendered InProgress list card put that inner line at y=24..27.
+## At 26px padding the first text row landed at y=28 -- one pixel after the line -- and the
+## render showed "Day 1 Home", "Home", the day medallion and "Player" all touching or cut
+## by it. The audited surfaces are now the shared flat cream card: a 2px StyleBoxFlat
+## border drawn at the very edge of the box with nothing painted between the border and
+## the content. So the boundary is the border itself plus the ink allowance, which is what
+## REQUIRED_PADDING asserts. The old ART_INSET constant is deleted rather than left
+## describing a contour that no longer exists -- and _test_no_wood_surfaces() below
+## asserts, more directly, that no painted wood contour remains anywhere to clear.
+const BORDER_WIDTH: float = 2.0
 ## Measured descender overrun below a Label's box, plus visible breathing room.
 const INK_ALLOWANCE: float = 12.0
-const REQUIRED_PADDING: float = ART_INSET + INK_ALLOWANCE
+const REQUIRED_PADDING: float = BORDER_WIDTH + INK_ALLOWANCE
 const CARD_AUDIT_SCREENS: Array = [
 	"res://scenes/ui/CreditsScreen.tscn",
 	"res://scenes/ui/InProgressScreen.tscn",
@@ -212,11 +216,19 @@ const CARD_AUDIT_SCREENS: Array = [
 ]
 
 
+## True when a PanelContainer carries the shared cream card -- the flat surface every
+## audited screen now uses -- rather than a chip, a dark status panel or a piece of button
+## art, which pad by their own rules and are checked elsewhere.
+func _is_cream_card(card: PanelContainer) -> bool:
+	var box: StyleBoxFlat = card.get_theme_stylebox("panel") as StyleBoxFlat
+	return box != null and box.bg_color == UITheme.COLOR_CARD_FILL
+
+
 func _test_card_padding_clears_art() -> void:
 	print("")
-	print("== Card padding clears its own art (strict) ==")
-	print("   required vertical padding >= %.0fpx (measured contour %.0f + ink %.0f)" % [
-		REQUIRED_PADDING, ART_INSET, INK_ALLOWANCE])
+	print("== Card padding clears its own edge (strict) ==")
+	print("   required vertical padding >= %.0fpx (border %.0f + ink %.0f)" % [
+		REQUIRED_PADDING, BORDER_WIDTH, INK_ALLOWANCE])
 
 	UIKit.forced_viewport_size = Vector2(1280, 720)
 	UIKit.begin(Vector2(1280, 720))
@@ -239,43 +251,44 @@ func _test_card_padding_clears_art() -> void:
 		var bad: int = 0
 		for node: Node in _all_of(screen, "PanelContainer"):
 			var card: PanelContainer = node as PanelContainer
-			var tex: StyleBoxTexture = card.get_theme_stylebox("panel") as StyleBoxTexture
-			if tex == null or tex.texture != ArtLibrary.UI_PARCHMENT:
+			if not _is_cream_card(card):
 				continue
 			total += 1
-			var vpad: float = tex.get_margin(SIDE_TOP)
-			var bpad: float = tex.get_margin(SIDE_BOTTOM)
+			var flat: StyleBoxFlat = card.get_theme_stylebox("panel") as StyleBoxFlat
+			var vpad: float = flat.get_margin(SIDE_TOP)
+			var bpad: float = flat.get_margin(SIDE_BOTTOM)
 			if vpad < REQUIRED_PADDING or bpad < REQUIRED_PADDING:
 				bad += 1
-				_fail(card.name, "%s: parchment card pads %.0f/%.0f, below the required %.0fpx" % [
+				_fail(card.name, "%s: cream card pads %.0f/%.0f, below the required %.0fpx" % [
 					str(path.get_file()), vpad, bpad, REQUIRED_PADDING])
-		_check(total > 0, "%s has a parchment card to check (%d)" % [str(path.get_file()), total])
-		_check(bad == 0, "%s: all %d parchment card(s) clear the contour plus ink" % [
+		_check(total > 0, "%s has a cream card to check (%d)" % [str(path.get_file()), total])
+		_check(bad == 0, "%s: all %d cream card(s) clear the border plus ink" % [
 			str(path.get_file()), total])
 		bad_total += bad
 		viewport.queue_free()
 		await get_tree().process_frame
-	_check(bad_total == 0, "no audited parchment card sits on its own contour")
+	_check(bad_total == 0, "no audited cream card lets its ink touch its own edge")
 	UIKit.forced_viewport_size = Vector2.ZERO
 
 
-## SettingsScreen's cards must also clear the contour HORIZONTALLY.
+## SettingsScreen's cards must also clear the edge HORIZONTALLY.
 ##
-## The same artwork that puts its painted contour 28px from the top and bottom puts it 28px
-## from the left and right: a column-by-column scan of a real render found the outer wood
-## frame at dx 0..7 and the inner parchment contour at dx 23..27. Settings was padded 32
-## horizontally, which cleared that by 4px -- about one glyph side-bearing -- so its section
-## labels sat hard against the side borders.
+## Same reasoning as the vertical test: the old 28px painted contour sat equally far from
+## the left and right edges (a column-by-column scan of a real render found the outer wood
+## frame at dx 0..7 and the inner parchment contour at dx 23..27), and Settings was padded
+## 32 horizontally, which cleared it by only 4px -- about one glyph side-bearing -- so its
+## section labels sat hard against the side borders. With a 2px flat border the boundary is
+## border + ink again, and the 44px Settings actually ships passes it comfortably.
 ##
-## SCOPED TO SettingsScreen. Credits, In Progress, My Progress and Level Complete are still
-## at 32..36 horizontally and carry the same latent tightness; they are reported, not changed.
+## SCOPED TO SettingsScreen: it is the screen where horizontal tightness was measured and
+## fixed, so it keeps its own assertion rather than being folded into the loop above.
 const SETTINGS_SCREEN: String = "res://scenes/ui/SettingsScreen.tscn"
-const REQUIRED_H_PADDING: float = ART_INSET + INK_ALLOWANCE
+const REQUIRED_H_PADDING: float = BORDER_WIDTH + INK_ALLOWANCE
 
 
 func _test_settings_horizontal_clearance() -> void:
 	print("")
-	print("== Settings clears the contour horizontally (strict) ==")
+	print("== Settings clears the card edge horizontally (strict) ==")
 	UIKit.forced_viewport_size = Vector2(1280, 720)
 	UIKit.begin(Vector2(1280, 720))
 	var packed: PackedScene = load(SETTINGS_SCREEN)
@@ -292,21 +305,122 @@ func _test_settings_horizontal_clearance() -> void:
 	var bad: int = 0
 	for node: Node in _all_of(screen, "PanelContainer"):
 		var card: PanelContainer = node as PanelContainer
-		var tex: StyleBoxTexture = card.get_theme_stylebox("panel") as StyleBoxTexture
-		if tex == null or tex.texture != ArtLibrary.UI_PARCHMENT:
+		if not _is_cream_card(card):
 			continue
 		total += 1
-		var lpad: float = tex.get_margin(SIDE_LEFT)
-		var rpad: float = tex.get_margin(SIDE_RIGHT)
+		var flat: StyleBoxFlat = card.get_theme_stylebox("panel") as StyleBoxFlat
+		var lpad: float = flat.get_margin(SIDE_LEFT)
+		var rpad: float = flat.get_margin(SIDE_RIGHT)
 		if lpad < REQUIRED_H_PADDING or rpad < REQUIRED_H_PADDING:
 			bad += 1
-			_fail(card.name, "%s: parchment card pads %.0f/%.0f horizontally, below the required %.0fpx" % [
+			_fail(card.name, "%s: cream card pads %.0f/%.0f horizontally, below the required %.0fpx" % [
 				"SettingsScreen", lpad, rpad, REQUIRED_H_PADDING])
-	_check(total > 0, "SettingsScreen has a parchment card to check (%d)" % total)
-	_check(bad == 0, "all Settings parchment cards clear the contour on both sides")
+	_check(total > 0, "SettingsScreen has a cream card to check (%d)" % total)
+	_check(bad == 0, "all Settings cream cards clear the edge on both sides")
 
 	viewport.queue_free()
 	await get_tree().process_frame
+	UIKit.forced_viewport_size = Vector2.ZERO
+
+
+## NO AUDITED PRODUCTION SCREEN MAY CARRY A RETIRED WOOD OR PARCHMENT SURFACE.
+##
+## This is the direct form of the clearance tests above: rather than asking how far content
+## stands off a painted contour, it asserts the painted contour is gone. It fails if any
+## panel on an audited screen still draws itself from one of the retired 9-sliced wood or
+## parchment textures, or fills itself with one of the retired board browns -- the exact
+## surfaces this redesign removed.
+##
+## Scoped to Panel/PanelContainer surfaces only. Button art (btn_*.svg), the slider rail
+## and the character cards are StyleBoxTexture by design and are not panel surfaces, so a
+## blanket "no StyleBoxTexture" rule would fail on art that is correct.
+const NO_WOOD_SCREENS: Array = [
+	"res://scenes/ui/TitleScreen.tscn",
+	"res://scenes/ui/CharacterSelect.tscn",
+	"res://scenes/ui/PlayerHub.tscn",
+	"res://scenes/ui/LocationPreview.tscn",
+	"res://scenes/gameplay/ActivitySession.tscn",
+	"res://scenes/ui/LevelComplete.tscn",
+	"res://scenes/ui/MyProgressScreen.tscn",
+	"res://scenes/ui/InProgressScreen.tscn",
+	"res://scenes/ui/SettingsScreen.tscn",
+	"res://scenes/ui/CreditsScreen.tscn",
+]
+## The retired 9-sliced surfaces, named by the texture they draw.
+const RETIRED_TEXTURES: Array = [
+	ArtLibrary.UI_PARCHMENT,
+	ArtLibrary.UI_WOOD_SIGN,
+	ArtLibrary.UI_WOOD_PLANK,
+	ArtLibrary.UI_WOOD_ROW,
+	ArtLibrary.UI_SIGN_BOARD,
+	ArtLibrary.UI_FOOTER_PLANK,
+]
+## The retired board fills, by the palette entries they were drawn from. Dark chocolate
+## accents (COLOR_WOOD_DARKEST / COLOR_WOOD_DARK as ink and outlines) are approved and are
+## deliberately not listed: only fills that read as a wooden or parchment PANEL fail.
+const RETIRED_FILLS: Array = [
+	UITheme.COLOR_PARCHMENT,
+	UITheme.COLOR_PARCHMENT_DARK,
+	UITheme.COLOR_PARCHMENT_SHADE,
+	UITheme.COLOR_WOOD_MEDIUM,
+	UITheme.COLOR_WOOD_LIGHT,
+	UITheme.COLOR_WOOD_HIGHLIGHT,
+]
+
+
+func _test_no_wood_surfaces() -> void:
+	print("")
+	print("== No retired wood or parchment surface remains (strict) ==")
+	UIKit.forced_viewport_size = Vector2(1280, 720)
+	UIKit.begin(Vector2(1280, 720))
+	var bad_total: int = 0
+	var checked_total: int = 0
+	for path: String in NO_WOOD_SCREENS:
+		var packed: PackedScene = load(path)
+		if packed == null:
+			_fail("no-wood", "%s failed to load" % str(path))
+			continue
+		var viewport: SubViewport = SubViewport.new()
+		viewport.size = Vector2i(1280, 720)
+		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(viewport)
+		var screen: Node = packed.instantiate()
+		viewport.add_child(screen)
+		await get_tree().process_frame
+		await get_tree().process_frame
+
+		var checked: int = 0
+		var bad: int = 0
+		for cls: String in ["PanelContainer", "Panel"]:
+			for node: Node in _all_of(screen, cls):
+				var panel: Control = node as Control
+				if panel == null:
+					continue
+				var style: StyleBox = panel.get_theme_stylebox("panel")
+				checked += 1
+				var tex: StyleBoxTexture = style as StyleBoxTexture
+				if tex != null and tex.texture != null \
+						and RETIRED_TEXTURES.has(tex.texture):
+					bad += 1
+					_fail(panel.name, "%s: panel still draws retired surface '%s'" % [
+						str(path.get_file()), str(tex.resource_path)])
+					continue
+				var flat: StyleBoxFlat = style as StyleBoxFlat
+				if flat != null and RETIRED_FILLS.has(flat.bg_color):
+					bad += 1
+					_fail(panel.name, "%s: panel still fills with a retired board colour" % [
+						str(path.get_file())])
+		# Per screen only the verdict: some screens (CharacterSelect) are built entirely
+		# from Controls and Buttons and legitimately have no panel at all, so the "has
+		# something to check" assertion is made once over the whole run below.
+		checked_total += checked
+		_check(bad == 0, "%s: every panel is off the retired wood/parchment surfaces (%d panel(s), %d bad)" % [
+			str(path.get_file()), checked, bad])
+		bad_total += bad
+		viewport.queue_free()
+		await get_tree().process_frame
+	_check(checked_total > 0, "the no-wood audit inspected %d panel(s) across every audited screen" % checked_total)
+	_check(bad_total == 0, "no audited screen carries a retired wooden or parchment surface")
 	UIKit.forced_viewport_size = Vector2.ZERO
 
 
@@ -632,42 +746,21 @@ func _matches_detail_line(text: String) -> bool:
 
 
 const CHARACTER_SELECT_SCENE: String = "res://scenes/ui/CharacterSelect.tscn"
-const CHARACTER_REFERENCE_ART: String = "res://assets/art/backgrounds/character_select_reference.png"
 
-## How far a card's laid-out rect may sit from the painted frame it is supposed to trace.
-## Generous enough for the frame's dark outer outline (which a "warm wood" test cannot see)
-## and for the 3.5px the ring is inset inside its own target, but far tighter than the 31px
-## top error this exists to catch.
-const CARD_FRAME_TOLERANCE: float = 6.0
-
-## The character cards, as x windows in the reference artwork. Disjoint, so one card's post
-## can never be mistaken for the other's.
-const CARD_ART_WINDOWS: Array = [["Boy", 440, 830], ["Girl", 840, 1230]]
-
-
-## The selected-character ring must trace the painted card, not float inside it.
+## The two character choices must read as one control drawn twice.
 ##
-## THE DEFECT THIS GUARDS. CharacterSelect's two choices are transparent Buttons laid over
-## illustrated cards, and PressFeedback draws the selection ring on the Button's own rect.
-## So "the ring fits the card" holds only if the Button rect equals the painted card. The
-## old anchor_top had been measured from the vertical span of the card's SIDE POSTS (design
-## y 202.8) instead of from the card itself, whose top beam begins at design y 172. The ring
-## consequently started 31px INSIDE the card and cut across the character's hat -- and since
-## the painted corners are correctly rounded at r=39, those top corners bulged inward and the
-## whole ring read as a separate floating rounded rectangle.
-##
-## Measured against the SOURCE ARTWORK rather than against constants, so the assertion
-## cannot be satisfied by restating the same wrong number in two places. Reading pixels out
-## of a PNG needs no renderer, which is what lets this run in the headless suite.
-func _test_character_card_ring_fits_frame() -> void:
+## THE DEFECT THIS GUARDS. The cards used to be transparent Buttons laid over a painted
+## `character_select_reference.png`, and the selection ring is drawn on the Button's own
+## rect, so "the ring fits the card" only held while that rect equalled the painted card --
+## it once started 31 px inside the card and cut across the character's hat. CharacterSelect
+## draws a 3D VillageWorld backdrop now and that artwork is rendered nowhere, so the
+## painted-frame measurement cannot be re-pointed at it: the comparison would be between a
+## real Button and a frame nobody draws. What still holds is the premise underneath. The
+## pair must be the same size or the two choices read as different widgets and a child's
+## thumb finds the smaller one.
+func _test_character_cards_share_one_hit_target() -> void:
 	print("")
-	print("== Character card ring traces the painted frame (strict) ==")
-	print("   each edge within %.0f design px of the painted card" % CARD_FRAME_TOLERANCE)
-
-	var art: Image = Image.load_from_file(ProjectSettings.globalize_path(CHARACTER_REFERENCE_ART))
-	if art == null or art.get_width() <= 0:
-		_fail("character-select", "the reference artwork could not be read")
-		return
+	print("== Character cards are one control, two instances (strict) ==")
 
 	for size: Vector2 in RESOLUTIONS:
 		UIKit.forced_viewport_size = size
@@ -681,178 +774,29 @@ func _test_character_card_ring_fits_frame() -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 
-		# The artwork is drawn with STRETCH_KEEP_ASPECT_COVERED, so reference pixels map to
-		# layout pixels through the same cover maths TextureRect uses.
-		var map: Dictionary = _cover_map(Vector2i(art.get_width(), art.get_height()), size)
-		var scale: float = map["scale"]
-		var offset: Vector2 = map["offset"]
-		var sizes: Array[Vector2] = []
+		var tag: String = "%dx%d" % [int(size.x), int(size.y)]
+		var boy: Button = screen.get_node_or_null("UI_Layer/BoyButton") as Button
+		var girl: Button = screen.get_node_or_null("UI_Layer/GirlButton") as Button
+		# Guards against a green run that measured nothing.
+		if boy == null or girl == null:
+			_fail("character-select", "BOY and GIRL hit targets are missing from UI_Layer at %s" % tag)
+			viewport.queue_free()
+			await get_tree().process_frame
+			UIKit.forced_viewport_size = Vector2.ZERO
+			continue
 
-		for spec: Array in CARD_ART_WINDOWS:
-			var key: String = str(spec[0])
-			var frame: Dictionary = _measure_card_frame(art, int(spec[1]), int(spec[2]))
-			if frame.is_empty():
-				_fail(key, "%s: the painted frame could not be measured at %dx%d" % [
-					key, int(size.x), int(size.y)])
-				continue
-
-			var btn: Button = screen.get_node_or_null("CharacterRow/%sButton" % key) as Button
-			if btn == null:
-				_fail(key, "%s: the card hit target is missing" % key)
-				continue
-			sizes.append(btn.size)
-
-			var painted: Rect2 = Rect2(
-				Vector2(float(frame["left"]), float(frame["top"])) * scale + offset,
-				Vector2(float(frame["right"]) - float(frame["left"]),
-					float(frame["bottom"]) - float(frame["top"])) * scale)
-			var actual: Rect2 = Rect2(btn.position, btn.size)
-			var tag: String = "%s at %dx%d" % [key, int(size.x), int(size.y)]
-			print("      %-18s painted x %.0f..%.0f y %.0f..%.0f   laid out x %.0f..%.0f y %.0f..%.0f" % [
-				tag, painted.position.x, painted.end.x, painted.position.y, painted.end.y,
-				actual.position.x, actual.end.x, actual.position.y, actual.end.y])
-
-			var drift: Array[String] = []
-			for edge: Array in [
-				["left", actual.position.x - painted.position.x],
-				["right", actual.end.x - painted.end.x],
-				["top", actual.position.y - painted.position.y],
-				["bottom", actual.end.y - painted.end.y],
-			]:
-				var offset_px: float = float(edge[1])
-				if absf(offset_px) > CARD_FRAME_TOLERANCE:
-					drift.append("%s is %.0fpx out" % [str(edge[0]), offset_px])
-			_check(drift.is_empty(), "%s: the hit target traces the painted card (%s)" % [
-				tag, "ok" if drift.is_empty() else str(drift)])
-
-		# Both cards must be the same size, or the two rings read as different controls.
-		# Compared with a tolerance because the two rects are computed from different anchor
-		# fractions and land a fraction of a pixel apart; exact Vector2 equality would fail on
-		# that alone and say nothing about the layout.
-		var matched: bool = sizes.size() == 2 and \
-			absf(sizes[0].x - sizes[1].x) < 0.5 and absf(sizes[0].y - sizes[1].y) < 0.5
-		_check(matched,
-			"BOY and GIRL cards are the same size at %dx%d, so one ring reads as the other (%s)" % [
-				int(size.x), int(size.y), str(sizes)])
+		var matched: bool = absf(boy.size.x - girl.size.x) < 0.5 			and absf(boy.size.y - girl.size.y) < 0.5
+		_check(matched, "BOY and GIRL are the same size at %s (%.0fx%.0f vs %.0fx%.0f)" % [
+			tag, boy.size.x, boy.size.y, girl.size.x, girl.size.y])
+		for pair: Array in [["BOY", boy], ["GIRL", girl]]:
+			var card: Button = pair[1] as Button
+			_check(card.size.x >= MIN_TOUCH_SCALED and card.size.y >= MIN_TOUCH_SCALED,
+				"%s is %.0fx%.0f at %s, above the touch minimum of %.0f" % [
+					str(pair[0]), card.size.x, card.size.y, tag, MIN_TOUCH_SCALED])
 
 		viewport.queue_free()
 		await get_tree().process_frame
 		UIKit.forced_viewport_size = Vector2.ZERO
-
-
-## Mirrors TextureRect's STRETCH_KEEP_ASPECT_COVERED mapping from texture pixels to layout
-## pixels: the texture is scaled to cover, and the overflow is split evenly.
-func _cover_map(texture_size: Vector2i, layout_size: Vector2) -> Dictionary:
-	var scale: float = maxf(
-		layout_size.x / float(texture_size.x),
-		layout_size.y / float(texture_size.y))
-	var drawn: Vector2 = Vector2(texture_size) * scale
-	return {"scale": scale, "offset": (layout_size - drawn) * 0.5}
-
-
-## Locates one card's painted frame in the reference artwork, in reference pixels.
-##
-## The side posts are columns that stay warm wood for most of the card's height; the top beam
-## is the first solidly-wood row across the middle of the card; the bottom is where the left
-## post stops, which the name plaque and the corner leaf sprigs cannot reach because both are
-## inset from the frame's outer edge.
-func _measure_card_frame(art: Image, x0: int, x1: int) -> Dictionary:
-	var posts: Array[int] = []
-	var samples: int = 0
-	for y: int in range(250, 560, 2):
-		samples += 1
-	for x: int in range(x0, x1):
-		var hits: int = 0
-		for y: int in range(250, 560, 2):
-			if _is_frame_wood(art.get_pixel(x, y)):
-				hits += 1
-		if float(hits) / float(samples) > 0.6:
-			posts.append(x)
-	if posts.size() < 4:
-		return {}
-
-	# Split the post columns at their widest gap: that gap is the inside of the card.
-	var split: int = 1
-	var widest: int = -1
-	for i: int in range(1, posts.size()):
-		var spacing: int = posts[i] - posts[i - 1]
-		if spacing > widest:
-			widest = spacing
-			split = i
-	var left: int = posts[0]
-	var left_inner: int = posts[split - 1]
-	var right_inner: int = posts[split]
-	var right: int = posts[posts.size() - 1]
-	var span: int = right - left
-
-	# The TOP BEAM. Two conditions, and both are needed. The wood run must be at least a
-	# third of the card wide, and it must BEGIN at the card's own left post. The title sign
-	# and the background rail also cross these rows as wood, but their runs start far to the
-	# left of this card, so requiring the run to start here rejects them without any
-	# hand-tuned threshold. The scan starts below the sign anyway.
-	var top: int = -1
-	for y: int in range(200, 340):
-		var run: Vector2i = _wood_run(art, y, left + span / 2)
-		if run.y - run.x + 1 < span * 0.35:
-			continue
-		if run.x < left - 15 or run.x > left + span * 0.35:
-			continue
-		top = y
-		break
-
-	# The BOTTOM is where the card's own posts stop. Walking down from a row known to be
-	# inside the card keeps the scan on the frame; a plain search for the last wood row finds
-	# the fence rails behind it. Either post counts, because leaf sprigs often cover one of
-	# them for long stretches while leaving the other clear.
-	var anchor: int = 300
-	var bottom: int = anchor
-	var gap: int = 0
-	for step: int in range(0, 400):
-		var y: int = anchor + step
-		if y >= art.get_height():
-			break
-		var left_frac: float = _post_wood_fraction(art, y, left, left_inner)
-		var right_frac: float = _post_wood_fraction(art, y, right_inner, right)
-		if left_frac > 0.6 or right_frac > 0.6:
-			bottom = y
-			gap = 0
-		else:
-			gap += 1
-			if gap > 16:
-				break
-
-	if top < 0 or bottom <= top:
-		return {}
-	return {"left": left, "right": right, "top": top, "bottom": bottom}
-
-
-## Share of one post's columns that are warm wood on row `y`.
-func _post_wood_fraction(art: Image, y: int, x0: int, x1: int) -> float:
-	var hits: int = 0
-	for x: int in range(x0, x1 + 1):
-		if _is_frame_wood(art.get_pixel(x, y)):
-			hits += 1
-	return float(hits) / float(x1 - x0 + 1)
-
-
-## The unbroken warm-wood run on row `y` that contains `center_x`, as (start, end).
-func _wood_run(art: Image, y: int, center_x: int) -> Vector2i:
-	if not _is_frame_wood(art.get_pixel(center_x, y)):
-		return Vector2i(-1, -1)
-	var left: int = center_x
-	while left > 0 and _is_frame_wood(art.get_pixel(left - 1, y)):
-		left -= 1
-	var right: int = center_x
-	while right < art.get_width() - 1 and _is_frame_wood(art.get_pixel(right + 1, y)):
-		right += 1
-	return Vector2i(left, right)
-
-
-## Warm, brownish, and not foliage or sky. The low-blue ceiling is what keeps the cards'
-## warm PINK photo panels -- which are just as warm as the frame -- from reading as wood;
-## without it the panel's sky was measured as the frame's top beam.
-func _is_frame_wood(c: Color) -> bool:
-	return c.r > 0.42 and c.r > c.g + 0.10 and c.g > c.b + 0.04 and c.b < 0.52
 
 
 ## Concatenates every Label and Button caption under a node so a phrase split across

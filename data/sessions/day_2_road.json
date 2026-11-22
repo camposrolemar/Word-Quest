@@ -1,0 +1,868 @@
+{
+  "schema_version": 1,
+  "location_id": "road",
+  "day_index": 2,
+  "title": "The Safe Road Word Trail",
+  "target_words": [
+    "we",
+    "can",
+    "help",
+    "said",
+    "and"
+  ],
+  "learning_competency": "Identify high-frequency words accurately; use simple sentences to express ideas about regional themes; read grade-level sentences with appropriate accuracy and expression.",
+  "learning_objectives": [
+    "Identify at least 4 of 5 target words.",
+    "Match a spoken word from three choices and find target words in road-related sentences.",
+    "Follow directions carefully and keep trying."
+  ],
+  "daily": {
+    "title": "My Daily Word Warm-Up",
+    "time": "5 minutes",
+    "instructions": "Listen to the word spoken by the app. Choose the correct word from the two choices, then read it aloud. Tap REPLAY if you need to hear it again.",
+    "encouragement": "Great job! Keep practicing your road words. You're ready to begin the Safe Road Word Trail!",
+    "items": [
+      {
+        "kind": "listen_choice",
+        "spoken": "we",
+        "choices": [
+          "we",
+          "can"
+        ],
+        "answer": "we"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "can",
+        "choices": [
+          "help",
+          "can"
+        ],
+        "answer": "can"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "help",
+        "choices": [
+          "help",
+          "said"
+        ],
+        "answer": "help"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "said",
+        "choices": [
+          "and",
+          "said"
+        ],
+        "answer": "said"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "and",
+        "choices": [
+          "and",
+          "we"
+        ],
+        "answer": "and"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "we",
+        "choices": [
+          "help",
+          "we"
+        ],
+        "answer": "we"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "can",
+        "choices": [
+          "can",
+          "and"
+        ],
+        "answer": "can"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "help",
+        "choices": [
+          "said",
+          "help"
+        ],
+        "answer": "help"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "said",
+        "choices": [
+          "said",
+          "we"
+        ],
+        "answer": "said"
+      },
+      {
+        "kind": "listen_choice",
+        "spoken": "and",
+        "choices": [
+          "can",
+          "and"
+        ],
+        "answer": "and"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "step1",
+      "label": "LEARN",
+      "title": "The Safe Road Word Trail",
+      "instructions": "Look at the word signposts along the village road. Tap each signpost to hear the word. Read the word aloud or repeat it after the app. Practice all five target words: we, can, help, said, and. Follow the progress path to see how many words you have practiced.",
+      "remember": "Read each word aloud and follow the progress path until all five words are practiced.",
+      "parts": [
+        {
+          "title": "Part 1 - Listen and Find the Word",
+          "instructions": "The app speaks the requested word. Tap the correct word from the two choices.",
+          "items": [
+            {
+              "kind": "listen_choice",
+              "spoken": "we",
+              "choices": [
+                "we",
+                "can"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "can",
+              "choices": [
+                "help",
+                "can"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "help",
+              "choices": [
+                "help",
+                "said"
+              ],
+              "answer": "help"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "said",
+              "choices": [
+                "and",
+                "said"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "and",
+              "choices": [
+                "and",
+                "we"
+              ],
+              "answer": "and"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "can",
+              "choices": [
+                "can",
+                "help"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "we",
+              "choices": [
+                "said",
+                "we"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "and",
+              "choices": [
+                "and",
+                "can"
+              ],
+              "answer": "and"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "said",
+              "choices": [
+                "said",
+                "help"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "help",
+              "choices": [
+                "we",
+                "help"
+              ],
+              "answer": "help"
+            }
+          ]
+        },
+        {
+          "title": "Part 2 - Read and Follow the Word Trail",
+          "instructions": "The app requests a word. Tap the requested signpost and repeat it.",
+          "items": [
+            {
+              "kind": "signpost",
+              "target": "we",
+              "prompt": "Tap we and repeat the word."
+            },
+            {
+              "kind": "signpost",
+              "target": "can",
+              "prompt": "Tap can and repeat the word."
+            },
+            {
+              "kind": "signpost",
+              "target": "help",
+              "prompt": "Tap help and repeat the word."
+            },
+            {
+              "kind": "signpost",
+              "target": "said",
+              "prompt": "Tap said and repeat the word."
+            },
+            {
+              "kind": "signpost",
+              "target": "and",
+              "prompt": "Tap and and repeat the word."
+            },
+            {
+              "kind": "signpost",
+              "target": "we",
+              "prompt": "Tap we and repeat the word."
+            },
+            {
+              "kind": "signpost",
+              "target": "help",
+              "prompt": "Tap help and repeat the word."
+            },
+            {
+              "kind": "signpost",
+              "target": "and",
+              "prompt": "Tap and and repeat the word."
+            },
+            {
+              "kind": "signpost",
+              "target": "can",
+              "prompt": "Tap can and repeat the word."
+            },
+            {
+              "kind": "signpost",
+              "target": "said",
+              "prompt": "Tap said and repeat the word."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step2",
+      "label": "EXPLORE",
+      "title": "The Safe Road Word Trail",
+      "instructions": "Three large road signs show the answer words. Listen carefully, tap the word you hear, then find the target word inside each road sentence.",
+      "remember": "Can you recognize all five target words? Listen carefully, look at the words, and keep trying!",
+      "parts": [
+        {
+          "title": "Part 1 - Listen and Tap",
+          "instructions": "Tap the word you hear.",
+          "items": [
+            {
+              "kind": "listen_choice",
+              "spoken": "we",
+              "choices": [
+                "we",
+                "can",
+                "help"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "can",
+              "choices": [
+                "said",
+                "can",
+                "and"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "help",
+              "choices": [
+                "help",
+                "we",
+                "said"
+              ],
+              "answer": "help"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "said",
+              "choices": [
+                "and",
+                "help",
+                "said"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "and",
+              "choices": [
+                "can",
+                "and",
+                "we"
+              ],
+              "answer": "and"
+            }
+          ]
+        },
+        {
+          "title": "Part 2 - Find the Word",
+          "instructions": "Find the requested word in the sentence.",
+          "items": [
+            {
+              "kind": "find_sentence",
+              "sentence": "We can help.",
+              "target": "we",
+              "choices": [
+                "we",
+                "can",
+                "help"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can help.",
+              "target": "can",
+              "choices": [
+                "help",
+                "can",
+                "we"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can help.",
+              "target": "help",
+              "choices": [
+                "can",
+                "we",
+                "help"
+              ],
+              "answer": "help"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can help and share.",
+              "target": "and",
+              "choices": [
+                "we",
+                "and",
+                "can"
+              ],
+              "answer": "and"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We said we can help.",
+              "target": "said",
+              "choices": [
+                "help",
+                "said",
+                "and"
+              ],
+              "answer": "said"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "step3",
+      "label": "SIMULATE",
+      "title": "The Safe Road Word Trail",
+      "instructions": "Listen carefully as the app reads the sentence, \"We can help.\" Read the sentence on the screen and look at the picture clues. Tap the word named by the app. Listen again or use the picture clues if you need help.",
+      "remember": "We can help when we work together!",
+      "parts": [
+        {
+          "title": "Part 1 - Listen and Choose",
+          "instructions": "Tap the word requested by the app.",
+          "items": [
+            {
+              "kind": "listen_choice",
+              "spoken": "we",
+              "choices": [
+                "we",
+                "can",
+                "help"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "can",
+              "choices": [
+                "said",
+                "can",
+                "and"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "help",
+              "choices": [
+                "help",
+                "we",
+                "said"
+              ],
+              "answer": "help"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "said",
+              "choices": [
+                "and",
+                "help",
+                "said"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "and",
+              "choices": [
+                "can",
+                "and",
+                "we"
+              ],
+              "answer": "and"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "we",
+              "choices": [
+                "help",
+                "we",
+                "can"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "said",
+              "choices": [
+                "said",
+                "and",
+                "help"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "can",
+              "choices": [
+                "we",
+                "said",
+                "can"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "and",
+              "choices": [
+                "and",
+                "help",
+                "said"
+              ],
+              "answer": "and"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "help",
+              "choices": [
+                "can",
+                "help",
+                "we"
+              ],
+              "answer": "help"
+            }
+          ]
+        },
+        {
+          "title": "Part 2 - Find the Word in the Sentence",
+          "instructions": "Tap the requested word inside the sentence.",
+          "items": [
+            {
+              "kind": "find_sentence",
+              "sentence": "We can help.",
+              "target": "we",
+              "choices": [
+                "we",
+                "can",
+                "help"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can help.",
+              "target": "can",
+              "choices": [
+                "help",
+                "can",
+                "we"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can help.",
+              "target": "help",
+              "choices": [
+                "can",
+                "we",
+                "help"
+              ],
+              "answer": "help"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can help and share.",
+              "target": "and",
+              "choices": [
+                "we",
+                "and",
+                "can"
+              ],
+              "answer": "and"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We said we can help.",
+              "target": "said",
+              "choices": [
+                "help",
+                "said",
+                "and"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We said we can help.",
+              "target": "we",
+              "choices": [
+                "can",
+                "we",
+                "said"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can help and share.",
+              "target": "and",
+              "choices": [
+                "help",
+                "can",
+                "and"
+              ],
+              "answer": "and"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They said we can help.",
+              "target": "said",
+              "choices": [
+                "said",
+                "we",
+                "help"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They said we can help.",
+              "target": "can",
+              "choices": [
+                "and",
+                "can",
+                "said"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We said we can help and share.",
+              "target": "help",
+              "choices": [
+                "said",
+                "help",
+                "and"
+              ],
+              "answer": "help"
+            }
+          ]
+        }
+      ],
+      "discussion": "Discuss the road as a familiar community setting. Explain that high-frequency words help readers understand messages quickly. Read \"We can help\" with clear phrasing and expression.",
+      "questions": [
+        "Who can help?",
+        "What does the sentence tell us?"
+      ]
+    },
+    {
+      "id": "step4",
+      "label": "PLAY",
+      "title": "The Safe Road Word Trail",
+      "instructions": "Read and listen carefully to each word requested by the app. Choose the correct word from the three choices on the screen. Find the target words in a sentence, such as \"We can help.\" Tap the correct answer to move forward along the road. Check your score and review the words you missed.",
+      "remember": "Can you answer all 20 items and reach the end of the road?",
+      "parts": [
+        {
+          "title": "Road Word Trail",
+          "instructions": "Every correct answer moves the character forward along the road.",
+          "items": [
+            {
+              "kind": "listen_choice",
+              "spoken": "we",
+              "choices": [
+                "we",
+                "can",
+                "help"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "can",
+              "choices": [
+                "said",
+                "can",
+                "and"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "help",
+              "choices": [
+                "help",
+                "we",
+                "said"
+              ],
+              "answer": "help"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "said",
+              "choices": [
+                "and",
+                "help",
+                "said"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "and",
+              "choices": [
+                "can",
+                "and",
+                "we"
+              ],
+              "answer": "and"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "we",
+              "choices": [
+                "help",
+                "we",
+                "can"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "said",
+              "choices": [
+                "said",
+                "and",
+                "help"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "can",
+              "choices": [
+                "we",
+                "said",
+                "can"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "and",
+              "choices": [
+                "and",
+                "help",
+                "said"
+              ],
+              "answer": "and"
+            },
+            {
+              "kind": "listen_choice",
+              "spoken": "help",
+              "choices": [
+                "can",
+                "help",
+                "we"
+              ],
+              "answer": "help"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can help.",
+              "target": "we",
+              "choices": [
+                "we",
+                "can",
+                "help"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can help.",
+              "target": "can",
+              "choices": [
+                "help",
+                "can",
+                "we"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can help.",
+              "target": "help",
+              "choices": [
+                "can",
+                "we",
+                "help"
+              ],
+              "answer": "help"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can help and share.",
+              "target": "and",
+              "choices": [
+                "we",
+                "and",
+                "can"
+              ],
+              "answer": "and"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We said we can help.",
+              "target": "said",
+              "choices": [
+                "help",
+                "said",
+                "and"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We said we can help.",
+              "target": "we",
+              "choices": [
+                "can",
+                "we",
+                "said"
+              ],
+              "answer": "we"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We can help and share.",
+              "target": "and",
+              "choices": [
+                "help",
+                "can",
+                "and"
+              ],
+              "answer": "and"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They said we can help.",
+              "target": "said",
+              "choices": [
+                "said",
+                "we",
+                "help"
+              ],
+              "answer": "said"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "They said we can help.",
+              "target": "can",
+              "choices": [
+                "and",
+                "can",
+                "said"
+              ],
+              "answer": "can"
+            },
+            {
+              "kind": "find_sentence",
+              "sentence": "We said we can help and share.",
+              "target": "help",
+              "choices": [
+                "said",
+                "help",
+                "and"
+              ],
+              "answer": "help"
+            }
+          ]
+        }
+      ],
+      "presentation": "road_path"
+    }
+  ]
+}
