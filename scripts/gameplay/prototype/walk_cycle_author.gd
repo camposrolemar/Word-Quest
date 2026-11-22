@@ -13,8 +13,9 @@ extends RefCounted
 ##   * during stance the ankle travels backwards through the body at exactly the authored speed,
 ##     in a straight line, at a constant height -- so the foot stands still in the world;
 ##   * during swing the ankle arcs forward and up, clearing the ground;
-##   * the knee is solved with two-bone IK to the ankle target, with a forward pole, so it bends
-##     the way a knee bends instead of being blended into place;
+##   * the knee is solved with two-bone IK to the ankle target, with a forward-and-outward
+##     pole, so it bends the way a knee bends and stays wide enough not to fold onto the
+##     centreline;
 ##   * the pelvis drops at each contact and rises at mid-stance by the amount the leg's reach
 ##     forces, which is the only vertical motion this gait has;
 ##   * the foot pitches through heel strike, flat stance and toe-off.
@@ -46,24 +47,33 @@ const DUTY: float = 0.5
 ## ground -- a shuffle. 10 cm clears the ground visibly and still leaves the leg well inside its
 ## reach, and it is what gives the knee a real bend instead of a near-straight drag.
 const LIFT: float = 0.10
-## How far apart the feet track, from the centreline, in metres.
-const TRACK_WIDTH: float = 0.06
+## How far apart the feet track, from the centreline, in metres. The rig's ankles rest 0.12 m
+## apart, but that silhouette reads as a tightrope once both knees are solved onto the same
+## centreline. 0.15 m keeps a clear gap between the shoes.
+const TRACK_WIDTH: float = 0.075
 ## Sideways pelvis travel toward the stance leg, in metres.
-const SWAY: float = 0.015
-## Foot pitch at contact (toes up) and at toe-off (heel up), in degrees.
-const STRIKE_PITCH: float = 3.0
-const TOE_OFF_PITCH: float = 8.0
+const SWAY: float = 0.022
+## How much the solved knee is pushed outward of the hip-ankle chord, as a fraction of the
+## available bend. The rig's hip pivots are central, so a purely forward knee pole folds both
+## knees onto the centreline and the swing leg disappears behind the stance leg. This restores
+## the outward knee line the idle pose has, without moving the feet outward.
+const KNEE_OUTWARD: float = 0.30
+## Foot pitch at contact (toes up) and at toe-off (heel up), in degrees. Three and eight degrees
+## were technically present but invisible in the chunky shoes; these read as a real heel strike
+## and push-off at gameplay distance.
+const STRIKE_PITCH: float = 5.0
+const TOE_OFF_PITCH: float = 12.0
 ## Where the heel sits behind the ankle, as a fraction of the ankle-to-toe distance. Used only to
 ## work out how far the ankle must rise when the foot pivots on its heel.
-const HEEL_SHARE: float = 0.2
+const HEEL_SHARE: float = 0.25
 ## How closely the toes have to agree with a node axis before the walk is aligned to that axis.
 ## Twenty degrees: wide enough to absorb an idle pose's stance, narrow enough to fail back to the
 ## measured direction on a rig that was not modelled on a cardinal axis.
 const FACE_AXIS_COSINE: float = 0.94
 
 ## Where in the stance the foot finishes rolling flat, and starts rolling on to its toes.
-const STANCE_FLAT_IN: float = 0.22
-const STANCE_TOE_OFF: float = 0.78
+const STANCE_FLAT_IN: float = 0.18
+const STANCE_TOE_OFF: float = 0.72
 
 
 ## Everything the author needs about the rig, measured from the pose that is currently applied.
@@ -254,7 +264,9 @@ static func author(
 		var shifted: float = phase + offset
 		var hips_origin: Vector3 = hips_rest
 		hips_origin += up * (_hip_height(shifted, float(walk_params["hip_joint_z"]), bob) - float(walk_params["hip_joint_z"]))
-		hips_origin += right * (sway * sin(TAU * shifted))
+		# The pelvis travels over the *stance* leg. `shifted` starts the authored left-foot
+		# cycle at phase 0; the negative sine puts the peak at the middle of that foot's stance.
+		hips_origin += right * (-sway * sin(TAU * shifted))
 		skeleton.set_bone_global_pose(hips, Transform3D(hips_basis, hips_origin))
 		skeleton.force_update_all_bone_transforms()
 		for side: String in ["left", "right"]:
@@ -273,7 +285,11 @@ static func author(
 			var along: Vector3 = v.normalized()
 			var a: float = (l1 * l1 - l2 * l2 + distance * distance) / (2.0 * distance)
 			var bend: float = sqrt(maxf(l1 * l1 - a * a, 0.0))
-			var pole: Vector3 = forward - along * forward.dot(along)
+			# Bend the knee forward and outward. A forward-only pole puts the knee on the
+			# chord's plane, which folds both knees to the centreline on this central-hip rig.
+			var outward: Vector3 = right * (1.0 if side == "right" else -1.0)
+			var pole: Vector3 = forward + outward * KNEE_OUTWARD
+			pole -= along * pole.dot(along)
 			if pole.length_squared() < 1e-8:
 				pole = up
 			var knee_at: Vector3 = hip_joint + along * a + pole.normalized() * bend
@@ -446,7 +462,7 @@ static func replay(
 		var shifted: float = phase + float(walk_params.get("phase_offset", 0.0))
 		var want_hips: Vector3 = walk_params["hips_rest"]
 		want_hips += up * (_hip_height(shifted, hip_z, bob) - hip_z)
-		want_hips += right * (sway * sin(TAU * shifted))
+		want_hips += right * (-sway * sin(TAU * shifted))
 		hips_worst = maxf(
 			hips_worst, skeleton.get_bone_global_pose(hips).origin.distance_to(want_hips)
 		)
