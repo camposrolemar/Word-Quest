@@ -244,8 +244,12 @@ func _test_overlay_round_trip() -> void:
 				_check(overlay.is_open(), "an in-hub activity stays inside the overlay")
 				_check(GameState.attempts_for("home") == attempts_before,
 					"opening an activity records no attempt")
-				var back_to_hub: Button = _find_button(overlay, "BACK", true)
-				_check(back_to_hub != null, "the activity offers BACK to the hub")
+				# Word Corner Play's mid-activity exit is its HOME header button
+				# (the same _on_home_pressed exit as the completion panel's
+				# BACK TO ACTIVITY HUB button); the old in-hub hunt's "BACK"
+				# label was retired when the dedicated screen replaced it.
+				var back_to_hub: Button = _find_button(overlay, "HOME", true)
+				_check(back_to_hub != null, "the activity offers HOME back to the hub")
 				if back_to_hub != null:
 					back_to_hub.pressed.emit()
 					await _frames(3)
