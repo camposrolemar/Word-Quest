@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original WQ picture clue: a child going to a door. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <g stroke="#5A3620" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="96" y="20" width="52" height="126" rx="8" fill="#B57A47"/>
+    <rect x="104" y="30" width="36" height="108" rx="5" fill="#DCA76E"/>
+    <rect x="110" y="40" width="24" height="38" rx="4" fill="#F0C58F"/>
+    <rect x="110" y="90" width="24" height="38" rx="4" fill="#F0C58F"/>
+    <circle cx="130" cy="84" r="4" fill="#FFD873"/>
+    <ellipse cx="52" cy="146" rx="38" ry="7" fill="#8B5B38" stroke="none" opacity="0.2"/>
+    <path d="M46 88 L60 88 L66 128 L56 128 Z" fill="#F5F0E2"/>
+    <path d="M60 88 L74 88 L80 128 L68 128 Z" fill="#F5F0E2"/>
+    <path d="M42 56 Q58 42 74 56 L78 88 Q58 96 38 88 Z" fill="#6FA9D4"/>
+    <circle cx="58" cy="42" r="17" fill="#E9B892"/>
+    <path d="M41 42 Q44 22 58 22 Q72 22 74 42 Q66 32 58 32 Q50 32 41 42 Z" fill="#6E3A1F"/>
+    <circle cx="52" cy="44" r="3" fill="#3B2B22" stroke="none"/>
+    <circle cx="64" cy="44" r="3" fill="#3B2B22" stroke="none"/>
+    <path d="M74 62 L96 72" fill="none" stroke="#E9B892" stroke-width="8"/>
+    <circle cx="98" cy="73" r="5" fill="#E9B892"/>
+    <path d="M46 130 L40 144 M70 130 L78 144" fill="none" stroke="#33251E" stroke-width="7"/>
+  </g>
+</svg>

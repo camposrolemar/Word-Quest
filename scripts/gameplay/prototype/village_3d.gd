@@ -16,8 +16,6 @@ extends Node3D
 ##   --capture     write review PNGs to res://docs/prototype_screens/ and quit
 
 const SCREENSHOT_DIR: String = "res://docs/prototype_screens"
-## The player-data file the capture pass snapshots and restores. Mirrors SaveSystem's path.
-const SAVE_PATH: String = "user://word_quest_save.json"
 
 # --- world -------------------------------------------------------------------
 const GROUND_HALF: float = 45.0
@@ -1903,23 +1901,29 @@ func _button_labelled(root: Node, label: String) -> Button:
 ## Snapshots the player-data file so the capture pass can complete a real activity without
 ## leaving the developer's profile changed. Returns an empty array when there was no file.
 func _snapshot_save() -> PackedByteArray:
-	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.READ)
+	# A test/QA process is pointed at a disposable save. It must never snapshot -- or later
+	# restore -- the player's real profile, so this pass is skipped entirely there.
+	if SaveSystem.is_test_mode() or SaveSystem.writes_locked:
+		return PackedByteArray()
+	var file: FileAccess = FileAccess.open(SaveSystem.save_path, FileAccess.READ)
 	if file == null:
 		return PackedByteArray()
 	return file.get_buffer(file.get_length())
 
 
 func _restore_save(snapshot: PackedByteArray) -> void:
+	if SaveSystem.is_test_mode() or SaveSystem.writes_locked:
+		return
 	if snapshot.is_empty():
 		# There was no save before the pass, so leaving one behind would itself be a new side
 		# effect. Remove it instead of writing an empty one.
-		if FileAccess.file_exists(SAVE_PATH):
-			var error: Error = DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+		if FileAccess.file_exists(SaveSystem.save_path):
+			var error: Error = DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveSystem.save_path))
 			print("capture: removed the save file the pass created (%d)" % error)
 		return
-	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var file: FileAccess = FileAccess.open(SaveSystem.save_path, FileAccess.WRITE)
 	if file == null:
-		push_error("Village3DPrototype: could not restore '%s'." % SAVE_PATH)
+		push_error("Village3DPrototype: could not restore '%s'." % SaveSystem.save_path)
 		return
 	file.store_buffer(snapshot)
 	print("capture: restored the save file (%d bytes)" % snapshot.size())

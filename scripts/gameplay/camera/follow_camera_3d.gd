@@ -241,4 +241,6 @@ func _place_at(position: Vector3) -> void:
 func _face(look_target: Vector3) -> void:
 	if global_position.distance_squared_to(look_target) <= 0.000001:
 		return
+	if not is_inside_tree():
+		return
 	look_at(look_target, Vector3.UP)

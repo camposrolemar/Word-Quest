@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Word Corner picture clue: a cute sitting kitten. 128x128, transparent. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="fur" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFD8A8"/><stop offset="1" stop-color="#EBA76B"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#5A3620" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- tail behind the body -->
+    <path d="M96 108 Q122 104 118 76 Q114 60 104 64" fill="none" stroke="#D98E56" stroke-width="14"/>
+    <path d="M96 108 Q122 104 118 76 Q114 60 104 64" fill="none" stroke="#5A3620" stroke-width="4"/>
+    <!-- body and paws -->
+    <path d="M42 120 Q34 92 48 76 Q64 64 82 76 Q96 92 88 120 Z" fill="url(#fur)"/>
+    <ellipse cx="54" cy="116" rx="15" ry="9" fill="#FFE6C2"/>
+    <ellipse cx="78" cy="116" rx="15" ry="9" fill="#FFE6C2"/>
+    <path d="M50 116 V121 M58 116 V121 M74 116 V121 M82 116 V121" fill="none" stroke="#B97C50" stroke-width="3"/>
+    <!-- ears -->
+    <polygon points="38,50 42,18 66,42" fill="#F3B77F"/>
+    <polygon points="90,50 86,18 62,42" fill="#F3B77F"/>
+    <polygon points="44,44 46,28 58,42" fill="#F7A9A0" stroke="none"/>
+    <polygon points="84,44 82,28 70,42" fill="#F7A9A0" stroke="none"/>
+    <!-- head -->
+    <path d="M34 54 Q34 30 64 30 Q94 30 94 54 L92 82 Q86 104 64 104 Q42 104 36 82 Z" fill="url(#fur)"/>
+    <!-- stripes -->
+    <path d="M58 32 L62 44 M70 32 L66 44 M42 40 L50 48 M86 40 L78 48" fill="none" stroke="#D28A55" stroke-width="4"/>
+    <!-- eyes -->
+    <ellipse cx="51" cy="64" rx="7" ry="9" fill="#3B2B22" stroke="none"/>
+    <ellipse cx="77" cy="64" rx="7" ry="9" fill="#3B2B22" stroke="none"/>
+    <circle cx="53" cy="61" r="2.5" fill="#FFF" stroke="none"/>
+    <circle cx="79" cy="61" r="2.5" fill="#FFF" stroke="none"/>
+    <!-- nose, mouth, whiskers, cheeks -->
+    <polygon points="60,76 68,76 64,82" fill="#EF8F95"/>
+    <path d="M64 82 Q58 90 52 84 M64 82 Q70 90 76 84" fill="none" stroke="#7A4A2A" stroke-width="3"/>
+    <path d="M46 78 L22 74 M46 82 L24 86 M82 78 L106 74 M82 82 L104 86" fill="none" stroke="#8B5A38" stroke-width="3"/>
+    <ellipse cx="42" cy="78" rx="7" ry="4" fill="#F7A6A0" stroke="none" opacity="0.7"/>
+    <ellipse cx="86" cy="78" rx="7" ry="4" fill="#F7A6A0" stroke="none" opacity="0.7"/>
+  </g>
+</svg>

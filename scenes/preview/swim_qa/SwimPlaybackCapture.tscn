@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/preview/swim_qa/swim_playback_capture.gd" id="1_playback"]
+
+[node name="SwimPlaybackCapture" type="Node"]
+script = ExtResource("1_playback")

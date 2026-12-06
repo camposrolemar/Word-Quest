@@ -9,6 +9,10 @@ const TITLE_SCREEN_SCENE: String = "res://scenes/ui/TitleScreen.tscn"
 const HUB_SCENE: String = "res://scenes/ui/PlayerHub.tscn"
 const VILLAGE_WORLD_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 const PLAYER_3D_SCRIPT: String = "res://scripts/gameplay/player/player_3d.gd"
+## Preview-only lift. The visible road surface sits at y = 0.030, while the Kenney shoe sole
+## bottoms out at y = 0.0003 when the preview root is at 0. Lifting by 0.018 keeps the soles
+## slightly embedded in the asphalt (no floating gap) instead of sinking ~3 cm into it.
+const PREVIEW_FOOT_LIFT: float = 0.018
 
 @onready var back_button: Button = $UI_Layer/BackButton
 @onready var name_input: LineEdit = $UI_Layer/NameInput
@@ -73,8 +77,8 @@ func _setup_3d_world() -> void:
 	viewport.add_child(village)
 	
 	# 2. Create Previews
-	boy_preview = _create_preview("boy", Vector3(-1.7, 0.0, 0.0))
-	girl_preview = _create_preview("girl", Vector3(1.7, 0.0, 0.0))
+	boy_preview = _create_preview("boy", Vector3(-1.7, PREVIEW_FOOT_LIFT, 0.0))
+	girl_preview = _create_preview("girl", Vector3(1.7, PREVIEW_FOOT_LIFT, 0.0))
 	
 	# 3. Setup Selection Camera
 	var cam = Camera3D.new()
@@ -105,13 +109,48 @@ func _create_preview(id: String, pos: Vector3) -> Player3D:
 func _play_idle(player: Player3D) -> void:
 	# Wait a frame to ensure _build_model() has finished
 	await get_tree().process_frame
-	var anim_player = player.get_node_or_null("Model/PrototypeAnimPlayer")
-	if anim_player:
-		var clips = Player3D.IDLE_CLIPS
-		for clip in clips:
-			if anim_player.has_animation(clip):
-				anim_player.play(clip)
-				break
+	var anim_player: AnimationPlayer = player.get_node_or_null("Model/PrototypeAnimPlayer")
+	if anim_player == null:
+		return
+	var idle_clip: String = _find_idle_clip(anim_player)
+	if idle_clip.is_empty():
+		return
+	# The walk synthesis poses the Kenney foot-roll and toe controls, and the Idle clip has
+	# no tracks for them. Without clearing those poses first, the preview keeps the synthesis
+	# values and both characters look frozen mid-step. Reset the animated poses so every bone
+	# Idle does not drive sits at rest, then apply the idle pose immediately (no T-pose flash).
+	var skeleton: Skeleton3D = _find_skeleton(player)
+	anim_player.stop()
+	if skeleton != null:
+		skeleton.reset_bone_poses()
+	anim_player.play(idle_clip)
+	anim_player.seek(0.0, true)
+
+
+## Packs prefix imported clip names ("Root|Idle"), so match on the last segment like Player3D.
+func _find_idle_clip(anim_player: AnimationPlayer) -> String:
+	var library: AnimationLibrary = anim_player.get_animation_library("")
+	if library == null:
+		return ""
+	for clip_id: String in library.get_animation_list():
+		var short: String = clip_id
+		var separator: int = clip_id.rfind("|")
+		if separator >= 0:
+			short = clip_id.substr(separator + 1)
+		if Player3D.IDLE_CLIPS.has(short):
+			return clip_id
+	return ""
+
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for child: Node in node.get_children():
+		var found: Skeleton3D = _find_skeleton(child)
+		if found != null:
+			return found
+	return null
+
 
 func _setup_interactions() -> void:
 	back_button.pressed.connect(_on_back_pressed)

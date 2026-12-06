@@ -37,6 +37,21 @@ var home_word_corner: Dictionary = {}
 ## plus one record per LEARN/EXPLORE/SIMULATE/PLAY step. This is an additive key; a save
 ## written before it existed simply loads an empty dictionary, so no migration is needed.
 var word_trail: Dictionary = {}
+## Where the learner was standing in the production village when the game last closed.
+##
+## Written only by `VillageWorld` from the live `Player3D`, and read only by that world when
+## it builds. Nothing in this layer decides what a legal spot in the world is: bounds belong
+## to the world that has them, while this layer only rejects transforms no body could have.
+## `player_world_id` keeps a position saved in one world from being applied in another, and
+## `has_saved_position` is what makes a first-time player fall back to the default spawn.
+var player_position: Vector3 = Vector3.ZERO
+var player_rotation_y: float = 0.0
+var player_world_id: String = ""
+var has_saved_position: bool = false
+
+## Anything beyond this magnitude cannot be a transform this game produced (the village is
+## roughly 400 m across), so it is treated as corrupt data rather than restored.
+const MAX_TRANSFORM_EXTENT: float = 10000.0
 
 ## Locations that carry a Daily Word Warm-Up, in journey order. Home's record lives in
 ## `home_word_corner["daily"]` (the original shape); the rest live in `word_trail`.
@@ -257,8 +272,21 @@ func to_dictionary() -> Dictionary:
 		"session_results": session_results.duplicate(true),
 		"home_word_corner": home_word_corner.duplicate(true),
 		"word_trail": word_trail.duplicate(true),
+		"player_transform": _player_transform_dictionary(),
 		"active_session_id": active_session_id,
 		"journey_complete": journey_complete,
+	}
+
+
+## Saved as three plain numbers plus a facing angle: JSON has no vector type, and a numeric
+## array survives a round trip exactly where a stringified Vector3 would not. The object is
+## additive -- a save written before it existed simply loads with no resume point.
+func _player_transform_dictionary() -> Dictionary:
+	return {
+		"has_saved_position": has_saved_position,
+		"world_id": player_world_id,
+		"position": [player_position.x, player_position.y, player_position.z],
+		"rotation_y": player_rotation_y,
 	}
 
 
@@ -334,6 +362,9 @@ func apply_save(data: Dictionary) -> void:
 	if typeof(stored_trail) == TYPE_DICTIONARY:
 		word_trail = (stored_trail as Dictionary).duplicate(true)
 
+	_apply_player_transform(data.get("player_transform", {}))
+	_backfill_activity_records()
+
 	_reconcile_unlocks()
 	journey_complete = is_journey_complete()
 	profile_changed.emit()
@@ -374,6 +405,9 @@ func reset_progress() -> void:
 	session_results.clear()
 	home_word_corner.clear()
 	word_trail.clear()
+	# A reset is the one flow allowed to drop the resume point, so a new game really does
+	# start at the village spawn instead of wherever the previous learner stopped.
+	clear_player_position()
 	active_session_id = ""
 	journey_complete = false
 	unlocked_locations = []
@@ -383,6 +417,100 @@ func reset_progress() -> void:
 		unlocked_locations = ["home"]
 	profile_changed.emit()
 	progression_changed.emit()
+
+
+# --- player position ---------------------------------------------------------
+
+## Records where the learner is standing, and writes it through the same single save path as
+## every other piece of progression.
+##
+## This is the only method that writes a position, so the file can never hold a transform
+## from two competing writers. A transform that cannot be real (NaN, infinity, an absurd
+## magnitude, a missing world id) is rejected *without* touching the stored one, so corrupt
+## input can never erase a good resume point. Bounds inside a world are not checked here:
+## only the world knows them, and it validates before calling.
+func save_player_position(position: Vector3, rotation_y: float, world_id: String) -> bool:
+	var clean_world: String = world_id.strip_edges()
+	if clean_world.is_empty() or not is_valid_player_position(position, rotation_y):
+		push_warning("[GameState] Rejected an invalid player position; keeping the previous one.")
+		return false
+	player_position = position
+	player_rotation_y = wrapf(rotation_y, -PI, PI)
+	player_world_id = clean_world
+	has_saved_position = true
+	return save_progress()
+
+
+## True when `position` and `rotation_y` are numbers a body could actually occupy. Only
+## non-finite values and magnitudes no world in this game produces are rejected.
+static func is_valid_player_position(position: Vector3, rotation_y: float) -> bool:
+	if not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
+		return false
+	if not is_finite(rotation_y):
+		return false
+	return (
+		absf(position.x) <= MAX_TRANSFORM_EXTENT
+		and absf(position.y) <= MAX_TRANSFORM_EXTENT
+		and absf(position.z) <= MAX_TRANSFORM_EXTENT
+	)
+
+
+## The stored transform for `world_id`, or {} when there is none, when it was saved in a
+## different world, or when it is not a usable transform. Callers treat {} as "use the
+## default spawn", which is what keeps a first-time or corrupted player in a safe place.
+func saved_player_position(world_id: String) -> Dictionary:
+	if not has_saved_position or player_world_id != world_id:
+		return {}
+	if not is_valid_player_position(player_position, player_rotation_y):
+		return {}
+	return {"position": player_position, "rotation_y": player_rotation_y}
+
+
+## Drops the resume point. Only a real new-game/reset may do this: leaving the village,
+## opening an overlay or reselecting the same character must never call it.
+func clear_player_position() -> void:
+	player_position = Vector3.ZERO
+	player_rotation_y = 0.0
+	player_world_id = ""
+	has_saved_position = false
+
+
+## Reads the stored transform back out of a save payload. Anything missing, malformed or
+## out of range leaves the resume point cleared, which is the same state as a fresh profile
+## and therefore falls back to the spawn instead of raising.
+func _apply_player_transform(stored: Variant) -> void:
+	clear_player_position()
+	if typeof(stored) != TYPE_DICTIONARY:
+		return
+	var data: Dictionary = stored
+	if not bool(data.get("has_saved_position", false)):
+		return
+	var world_id: String = str(data.get("world_id", "")).strip_edges()
+	if world_id.is_empty():
+		return
+	var rotation_value: Variant = data.get("rotation_y", 0.0)
+	if typeof(rotation_value) != TYPE_FLOAT and typeof(rotation_value) != TYPE_INT:
+		return
+	var raw: Variant = data.get("position", [])
+	if typeof(raw) != TYPE_ARRAY:
+		return
+	var coords: Array = raw
+	if coords.size() != 3:
+		return
+	for value: Variant in coords:
+		if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
+			return
+	var position: Vector3 = Vector3(
+		float(coords[0]), float(coords[1]), float(coords[2])
+	)
+	var rotation_y: float = float(rotation_value)
+	if not is_valid_player_position(position, rotation_y):
+		push_warning("[GameState] Ignoring a corrupt saved player position.")
+		return
+	player_position = position
+	player_rotation_y = wrapf(rotation_y, -PI, PI)
+	player_world_id = world_id
+	has_saved_position = true
 
 
 # --- Daily Tasks and Day 2-4 trail records -----------------------------------
@@ -500,6 +628,109 @@ func word_trail_completed(location_id: String) -> bool:
 	return word_trail_step_completed(location_id, "step4")
 
 
+## Activity ids an older build wrote to an additive one-off key instead of the canonical
+## `word_trail[location]["steps"][activity_id]` record every reader uses. Value is
+## `[location_id, activity_id]`.
+##
+## Those screens stored a real, fully-scored result -- it was simply saved where no hub,
+## progress view or Daily Task gate looks, so a finished activity read as "not started" and
+## the learner was asked to do it again. Nothing is invented by the backfill: it copies the
+## stored score and totals that the old key already holds.
+const LEGACY_STEP_KEYS: Dictionary = {
+	"road_activity1_learn": ["road", "step1"],
+	"road_activity2_explore": ["road", "step2"],
+	"road_activity3_simulate": ["road", "step3"],
+	"road_activity4_play": ["road", "step4"],
+}
+
+
+## Repairs saves written before every activity shared one completion shape. Runs on load,
+## never on save, and only fills a canonical record that is missing: a real canonical score
+## is always kept, so this can never lower a stored best or duplicate a reward.
+func _backfill_activity_records() -> void:
+	_backfill_word_trail_steps()
+
+
+func _backfill_word_trail_steps() -> void:
+	if word_trail.is_empty():
+		return
+	var trail: Dictionary = word_trail.duplicate(true)
+	var changed: bool = false
+	for legacy_key: String in LEGACY_STEP_KEYS:
+		var stored: Variant = trail.get(legacy_key, {})
+		if typeof(stored) != TYPE_DICTIONARY:
+			continue
+		var legacy: Dictionary = stored
+		if not bool(legacy.get("completed", false)):
+			continue
+		var ids: Array = LEGACY_STEP_KEYS[legacy_key]
+		var record: Dictionary = {
+			"completed": true,
+			"correct": _safe_int(legacy.get("score", legacy.get("correct", 0)), 0),
+			"total": _safe_int(legacy.get("total", 0), 0),
+			"attempts": maxi(_safe_int(legacy.get("attempts", 0), 1), 1),
+			"missed": _string_array(legacy.get("missed", [])),
+		}
+		if _fill_missing_step_record(trail, str(ids[0]), str(ids[1]), record):
+			changed = true
+	if changed:
+		word_trail = trail
+
+
+## Adds `record` at `trail[location]["steps"][step_id]` unless a completed record is already
+## there. Returns true when the trail was changed.
+func _fill_missing_step_record(
+	trail: Dictionary, location_id: String, step_id: String, record: Dictionary
+) -> bool:
+	var existing_entry: Variant = trail.get(location_id, {})
+	var per_location: Dictionary = (
+		existing_entry.duplicate(true) if typeof(existing_entry) == TYPE_DICTIONARY else {}
+	)
+	var existing_steps: Variant = per_location.get("steps", {})
+	var steps: Dictionary = (
+		existing_steps.duplicate(true) if typeof(existing_steps) == TYPE_DICTIONARY else {}
+	)
+	var current: Variant = steps.get(step_id, {})
+	if typeof(current) == TYPE_DICTIONARY and bool((current as Dictionary).get("completed", false)):
+		return false
+	steps[step_id] = record
+	per_location["steps"] = steps
+	trail[location_id] = per_location
+	return true
+
+
+static func _string_array(value: Variant) -> Array:
+	var out: Array = []
+	if typeof(value) != TYPE_ARRAY:
+		return out
+	for entry: Variant in value:
+		out.append(str(entry))
+	return out
+
+
+## Safe integer conversion for legacy/canonical save values. Accepts ints, floats,
+## bools and numeric strings; returns `default` for null, empty/malformed strings,
+## and unexpected container/object Variants so a bad field never crashes load.
+static func _safe_int(value: Variant, default: int = 0) -> int:
+	match typeof(value):
+		TYPE_INT:
+			return int(value)
+		TYPE_FLOAT:
+			var f: float = float(value)
+			if is_nan(f) or is_inf(f):
+				return default
+			return int(f)
+		TYPE_BOOL:
+			return 1 if bool(value) else 0
+		TYPE_STRING:
+			var s: String = str(value).strip_edges()
+			if s.is_empty() or not s.is_valid_float():
+				return default
+			return int(float(s))
+		_:
+			return default
+
+
 ## Records one finished Day 2-4 step. Step completion alone never calls record_attempt(),
 ## so finishing LEARN/EXPLORE/SIMULATE cannot unlock the next location.
 func record_word_trail_step(
@@ -510,9 +741,9 @@ func record_word_trail_step(
 	var existing: Dictionary = word_trail_step(location_id, step_id)
 	var record: Dictionary = {
 		"completed": true,
-		"correct": maxi(int(existing.get("correct", 0)), correct),
+		"correct": maxi(_safe_int(existing.get("correct", 0), 0), correct),
 		"total": total,
-		"attempts": int(existing.get("attempts", 0)) + 1,
+		"attempts": _safe_int(existing.get("attempts", 0), 0) + 1,
 		"missed": missed.duplicate(),
 	}
 	var trail: Dictionary = word_trail.duplicate(true)

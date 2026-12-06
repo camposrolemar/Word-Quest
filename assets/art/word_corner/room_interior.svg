@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original WQ Word Corner backdrop: a warm illustrated home interior.
+     Authored 16:9 (1280x720). No text, no characters, no baked UI. All shapes are plain
+     SVG so Godot's importer rasterises them at build time; nothing needs Vulkan. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF3D8"/><stop offset="0.6" stop-color="#FFE7C2"/><stop offset="1" stop-color="#F7D6A8"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D7A674"/><stop offset="1" stop-color="#B8804E"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6FC2EE"/><stop offset="1" stop-color="#CDEEFF"/>
+    </linearGradient>
+    <linearGradient id="curtain" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#F6A7A0"/><stop offset="0.5" stop-color="#E88486"/><stop offset="1" stop-color="#D36C76"/>
+    </linearGradient>
+    <linearGradient id="sofa" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7BC0BE"/><stop offset="1" stop-color="#4F9B9E"/>
+    </linearGradient>
+    <linearGradient id="door" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C98B54"/><stop offset="1" stop-color="#9C6136"/>
+    </linearGradient>
+    <linearGradient id="light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF7D2" stop-opacity="0.55"/><stop offset="1" stop-color="#FFF7D2" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#6B4528" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- wall and warm light -->
+    <rect x="0" y="0" width="1280" height="560" fill="url(#wall)" stroke="none"/>
+    <polygon points="150,80 470,80 760,560 330,560" fill="url(#light)" stroke="none"/>
+    <!-- wall trim and floor -->
+    <rect x="0" y="520" width="1280" height="40" fill="#F1D2A6"/>
+    <rect x="0" y="556" width="1280" height="164" fill="url(#floor)" stroke="none"/>
+    <path d="M0 610 H1280 M0 668 H1280 M160 556 L100 720 M460 556 L430 720 M760 556 L790 720 M1060 556 L1140 720"
+          fill="none" stroke="#A57245" stroke-width="3" opacity="0.55"/>
+    <!-- rug -->
+    <ellipse cx="660" cy="662" rx="360" ry="46" fill="#F2B08E" stroke="none" opacity="0.8"/>
+    <ellipse cx="660" cy="662" rx="318" ry="34" fill="#FFE0B8" stroke="none" opacity="0.9"/>
+    <!-- big window with scenery -->
+    <rect x="60" y="92" width="318" height="266" rx="12" fill="#FFF8E8"/>
+    <rect x="76" y="108" width="286" height="234" rx="8" fill="url(#sky)"/>
+    <circle cx="300" cy="158" r="34" fill="#FFE07A" stroke="none"/>
+    <path d="M76 286 Q140 232 206 284 Q260 244 362 290 L362 342 L76 342 Z" fill="#79B86E" stroke="none"/>
+    <path d="M76 312 Q180 274 268 312 Q320 292 362 314 L362 342 L76 342 Z" fill="#4F9C5C" stroke="none"/>
+    <g fill="#FFFFFF" stroke="none" opacity="0.92">
+      <ellipse cx="140" cy="150" rx="30" ry="15"/><ellipse cx="164" cy="144" rx="22" ry="17"/>
+      <ellipse cx="252" cy="190" rx="24" ry="12"/><ellipse cx="272" cy="185" rx="18" ry="14"/>
+    </g>
+    <path d="M219 108 V342 M76 224 H362" fill="none" stroke="#FFF8E8" stroke-width="10"/>
+    <rect x="60" y="92" width="318" height="266" rx="12" fill="none"/>
+    <!-- curtains with folds -->
+    <path d="M50 82 Q86 90 96 132 Q104 220 88 362 Q62 366 40 356 Q56 230 50 82 Z" fill="url(#curtain)"/>
+    <path d="M388 82 Q352 90 342 132 Q334 220 350 362 Q376 366 398 356 Q382 230 388 82 Z" fill="url(#curtain)"/>
+    <path d="M70 100 Q82 210 70 350 M368 100 Q356 210 368 350" fill="none" stroke="#C45F6E" stroke-width="4" opacity="0.7"/>
+    <rect x="34" y="76" width="370" height="18" rx="9" fill="#A96B3C"/>
+    <rect x="48" y="356" width="342" height="16" rx="8" fill="#A96B3C"/>
+    <!-- small plant on the window sill -->
+    <path d="M300 340 h34 l-5 26 h-24 z" fill="#D98B6A"/>
+    <path d="M317 340 Q296 316 300 300 Q320 306 317 340 M317 340 Q338 316 334 300 Q316 308 317 340" fill="#5FA85E" stroke="#3F7A45" stroke-width="3"/>
+    <!-- framed picture and wall clock -->
+    <rect x="430" y="118" width="128" height="100" rx="8" fill="#B97A45"/>
+    <rect x="442" y="130" width="104" height="76" rx="4" fill="#DFF1F7"/>
+    <path d="M442 182 Q476 148 506 182 Q526 162 546 184 L546 206 L442 206 Z" fill="#76B46F" stroke="none"/>
+    <circle cx="522" cy="152" r="13" fill="#FFD76E" stroke="none"/>
+    <circle cx="1046" cy="128" r="40" fill="#FFF7E6"/>
+    <circle cx="1046" cy="128" r="40" fill="none"/>
+    <path d="M1046 128 V100 M1046 128 L1068 140" fill="none" stroke-width="5"/>
+    <circle cx="1046" cy="128" r="5" fill="#D9904F"/>
+    <!-- decorative wall shelf with books and small plant -->
+    <rect x="786" y="182" width="180" height="14" rx="7" fill="#B57A47"/>
+    <rect x="804" y="140" width="20" height="42" rx="3" fill="#E97C74"/>
+    <rect x="828" y="148" width="18" height="34" rx="3" fill="#6FA9D4"/>
+    <rect x="850" y="136" width="22" height="46" rx="3" fill="#F2C35F"/>
+    <path d="M916 182 l-4 -28 h30 l-4 28 z" fill="#E49A72"/>
+    <path d="M931 154 Q912 136 916 122 Q934 128 931 154 M931 154 Q950 136 946 122 Q930 128 931 154" fill="#66A865" stroke="#3F7A45" stroke-width="3"/>
+    <!-- detailed door on the right -->
+    <rect x="1096" y="66" width="150" height="492" rx="10" fill="#8A5732"/>
+    <rect x="1108" y="78" width="126" height="468" rx="6" fill="url(#door)"/>
+    <rect x="1124" y="106" width="94" height="150" rx="8" fill="#DCAB72"/>
+    <rect x="1124" y="282" width="94" height="150" rx="8" fill="#DCAB72"/>
+    <rect x="1124" y="458" width="94" height="66" rx="8" fill="#DCAB72"/>
+    <path d="M1124 132 H1218 M1124 230 H1218 M1124 308 H1218 M1124 406 H1218" fill="none" stroke="#B8804E" stroke-width="3"/>
+    <circle cx="1206" cy="366" r="11" fill="#FFD873"/>
+    <ellipse cx="1172" cy="562" rx="84" ry="14" fill="#C58F5C" stroke="none"/>
+    <!-- blue school bag with a yellow star; lifted beside the door so the card row
+         never hides it -->
+    <g transform="translate(120,-170)">
+      <ellipse cx="1022" cy="520" rx="66" ry="12" fill="#8B5B38" stroke="none" opacity="0.35"/>
+      <path d="M970 400 Q1024 382 1078 400 L1092 512 Q1024 532 956 512 Z" fill="#3F78C4"/>
+      <path d="M970 400 Q1024 382 1078 400 L1072 438 Q1024 452 976 438 Z" fill="#5C97DE"/>
+      <path d="M988 398 Q990 360 1024 360 Q1058 360 1060 398" fill="none" stroke="#2E5D9C" stroke-width="12"/>
+      <rect x="976" y="454" width="96" height="34" rx="10" fill="#356BB0"/>
+      <polygon points="1024,452 1033,470 1053,472 1038,485 1043,504 1024,494 1005,504 1010,485 995,472 1015,470"
+               fill="#FFD34E" stroke="#C98B24" stroke-width="3"/>
+    </g>
+    <!-- cozy sofa with pillows -->
+    <ellipse cx="196" cy="520" rx="180" ry="18" fill="#8C613F" stroke="none" opacity="0.3"/>
+    <rect x="40" y="370" width="300" height="130" rx="34" fill="url(#sofa)"/>
+    <rect x="54" y="336" width="272" height="96" rx="30" fill="#8FD1CC"/>
+    <rect x="26" y="386" width="74" height="112" rx="28" fill="#4E9B9D"/>
+    <rect x="282" y="386" width="74" height="112" rx="28" fill="#4E9B9D"/>
+    <rect x="80" y="352" width="104" height="80" rx="18" fill="#FFC17A"/>
+    <rect x="194" y="352" width="104" height="80" rx="18" fill="#F49BA5"/>
+    <path d="M90 368 L172 416 M172 368 L90 416" fill="none" stroke="#E9A15F" stroke-width="3" opacity="0.7"/>
+    <circle cx="246" cy="392" r="13" fill="#FFF1B8" stroke="#D9828F" stroke-width="3"/>
+    <rect x="60" y="498" width="20" height="30" rx="5" fill="#7A4E30"/>
+    <rect x="300" y="498" width="20" height="30" rx="5" fill="#7A4E30"/>
+    <!-- small wooden table with books and a vase -->
+    <ellipse cx="566" cy="524" rx="102" ry="12" fill="#9A6B45" stroke="none" opacity="0.3"/>
+    <rect x="482" y="450" width="168" height="18" rx="9" fill="#C78C55"/>
+    <rect x="498" y="468" width="16" height="56" rx="5" fill="#A96F3E"/>
+    <rect x="618" y="468" width="16" height="56" rx="5" fill="#A96F3E"/>
+    <rect x="506" y="422" width="70" height="28" rx="5" fill="#6FA9D4"/>
+    <rect x="512" y="410" width="64" height="12" rx="4" fill="#F3C46B"/>
+    <path d="M606 450 l-6 -36 h30 l-6 36 z" fill="#E48E83"/>
+    <path d="M621 414 Q604 392 610 376 Q628 384 621 414 M621 414 Q640 392 636 376 Q620 384 621 414" fill="#64A964" stroke="#3F7A45" stroke-width="3"/>
+    <!-- tall floor plant in the corner -->
+    <path d="M724 532 l-12 -70 h64 l-12 70 z" fill="#D98F68"/>
+    <path d="M758 462 Q706 418 720 346 Q766 382 758 462 M758 462 Q814 420 798 348 Q758 384 758 462 M758 462 Q742 398 760 338 Q776 398 758 462"
+          fill="#5DA85E" stroke="#3F7A45" stroke-width="4"/>
+  </g>
+</svg>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original WQ picture clue: a red bag for "The bag is red." 160x160, transparent. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <defs>
+    <linearGradient id="redbag" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#F47A70"/><stop offset="1" stop-color="#C6423E"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#5A3620" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="80" cy="146" rx="52" ry="9" fill="#8B5B38" stroke="none" opacity="0.25"/>
+    <path d="M54 46 Q80 34 106 46 L118 140 Q80 150 42 140 Z" fill="url(#redbag)"/>
+    <path d="M54 46 Q80 34 106 46 L102 68 Q80 76 58 68 Z" fill="#F9A29A"/>
+    <path d="M64 44 Q66 20 80 20 Q94 20 96 44" fill="none" stroke="#9C302C" stroke-width="10"/>
+    <rect x="50" y="90" width="60" height="28" rx="9" fill="#B83834"/>
+    <polygon points="80,88 86,102 102,104 90,115 94,131 80,123 66,131 70,115 58,104 74,102"
+             fill="#FFD34E" stroke="#C98B24" stroke-width="3"/>
+  </g>
+</svg>

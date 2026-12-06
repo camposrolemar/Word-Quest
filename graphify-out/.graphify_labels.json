@@ -87,7 +87,7 @@
   "85": "`INTERACT_RANGE`, which would open the prompt on the first frame.",
   "86": "is a hard edge, not a gradient across the roadway.",
   "87": "is *inside* the shell -- see ROOF_6X8_RIDGE_TOP_Y.",
-  "88": "its signpost on the west shoulder.",
+  "88": "reaches the Church only after finishing the activity.",
   "89": "its start normal times the radius, which is the only fact the sampler needs.",
   "90": "keep the build code below readable.",
   "91": "keeps the shoreline from reading as a drawn circle.",
@@ -157,5 +157,14 @@
   "155": "their StyleBox drop shadows are UI chrome, not 3D shadows, so they must stay untouched.",
   "156": "collections",
   "157": "numpy",
-  "158": "pil"
+  "158": "pil",
+  "159": "Project Stability Checkpoint — 2026-11-22",
+  "160": "Defect: TitleScreen settings/sound buttons below touch minimum at small landscape sizes",
+  "161": "Defect: Activity overlay hosts HomeActivitySelect.tscn where ActivitySession.tscn is expected",
+  "162": "Natural-Walk Checkpoint — 2026-11-22",
+  "163": "_write_helper.py",
+  "164": "WORD_QUEST_UI_UX_QA_CHECKLIST.md",
+  "165": "WORD_QUEST_UI_UX_STANDARD.md",
+  "166": "WORD_QUEST_UI_UX_WORKFLOW.md",
+  "167": "README.md"
 }

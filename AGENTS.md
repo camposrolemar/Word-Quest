@@ -255,9 +255,34 @@ framework installed yet (GUT would need explicit approval to add).
 # Run the main scene headlessly for a short window (smoke test)
 & "C:\dev\godot\Godot.exe" --headless --path "C:\Maglambing-Word-Quest" --quit-after 5
 
-# Run an ad-hoc test script
-& "C:\dev\godot\Godot.exe" --headless --path "C:\Maglambing-Word-Quest" --script res://scripts/tests/run_tests.gd
+# Run the full suite in isolated test mode (the ONLY supported way: without the
+# isolation argument the runner refuses to run and writes nothing)
+& "C:\dev\godot\Godot.exe" --headless --path "C:\Maglambing-Word-Quest" `
+    --script res://scripts/tests/run_tests.gd -- --test-save-suite=full
+
+# Run one test script or harness in isolation
+& "C:\dev\godot\Godot.exe" --headless --path "C:\Maglambing-Word-Quest" `
+    --script res://scripts/tests/test_player_position.gd `
+    -- --test-save-dir=user://__test_saves__/player_position/local
 ```
+
+### 9.1 Save isolation (mandatory)
+
+- **Production profile:** `user://word_quest_save.json`. Only a normal game launch may write it.
+- **Test saves:** `user://__test_saves__/<suite>/<run id>/`. `SaveSystem` resolves that path in
+  `_init()`, from `-- --test-save-suite=<suite>` or `-- --test-save-dir=<dir>`, before any save
+  file is opened. No second save system exists.
+- **Hard guard:** while test mode is active `SaveSystem` refuses every read, write and delete
+  outside `user://__test_saves__/`, so a script that reassigns `save_path` still cannot reach the
+  player's profile.
+- **Fail closed:** automation started without either argument is write-locked and refuses all
+  save I/O, and `run_tests.gd` exits before running anything. `TestSaveGuard` then reports a
+  failure. There is no silent fallback to the production save.
+- **Read-only exception:** `-- --allow-production-read` permits *reading* the production profile
+  and nothing else; `scripts/tests/production_readonly_probe.gd` is the only user.
+- **Fixtures:** synthetic identities only (`TEST_PLAYER_ONLY`). Never use a real learner's name.
+- **Cleanup:** a green run deletes only its own run directory under `user://__test_saves__/`; a
+  failed run keeps it for debugging. Production data and the parent folder are never removed.
 
 Required before calling any phase complete:
 

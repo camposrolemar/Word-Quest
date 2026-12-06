@@ -50,7 +50,37 @@ const HOSTED_SCREENS: Array[String] = [
 	"res://scenes/ui/LocationPreview.tscn",
 	"res://scenes/ui/HomeActivitySelect.tscn",
 	"res://scenes/ui/HomeWordCorner.tscn",
+	# Session 1 HOME / LEARN opens this lesson from the hub. It is a hosted screen, not a
+	# place change: leaving it out made the router close the overlay and drop the player
+	# back in the village instead of showing the lesson.
+	"res://scenes/ui/WordCornerActivity.tscn",
+	"res://scenes/ui/WordCornerExplore.tscn",
+	"res://scenes/ui/WordCornerSimulate.tscn",
+	# Session 1 HOME / PLAY opens the two-part Home Word Hunt as its own screen.
+	"res://scenes/ui/WordCornerPlay.tscn",
 	"res://scenes/ui/WordTrailSession.tscn",
+	# Session 2 ROAD / Activity 1 LEARN opens the Safe Road Word Trail as its own screen.
+	"res://scenes/ui/SafeRoadWordTrail.tscn",
+	"res://scenes/ui/SafeRoadExplore.tscn",
+	"res://scenes/ui/SafeRoadSimulate.tscn",
+	# Session 2 ROAD / Activity 4 PLAY: The Safe Road Word Trail.
+	"res://scenes/ui/SafeRoadPlay.tscn",
+	# Session 3 CHURCH / Activity 1 LEARN: Church Word Path.
+	"res://scenes/ui/ChurchWordPath.tscn",
+	# Session 3 CHURCH / Activity 2 EXPLORE: Church Word Match.
+	"res://scenes/ui/ChurchWordMatch.tscn",
+	# Session 3 CHURCH / Activity 3 SIMULATE: The Kindness Words at Church.
+	"res://scenes/ui/ChurchKindnessWords.tscn",
+	# Session 3 CHURCH / Activity 4 PLAY: The Kindness Words at Church.
+	"res://scenes/ui/ChurchKindnessPlay.tscn",
+	# Session 4 SARI-SARI STORE / Activity 1 LEARN: Store Word Cards.
+	"res://scenes/ui/SariSariWordCards.tscn",
+	# Session 4 SARI-SARI STORE / Activity 2 EXPLORE: Complete the Store Messages.
+	"res://scenes/ui/SariSariStoreMessages.tscn",
+	# Session 4 SARI-SARI STORE / Activity 3 SIMULATE: Customer and Storekeeper Dialogue.
+	"res://scenes/ui/SariSariStoreDialogue.tscn",
+	# Session 4 SARI-SARI STORE / Activity 4 PLAY: Return-the-Purse Mission.
+	"res://scenes/ui/SariSariReturnPurse.tscn",
 ]
 
 ## Hosted screens whose own buttons already return the learner to the village. The prototype
@@ -61,7 +91,35 @@ const SELF_NAVIGATING_SCREENS: Array[String] = [
 	"res://scenes/ui/LocationPreview.tscn",
 	"res://scenes/ui/HomeActivitySelect.tscn",
 	"res://scenes/ui/HomeWordCorner.tscn",
+	# Session 1 HOME / LEARN opens this lesson from the hub. It is a hosted screen, not a
+	# place change: leaving it out made the router close the overlay and drop the player
+	# back in the village instead of showing the lesson.
+	"res://scenes/ui/WordCornerActivity.tscn",
+	"res://scenes/ui/WordCornerExplore.tscn",
+	"res://scenes/ui/WordCornerSimulate.tscn",
+	"res://scenes/ui/WordCornerPlay.tscn",
 	"res://scenes/ui/WordTrailSession.tscn",
+	"res://scenes/ui/SafeRoadWordTrail.tscn",
+	"res://scenes/ui/SafeRoadExplore.tscn",
+	"res://scenes/ui/SafeRoadSimulate.tscn",
+	# Session 2 ROAD / Activity 4 PLAY: The Safe Road Word Trail.
+	"res://scenes/ui/SafeRoadPlay.tscn",
+	# Session 3 CHURCH / Activity 1 LEARN: Church Word Path.
+	"res://scenes/ui/ChurchWordPath.tscn",
+	# Session 3 CHURCH / Activity 2 EXPLORE: Church Word Match.
+	"res://scenes/ui/ChurchWordMatch.tscn",
+	# Session 3 CHURCH / Activity 3 SIMULATE: The Kindness Words at Church.
+	"res://scenes/ui/ChurchKindnessWords.tscn",
+	# Session 3 CHURCH / Activity 4 PLAY: The Kindness Words at Church.
+	"res://scenes/ui/ChurchKindnessPlay.tscn",
+	# Session 4 SARI-SARI STORE / Activity 1 LEARN: Store Word Cards.
+	"res://scenes/ui/SariSariWordCards.tscn",
+	# Session 4 SARI-SARI STORE / Activity 2 EXPLORE: Complete the Store Messages.
+	"res://scenes/ui/SariSariStoreMessages.tscn",
+	# Session 4 SARI-SARI STORE / Activity 3 SIMULATE: Customer and Storekeeper Dialogue.
+	"res://scenes/ui/SariSariStoreDialogue.tscn",
+	# Session 4 SARI-SARI STORE / Activity 4 PLAY: Return-the-Purse Mission.
+	"res://scenes/ui/SariSariReturnPurse.tscn",
 ]
 
 var _screen: Control = null

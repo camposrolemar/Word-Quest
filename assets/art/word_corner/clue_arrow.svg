@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Word Corner picture clue: a proper right-pointing arrow. 128x128, transparent. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF7A6B"/><stop offset="1" stop-color="#D9483F"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#5A3620" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M14 50 H74 V32 Q74 26 80 30 L116 60 Q121 64 116 68 L80 98 Q74 102 74 96 V78 H14 Q8 78 8 72 V56 Q8 50 14 50 Z" fill="url(#red)"/>
+    <path d="M20 58 H72" fill="none" stroke="#FFB0A4" stroke-width="5" opacity="0.75"/>
+    <path d="M88 52 L108 64 L88 76" fill="none" stroke="#B93A34" stroke-width="4" opacity="0.7"/>
+  </g>
+</svg>

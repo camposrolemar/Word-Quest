@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://bqskirtswingpanel"]
+
+[ext_resource type="Script" path="res://scripts/preview/girl_skirt_refine/swing_panel_capture.gd" id="1_swing_capture"]
+
+[node name="SwingPanelCapture" type="Node3D"]
+script = ExtResource("1_swing_capture")

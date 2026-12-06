@@ -1,19 +1,22 @@
 class_name TestSaveGuard
 extends RefCounted
-## Keeps one automated run's save writes out of the player's real profile.
+## One automated run's disposable save directory.
 ##
-## Audit finding M4: the test suite and the screenshot tools drive the real `GameState`, and
-## `GameState.record_attempt()` autosaves. Running the suite therefore rewrote
-## `user://word_quest_save.json`, and `test_save_migration` wrote corrupt fixtures to that same
-## path and then deleted it. This guard is the one place that decides where an automated run
-## writes: a disposable file under `user://test_saves/`, removed on entry (so a killed run
-## cannot make the next one depend on stale data) and again on exit.
+## ROOT CAUSE THIS FIXES
+## The guard used to be advisory: it repointed `SaveSystem.save_path` at a disposable file in
+## its constructor and handed that path *back* in `finish()`. `finish()` ran while the scenes
+## under test were still alive, so freeing them (or quitting the tree) ran
+## `VillageWorld._exit_tree()`, which saved the test's synthetic profile through the restored
+## path -- the player's real save. That is exactly how a QA run renamed the registered learner
+## and overwrote their resume point.
 ##
-## The save file this run inherited is only ever *read*, and only to prove it was left alone:
-## `finish()` re-measures its size and SHA-256 and compares them with what was there when the
-## guard was created. For a standalone test that inherited file is the player's real profile;
-## for a test nested inside the runner it is the runner's own disposable file, and the runner's
-## guard covers the real one. Nothing here restores, rewrites, or fabricates any profile.
+## Isolation is now decided once, in `SaveSystem._init()`, from the command line, before any
+## file is opened. This class only *narrows* that already-isolated path to one suite directory,
+## and `finish()` hands the path back to the isolated directory -- never to production.
+##
+## A guard created in a process with no isolated directory does not fall back to the player's
+## profile: it locks the save layer so every read and write is refused. Missing isolation
+## therefore fails closed, loudly, before anything can be persisted.
 ##
 ## Usage -- construct first, finish on every exit path:
 ##   var _save: TestSaveGuard = TestSaveGuard.new("test_village_flow")
@@ -21,22 +24,23 @@ extends RefCounted
 ##   if not _save.finish():
 ##       _failures += 1
 ##
-## Guards nest: `finish()` hands `SaveSystem.save_path` back to whatever it held before, so a
-## runner-level guard survives a test that opens its own.
+## Guards nest: `finish()` restores whatever isolated path it inherited, so a guard inside the
+## test runner leaves the runner writing to its own directory.
 ##
 ## `SaveSystem` is looked up through the running SceneTree rather than named directly. A test
 ## started with `--script` is compiled before autoload singletons are registered, so naming an
 ## autoload here would fail to compile exactly the tests this class exists to protect.
 
-## Disposable files live in their own folder so a developer can tell at a glance what is not
-## a real profile, and so cleanup can remove the folder once it is empty.
-const DIR: String = "user://test_saves"
+const FILE_NAME: String = "word_quest_save.json"
 
-## The disposable file this run writes. Nothing else may touch it.
+## The suite directory this guard owns: `<isolated dir>/<owner>`.
+var dir: String = ""
+## The file it writes, inside `dir`.
 var path: String = ""
 
 var _system: Node = null
 var _inherited_path: String = ""
+var _inherited_dir: String = ""
 var _inherited_before: Dictionary = {}
 var _active: bool = false
 
@@ -46,25 +50,49 @@ func _init(owner: String) -> void:
 	if _system == null:
 		push_error("save guard: SaveSystem is unavailable, so this run is NOT isolated.")
 		return
+	if not bool(_system.call("test_isolated")):
+		var reason: String = (
+			"save guard: '%s' is running without an isolated save directory. Pass "
+			% owner
+			+ "'-- --test-save-dir=user://__test_saves__/<suite>/<run>' (or "
+			+ "--test-save-suite=<suite>). Every save read and write is refused for this run."
+		)
+		_system.call("lock_writes", reason)
+		return
 	_inherited_path = str(_system.get("save_path"))
+	_inherited_dir = str(_system.get("test_dir"))
 	_inherited_before = _measure(_inherited_path)
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
-	path = "%s/%s.json" % [DIR, _slug(owner)]
-	# Entry-time removal: a run must never inherit the previous run's profile, whether that
-	# run passed, failed, or was killed before it could clean up.
+	dir = "%s/%s" % [str(_system.get("test_dir")), _slug(owner)]
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	path = "%s/%s" % [dir, FILE_NAME]
+	# Entry-time removal: a run must never inherit the previous run's profile, whether that run
+	# passed, failed, or was killed before it could clean up.
 	_remove(path)
-	_system.set("save_path", path)
+	if not bool(_system.call("use_test_directory", dir)):
+		push_error("save guard: could not move the save into '%s'." % dir)
+		dir = ""
+		path = ""
+		return
 	_active = true
+	print("save: writing only to '%s' (the player's save is untouched)" % path)
 
 
-## Deletes the disposable file, hands `SaveSystem` back to its previous path, and returns
-## true only when the inherited save file is byte-identical to how this run found it.
+func is_active() -> bool:
+	return _active
+
+
+## Deletes the disposable file, hands `SaveSystem` back to the isolated path it inherited, and
+## returns true only when that inherited save is byte-identical to how this run found it.
 func finish() -> bool:
 	if not _active:
 		return false
 	_remove(path)
-	_system.set("save_path", _inherited_path)
 	_active = false
+	var restored: bool = false
+	if not _inherited_dir.is_empty():
+		restored = bool(_system.call("use_test_directory", _inherited_dir))
+	if not restored:
+		_system.set("save_path", _inherited_path)
 	var after: Dictionary = _measure(_inherited_path)
 	var unchanged: bool = (
 		bool(after.get("exists", false)) == bool(_inherited_before.get("exists", false))
@@ -73,11 +101,11 @@ func finish() -> bool:
 	)
 	if not unchanged:
 		push_error(
-			"save guard: the inherited save '%s' changed during this run (before=%s after=%s)"
+			"save guard: the save this run inherited ('%s') changed during the run (before=%s after=%s)"
 			% [_inherited_path, str(_inherited_before), str(after)]
 		)
 		return false
-	_remove_dir_if_empty()
+	_remove_dir_if_empty(dir)
 	print("save: inherited save untouched (%s, %d bytes, sha256 %s)" % [
 		"present" if bool(after.get("exists", false)) else "absent",
 		int(after.get("size", 0)),
@@ -95,7 +123,7 @@ static func _find_save_system() -> Node:
 
 static func _slug(owner: String) -> String:
 	var slug: String = owner.strip_edges().to_lower()
-	for bad: String in ["/", "\\", ":", " ", ".", "\t"]:
+	for bad: String in ["/", "\\", ":", " ", ".", "\t", "\n", "\r", "\""]:
 		slug = slug.replace(bad, "_")
 	return slug if not slug.is_empty() else "run"
 
@@ -106,16 +134,20 @@ static func _remove(target: String) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(target))
 
 
-## Removes the shared folder once the last guard has cleaned up. A folder that still holds
-## another guard's file is left alone, and a missing folder is not an error.
-static func _remove_dir_if_empty() -> void:
-	var absolute: String = ProjectSettings.globalize_path(DIR)
+## Removes this guard's own directory once it is empty. A directory that still holds another
+## guard's data is left alone, and is never deleted recursively.
+static func _remove_dir_if_empty(target: String) -> void:
+	if target.is_empty():
+		return
+	var absolute: String = ProjectSettings.globalize_path(target)
 	if not DirAccess.dir_exists_absolute(absolute):
 		return
 	var folder: DirAccess = DirAccess.open(absolute)
 	if folder == null:
 		return
-	if folder.get_files().is_empty() and folder.get_directories().is_empty():
+	var empty: bool = folder.get_files().is_empty() and folder.get_directories().is_empty()
+	folder = null
+	if empty:
 		DirAccess.remove_absolute(absolute)
 
 

@@ -136,7 +136,8 @@ static func _blend_rotations(
 		walk.track_insert_key(
 			out_track,
 			_phase_time(walk.length, float(sample) / float(count), warp),
-			posed.slerp(target, weight)
+			# Keep every key unit length: repeated slerps drift a few ULPs.
+			posed.slerp(target, weight).normalized()
 		)
 	# Close the loop with the first key's own value, so a cycle wraps without a seam.
 	var closing: Quaternion = walk.track_get_key_value(out_track, 0)

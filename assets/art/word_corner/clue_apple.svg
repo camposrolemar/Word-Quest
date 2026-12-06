@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Word Corner picture clue: a red apple with a green leaf. 128x128, transparent. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="apple" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FF6D5F"/><stop offset="1" stop-color="#D63C3A"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#5A3620" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M64 40 C48 28 26 36 24 58 C20 84 38 108 58 108 C66 108 70 104 76 104 C82 104 86 108 94 108 C114 108 128 84 122 58 C120 36 96 26 80 40 Z" fill="url(#apple)"/>
+    <path d="M64 40 Q62 24 70 14" fill="none" stroke="#7A4A2A" stroke-width="7"/>
+    <path d="M70 24 Q94 10 104 26 Q86 40 70 24 Z" fill="#69B55E"/>
+    <path d="M74 28 Q90 22 98 26" fill="none" stroke="#3F7A45" stroke-width="3"/>
+    <ellipse cx="44" cy="60" rx="10" ry="15" fill="#FFFFFF" stroke="none" opacity="0.55" transform="rotate(-24 44 60)"/>
+  </g>
+</svg>

@@ -2,8 +2,8 @@ extends Node3D
 ## TEST-ONLY. Verifies the dedicated slow walk (`WalkStroll`, 1.2 m/s) and the hand-overs
 ## between the three movement states, for the production Boy and Girl independently.
 ##
-## This file does not touch the 5.0 m/s repair. It asks the production controller for the slow
-## gait, drives it through the real physics path, and measures the same things the 120-assertion
+## This file does not touch the travel walk's own suite. It asks the production controller for the
+## slow gait, drives it through the real physics path, and measures the same things the 120-assertion
 ## walk test measures: stance and swing, ankle lift, knee bend, arm/leg phase, loop seam, contact,
 ## planted-foot slip, pose continuity and every state transition.
 ##
@@ -22,11 +22,11 @@ const PLANT_BAND: float = 0.035
 const LIFT_MIN: float = 0.08
 const PLANT_MIN: float = 0.45
 const KNEE_RANGE_MIN: float = 25.0
-const STRIDE_MIN: float = 0.45
+const STRIDE_MIN: float = 0.50
 const STRIDE_MAX: float = 0.60
 ## At 2.4 steps/s three seconds holds ~7 steps in total, so each foot lands at least three times.
 const CONTACT_MIN: int = 3
-## Not loosened: these are the same bounds the 5.0 m/s suite uses.
+## Not loosened: these are the same bounds the travel-walk suite uses.
 const SLIP_P10_MAX: float = 0.35
 const SLIP_MEDIAN_MAX: float = 1.00
 const SLIP_TAIL_MAX: float = 2.50
@@ -41,10 +41,13 @@ const HIPS_BOB_MIN: float = 0.004
 const HIPS_BOB_MAX: float = 0.10
 const KNEE_AHEAD_MIN: float = 0.005
 const ARM_LEG_CORRELATION: float = 0.60
-## The two hand-over speeds. 2.4 is the slow clip's own cap (1.2 x 2.0); 6.5 is the existing
-## travel/sprint threshold the production controller already uses.
-const STROLL_TO_JOG: float = 2.4
-const JOG_TO_SPRINT: float = 6.5
+## The two hand-over speeds this suite crosses, restated from the production controller: the
+## slow/travel switch is the midpoint of the two cruise speeds (1.2 and 2.0 -> 1.6), and
+## travel/sprint is (JOG_SPEED + RUN_SPEED) * 0.5 (3.5 and 10.0 -> 6.75). It is no longer
+## (WALK_SPEED + RUN_SPEED) * 0.5: the optional jog gear now sits between the two, so a sprint
+## from the travel walk passes through the jog at 2.75 and reaches the run clip at 6.75.
+const STROLL_TO_JOG: float = 1.6
+const JOG_TO_SPRINT: float = 6.75
 const SPEED_SWITCH_TOLERANCE: float = 0.35
 
 var _failures: int = 0
@@ -119,7 +122,7 @@ func _run_character(entry: Dictionary) -> void:
 	_check(stroll_clip == Player3D.STROLL_CLIP_NAME,
 		"%s: resolves the dedicated slow walk (%s)" % [label, stroll_clip])
 	_check(jog_clip == "Walk",
-		"%s: the 5.0 m/s travel gait is still the repaired Walk (%s)" % [label, jog_clip])
+		"%s: the travel gait is still the authored Walk (%s)" % [label, jog_clip])
 	var forward: Vector3 = _model_forward(skeleton)
 	_check(forward.length() > 0.9, "%s: the model's forward axis is measurable" % label)
 	if stroll_clip == "":
@@ -198,7 +201,7 @@ func _run_character(entry: Dictionary) -> void:
 		])
 	_check(absf(playback - 1.0) <= PLAYBACK_TOLERANCE,
 		"%s: slow clip plays at its authored rate (%.2fx)" % [label, playback])
-	_check(absf(player.cycle_seconds() - 0.833) <= 0.05,
+	_check(absf(player.cycle_seconds() - 0.917) <= 0.05,
 		"%s: slow cycle is %.3f s (natural cadence)" % [label, player.cycle_seconds()])
 
 	await _sample_runtime(label, player, stroll_clip)
@@ -690,9 +693,10 @@ func _test_desktop_modifiers(
 		player.current_clip() == stroll_clip,
 		"%s: desktop CTRL walks the slow gait (%s)" % [label, player.current_clip()]
 	)
-	# Shift wins even while CTRL is held.
+	# Shift wins even while CTRL is held. With RUN at 10.0 m/s the jog/sprint hand-over is 6.75,
+	# so allow enough ramp frames for the avatar to actually cross it before checking the clip.
 	_key_event(KEY_SHIFT, true)
-	await _physics_frames(10)
+	await _physics_frames(30)
 	_check(
 		player.current_clip() == run_clip,
 		"%s: SHIFT overrides CTRL and sprints (%s)" % [label, player.current_clip()]

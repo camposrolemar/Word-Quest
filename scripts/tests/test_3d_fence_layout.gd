@@ -24,10 +24,14 @@ const FENCE_FILE_PREFIX: String = "Prop_WoodenFence"
 const EXPECTED_PANELS: Dictionary = {
 	"Cottage": 3,
 	"Store": 4,
-	"Church": 20,
+	# The churchyard fence and gate were removed with the Church redesign: the parish church
+	# stands open to the village behind its forecourt, with no fence and no invisible collision.
+	"Church": 0,
 	"Farm": 9,
 	"Gymnasium": 27,
-	"School": 44,
+	# School-owned wooden fences were removed as part of the MAGLAMBING INTEGRATED SCHOOL
+	# campus redesign; the school grounds are open and must not have invisible fence collision.
+	"School": 0,
 }
 
 var _checks: int = 0
@@ -108,13 +112,16 @@ func _test_gates() -> void:
 	# panel ray is the same crossing moved onto a solid bay.
 	_expect_blocked("cottage panel", Vector3(5.8, 0.45, 11.5), Vector3(5.8, 0.45, 12.5), true)
 	_expect_blocked("cottage gate", Vector3(8.0, 0.45, 11.4), Vector3(8.0, 0.45, 12.6), false)
-	_expect_blocked("church panel", Vector3(-15.5, 0.45, -27.8), Vector3(-15.5, 0.45, -28.8), true)
-	_expect_blocked("church gate", Vector3(-10.0, 0.45, -27.8), Vector3(-10.0, 0.45, -28.8), false)
+	# Former Church fence lines must be open: the redesign removed the fence and its gate.
+	_expect_blocked("church former west line", Vector3(-15.5, 0.45, -27.8), Vector3(-15.5, 0.45, -28.8), false)
+	_expect_blocked("church former gate line", Vector3(-10.0, 0.45, -27.8), Vector3(-10.0, 0.45, -28.8), false)
 	_expect_blocked("gymnasium panel", Vector3(6.45, 0.45, -84.9), Vector3(6.45, 0.45, -86.1), true)
 	_expect_blocked("gymnasium gate", Vector3(11.8, 0.45, -84.9), Vector3(11.8, 0.45, -86.1), false)
-	_expect_blocked("school west panel", Vector3(4.8, 0.45, -140.0), Vector3(6.0, 0.45, -140.0), true)
-	_expect_blocked("school west gate", Vector3(4.8, 0.45, -126.2), Vector3(6.0, 0.45, -126.2), false)
-	_expect_blocked("school south panel", Vector3(15.0, 0.45, -123.9), Vector3(15.0, 0.45, -125.1), true)
+	# Former School fence lines must be open (no invisible fence collision after campus redesign).
+	# Rays are placed on former fence lines but outside the new building footprints.
+	_expect_blocked("school former west line", Vector3(4.8, 0.45, -128.0), Vector3(6.0, 0.45, -128.0), false)
+	_expect_blocked("school former gate line", Vector3(4.8, 0.45, -126.2), Vector3(6.0, 0.45, -126.2), false)
+	_expect_blocked("school former south line", Vector3(15.0, 0.45, -123.9), Vector3(15.0, 0.45, -125.1), false)
 
 
 func _fences(root: Node3D) -> Array[MeshInstance3D]:

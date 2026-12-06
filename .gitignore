@@ -32,3 +32,7 @@ mono_crash.*.json
 
 # Agent tooling state that is machine-local, never project content.
 /.freebuff/
+
+# Beckett MCP runtime secrets/state (token files are machine-local).
+/.beckett/
+

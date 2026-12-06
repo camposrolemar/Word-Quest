@@ -1,8 +1,8 @@
 {
   ".opencode/opencode.json": {
-    "mtime": 1792827809.4975743,
-    "seen": 1793092427.4678953,
-    "ast_hash": "f2ae21510d07365eb2bce8159272c7a0",
+    "mtime": 1796551364.7128606,
+    "seen": 1796563665.311264,
+    "ast_hash": "d484728d05804940adb8578867b1e96f",
     "semantic_hash": ""
   },
   "data/challenges/session_1_home.json": {
@@ -42,8 +42,8 @@
     "semantic_hash": ""
   },
   "data/locations/locations.json": {
-    "mtime": 1794124609.6824207,
-    "seen": 1794231025.747086,
+    "mtime": 1795280542.7519515,
+    "seen": 1795322638.632351,
     "ast_hash": "535ab2b7a476d958cb574120da3b9ef6",
     "semantic_hash": ""
   },
@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1794055249.4731345,
-    "seen": 1794055513.6450665,
-    "ast_hash": "95c81b3a16052b243882bec293f9d3be",
+    "mtime": 1796490647.3038616,
+    "seen": 1796539281.5829513,
+    "ast_hash": "fb942d9c9b216d332400c1fcd5e3cbc6",
     "semantic_hash": ""
   },
   "assets/fonts/OFL-Fredoka.txt": {
@@ -102,14 +102,14 @@
     "semantic_hash": ""
   },
   "docs/VILLAGE_WORLD_DESIGN.md": {
-    "mtime": 1792815999.4264915,
-    "seen": 1793092427.4679358,
-    "ast_hash": "b1ed07539e7414fc0d921eee0d7e2d3f",
+    "mtime": 1795767802.4312098,
+    "seen": 1795785490.6123238,
+    "ast_hash": "d182a5655b59207e505ce51ec99b2b31",
     "semantic_hash": ""
   },
   "docs/WORD_QUEST_MASTER_ROADMAP.md": {
-    "mtime": 1794055264.6172626,
-    "seen": 1794055513.645084,
+    "mtime": 1795280542.7545311,
+    "seen": 1795322638.6324208,
     "ast_hash": "ae4371daee62b6a1e2aad579b41ea745",
     "semantic_hash": ""
   },
@@ -1116,9 +1116,9 @@
     "semantic_hash": ""
   },
   "data/sessions/day_4_sari_sari_store.json": {
-    "mtime": 1794105119.6974564,
-    "seen": 1794123204.4722173,
-    "ast_hash": "299e6da0ac8fcabeb6d8fd7599a262b8",
+    "mtime": 1796567475.6272428,
+    "seen": 1796567907.1113465,
+    "ast_hash": "546279aab9a49d54dcada58ea3b8de3f",
     "semantic_hash": ""
   },
   "data/sessions/day_7_libuacan_cold_spring.json": {
@@ -1134,14 +1134,14 @@
     "semantic_hash": ""
   },
   "data/challenges/session_5_farm.json": {
-    "mtime": 1794124698.204121,
-    "seen": 1794231025.7470703,
+    "mtime": 1795280542.745982,
+    "seen": 1795322638.632335,
     "ast_hash": "68b74b03ffece06f8bd80d09887b1db2",
     "semantic_hash": ""
   },
   "data/challenges/session_6_gymnasium.json": {
-    "mtime": 1794124698.2031112,
-    "seen": 1794231025.7470746,
+    "mtime": 1795280542.749537,
+    "seen": 1795322638.6323397,
     "ast_hash": "5f86313a388fa74a1c67f6f6a64e9cae",
     "semantic_hash": ""
   },
@@ -1167,6 +1167,474 @@
     "mtime": 1794125404.6897845,
     "seen": 1794231025.74749,
     "ast_hash": "6da260be762af97bc5165417bd660896",
+    "semantic_hash": ""
+  },
+  "docs/checkpoints/2026-11-22_stability_checkpoint.md": {
+    "mtime": 1795317992.9551725,
+    "seen": 1795322638.632424,
+    "ast_hash": "695386a3c701fd13056aad65239f07b9",
+    "semantic_hash": ""
+  },
+  "docs/defects/defect_activity_overlay_routing.md": {
+    "mtime": 1795317573.9979787,
+    "seen": 1795322638.6324277,
+    "ast_hash": "7326a4bfb4667c679a9f0e6ab91a427c",
+    "semantic_hash": ""
+  },
+  "docs/defects/defect_titlescreen_layout_buttons.md": {
+    "mtime": 1795317583.7209244,
+    "seen": 1795322638.6324306,
+    "ast_hash": "b5f71b6a009eed1a6605dd097179db0f",
+    "semantic_hash": ""
+  },
+  "scripts/tools/_write_helper.py": {
+    "mtime": 1795360341.3285277,
+    "seen": 1795759736.3498065,
+    "ast_hash": "e49cb4f2627ee5a58bc597a85e27cc29",
+    "semantic_hash": ""
+  },
+  "docs/checkpoints/stable-natural-walk-2026-11-22.md": {
+    "mtime": 1795327484.9254942,
+    "seen": 1795759736.3498313,
+    "ast_hash": "5b50e840861f82cf2f6d4deffa8499a3",
+    "semantic_hash": ""
+  },
+  "assets/art/word_corner/clue_apple.svg": {
+    "mtime": 1795788814.4218774,
+    "seen": 1795790082.1519997,
+    "ast_hash": "a67199d824db13655a3d74cc53fac65f",
+    "semantic_hash": ""
+  },
+  "assets/art/word_corner/clue_arrow.svg": {
+    "mtime": 1795788823.7091658,
+    "seen": 1795790082.1520054,
+    "ast_hash": "252a7db3523b33c1320795f506eba96e",
+    "semantic_hash": ""
+  },
+  "assets/art/word_corner/clue_book.svg": {
+    "mtime": 1795788803.7687666,
+    "seen": 1795790082.1520092,
+    "ast_hash": "bcb5ba4e03323e9734cb4fbaf68bb90d",
+    "semantic_hash": ""
+  },
+  "assets/art/word_corner/clue_cat.svg": {
+    "mtime": 1795788849.0579088,
+    "seen": 1795790082.152012,
+    "ast_hash": "7bc8e0d7395f2f49a4e39f20a73fe4e6",
+    "semantic_hash": ""
+  },
+  "assets/art/word_corner/clue_star.svg": {
+    "mtime": 1795788836.640343,
+    "seen": 1795790082.1520152,
+    "ast_hash": "37878f4532b1af23ec6f904194ac0163",
+    "semantic_hash": ""
+  },
+  "assets/art/word_corner/guide_girl.svg": {
+    "mtime": 1795788768.056928,
+    "seen": 1795790082.1520178,
+    "ast_hash": "a84e89927690e91c5748bf580dc7df63",
+    "semantic_hash": ""
+  },
+  "assets/art/word_corner/room_interior.svg": {
+    "mtime": 1795789478.844947,
+    "seen": 1795790082.152021,
+    "ast_hash": "be87a93e4332ea2aeb8b5fdfa64156bc",
+    "semantic_hash": ""
+  },
+  "assets/art/word_corner/bag_picture.svg": {
+    "mtime": 1795841323.2534711,
+    "seen": 1795842115.8840382,
+    "ast_hash": "2a8965c4567c52ce79ffd1a1286e0296",
+    "semantic_hash": ""
+  },
+  "assets/art/word_corner/bag_here_picture.svg": {
+    "mtime": 1795855829.9496882,
+    "seen": 1795856545.9989645,
+    "ast_hash": "e6885361fa587e3d00fd7d0b6761b082",
+    "semantic_hash": ""
+  },
+  "assets/art/word_corner/book_here_picture.svg": {
+    "mtime": 1795855880.2886312,
+    "seen": 1795856545.99897,
+    "ast_hash": "c043c3065f9e1552c0520f934e680e3b",
+    "semantic_hash": ""
+  },
+  "assets/art/word_corner/child_door_picture.svg": {
+    "mtime": 1795855863.7644155,
+    "seen": 1795856545.998972,
+    "ast_hash": "644aaaabaae9083629b08927a6a59520",
+    "semantic_hash": ""
+  },
+  "assets/art/word_corner/child_room_picture.svg": {
+    "mtime": 1795855847.0531604,
+    "seen": 1795856545.9989734,
+    "ast_hash": "0f3bcfb0dbb24abf6ac10f6f3dadc09d",
+    "semantic_hash": ""
+  },
+  "assets/art/word_corner/red_bag_picture.svg": {
+    "mtime": 1795855812.9544291,
+    "seen": 1795856545.9989877,
+    "ast_hash": "3b3fe24d3442e7067fe05e7acefec2f0",
+    "semantic_hash": ""
+  },
+  "assets/art/word_corner/toy_picture.svg": {
+    "mtime": 1795855795.417643,
+    "seen": 1795856545.9989917,
+    "ast_hash": "5967bdf4b59acb1278ea9e07b5fc77b5",
+    "semantic_hash": ""
+  },
+  "assets/art/environment/road_hills_far.svg": {
+    "mtime": 1795929900.0401323,
+    "seen": 1795930901.2052069,
+    "ast_hash": "277d33b30deae7e9b29048b0ae131dda",
+    "semantic_hash": ""
+  },
+  "assets/art/environment/road_sky_storybook.svg": {
+    "mtime": 1795929876.6749287,
+    "seen": 1795930901.205209,
+    "ast_hash": "d86f4bac4cd245a115553ae5e4a19608",
+    "semantic_hash": ""
+  },
+  "assets/art/environment/road_trail_foreground.svg": {
+    "mtime": 1795929961.0126898,
+    "seen": 1795930901.205211,
+    "ast_hash": "88beedea9bfa5a71208aa44d67bfab16",
+    "semantic_hash": ""
+  },
+  "assets/art/environment/road_village_mid.svg": {
+    "mtime": 1795929932.5759602,
+    "seen": 1795930901.2052124,
+    "ast_hash": "222abfc78f78cb409e3c88fedd9fedb8",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_front_three_quarter_00.png": {
+    "mtime": 1796400883.3897686,
+    "seen": 1796481911.1798983,
+    "ast_hash": "92b38bd82dddec3535004a2f4234ae26",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_front_three_quarter_01.png": {
+    "mtime": 1796400883.7042441,
+    "seen": 1796481911.179901,
+    "ast_hash": "e6da9f7270c2e1312d252605832374d4",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_front_three_quarter_02.png": {
+    "mtime": 1796400883.979839,
+    "seen": 1796481911.1799026,
+    "ast_hash": "e539de45d407701f70e4845a443d92ac",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_front_three_quarter_03.png": {
+    "mtime": 1796400884.29839,
+    "seen": 1796481911.179904,
+    "ast_hash": "b49dbae1abfe015dfc9a4e4ed6b875f7",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_front_three_quarter_04.png": {
+    "mtime": 1796400884.6115842,
+    "seen": 1796481911.1799061,
+    "ast_hash": "d9ef97679968884814a7e73fd9286343",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_front_three_quarter_05.png": {
+    "mtime": 1796400884.940279,
+    "seen": 1796481911.1799076,
+    "ast_hash": "67bb8a6dee16aa114f60cabebe13ef79",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_front_three_quarter_06.png": {
+    "mtime": 1796400885.2709525,
+    "seen": 1796481911.1799092,
+    "ast_hash": "f15f95de28303f5eba6c815a837f2d9d",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_front_three_quarter_07.png": {
+    "mtime": 1796400885.5781524,
+    "seen": 1796481911.1799104,
+    "ast_hash": "a52e3825f542abcd4480f21218813463",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_rear_three_quarter_00.png": {
+    "mtime": 1796400880.6967027,
+    "seen": 1796481911.1799119,
+    "ast_hash": "c3d86a6b69465e4b439eda28f5bf60fd",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_rear_three_quarter_01.png": {
+    "mtime": 1796400881.059021,
+    "seen": 1796481911.1799135,
+    "ast_hash": "0a8aea95aee91e9acc09232f8f9657b9",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_rear_three_quarter_02.png": {
+    "mtime": 1796400881.4038994,
+    "seen": 1796481911.1799147,
+    "ast_hash": "83d957622eb5fd7def01ac5f5efbde19",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_rear_three_quarter_03.png": {
+    "mtime": 1796400881.748455,
+    "seen": 1796481911.1799161,
+    "ast_hash": "64c36532af16a17f96c282a47fa004d4",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_rear_three_quarter_04.png": {
+    "mtime": 1796400882.078704,
+    "seen": 1796481911.1799176,
+    "ast_hash": "ef4ee8c138bf201d609309e4a31be824",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_rear_three_quarter_05.png": {
+    "mtime": 1796400882.4139364,
+    "seen": 1796481911.179919,
+    "ast_hash": "9a7d0d6ebfc4907efcb42859a473ad74",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_rear_three_quarter_06.png": {
+    "mtime": 1796400882.7375102,
+    "seen": 1796481911.179921,
+    "ast_hash": "1ea00eaf80b3195fbe200e21295dc7fb",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_rear_three_quarter_07.png": {
+    "mtime": 1796400883.087526,
+    "seen": 1796481911.179922,
+    "ast_hash": "b3818dd9570f15401bf2c16dbae4f62f",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_side_00.png": {
+    "mtime": 1796400878.174205,
+    "seen": 1796481911.1799238,
+    "ast_hash": "3264583cccea3dbc26867217d3a239cb",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_side_01.png": {
+    "mtime": 1796400878.4848428,
+    "seen": 1796481911.179925,
+    "ast_hash": "d8ed3039dbd574b7ddf9aa04e0322b63",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_side_02.png": {
+    "mtime": 1796400878.8187838,
+    "seen": 1796481911.1799262,
+    "ast_hash": "0f850895c03aa76a06d196ce6e18c224",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_side_03.png": {
+    "mtime": 1796400879.1294656,
+    "seen": 1796481911.1799273,
+    "ast_hash": "26b4369860aec829ec3cc09c7439fea8",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_side_04.png": {
+    "mtime": 1796400879.4480805,
+    "seen": 1796481911.1799285,
+    "ast_hash": "79569be2a620cbcad93c248178dd7d8c",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_side_05.png": {
+    "mtime": 1796400879.7392924,
+    "seen": 1796481911.1799302,
+    "ast_hash": "650b5fcca3bd50697d307f626c2ee117",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_side_06.png": {
+    "mtime": 1796400880.0511265,
+    "seen": 1796481911.1799316,
+    "ast_hash": "20182d4420f16cf63e9f2ecc280c668f",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_side_07.png": {
+    "mtime": 1796400880.3793006,
+    "seen": 1796481911.1799328,
+    "ast_hash": "2570ed5bd25e050cf68a45b9093b3648",
+    "semantic_hash": ""
+  },
+  "--out/boy_run_stopped_side_00.png": {
+    "mtime": 1796400887.5249517,
+    "seen": 1796481911.1799345,
+    "ast_hash": "d4ed6bf094ed4dd33117486da11a86ea",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_front_three_quarter_00.png": {
+    "mtime": 1796400899.8407822,
+    "seen": 1796481911.1799357,
+    "ast_hash": "0c6a63b83bf75df7286b00dad3ff86ad",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_front_three_quarter_01.png": {
+    "mtime": 1796400900.145456,
+    "seen": 1796481911.1799376,
+    "ast_hash": "9257a2a4c1c1dac0d89acdd30bdc4832",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_front_three_quarter_02.png": {
+    "mtime": 1796400900.4922361,
+    "seen": 1796481911.179939,
+    "ast_hash": "2c501e4598fe8680829a2df835f8bca1",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_front_three_quarter_03.png": {
+    "mtime": 1796400900.791872,
+    "seen": 1796481911.1799405,
+    "ast_hash": "30575d7bb30b797ca1c0415e94223586",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_front_three_quarter_04.png": {
+    "mtime": 1796400901.1104524,
+    "seen": 1796481911.1799417,
+    "ast_hash": "f543d0b3a8724f93d94d4577a9c7d8fc",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_front_three_quarter_05.png": {
+    "mtime": 1796400901.4136467,
+    "seen": 1796481911.179943,
+    "ast_hash": "5449d31812e64815689eb1fd9439bf8f",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_front_three_quarter_06.png": {
+    "mtime": 1796400901.7367609,
+    "seen": 1796481911.1799445,
+    "ast_hash": "d1f7cc3679644061f921e19b093fdeae",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_front_three_quarter_07.png": {
+    "mtime": 1796400902.0525832,
+    "seen": 1796481911.1799457,
+    "ast_hash": "53d615401d59b1c50056f4181d432004",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_rear_three_quarter_00.png": {
+    "mtime": 1796400897.1449103,
+    "seen": 1796481911.179947,
+    "ast_hash": "23325183870e179728f311369fc57273",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_rear_three_quarter_01.png": {
+    "mtime": 1796400897.50819,
+    "seen": 1796481911.1799483,
+    "ast_hash": "f276cadba1f2870193602531a1f9ded0",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_rear_three_quarter_02.png": {
+    "mtime": 1796400897.8688416,
+    "seen": 1796481911.1799495,
+    "ast_hash": "608c9140c605ba281267dcde5aa64aaa",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_rear_three_quarter_03.png": {
+    "mtime": 1796400898.2083662,
+    "seen": 1796481911.179951,
+    "ast_hash": "6425db115f237cd83fc3436dd64c1862",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_rear_three_quarter_04.png": {
+    "mtime": 1796400898.548278,
+    "seen": 1796481911.1799524,
+    "ast_hash": "63c6ba251f719eb5ac749e5c7cfc16e3",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_rear_three_quarter_05.png": {
+    "mtime": 1796400898.878677,
+    "seen": 1796481911.1799538,
+    "ast_hash": "7450c008b50090796e435145f65b5626",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_rear_three_quarter_06.png": {
+    "mtime": 1796400899.1914344,
+    "seen": 1796481911.1799552,
+    "ast_hash": "6ebd91530e306e975aa4748428eb5689",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_rear_three_quarter_07.png": {
+    "mtime": 1796400899.5221682,
+    "seen": 1796481911.1799564,
+    "ast_hash": "1f89e87c0dbd27d5590bc39cbd90440a",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_side_00.png": {
+    "mtime": 1796400894.5943103,
+    "seen": 1796481911.179958,
+    "ast_hash": "bc1904d195d9b41cd7ed00d5c5c269ba",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_side_01.png": {
+    "mtime": 1796400894.9138546,
+    "seen": 1796481911.1799593,
+    "ast_hash": "86d8daf7519e50a3888ecea8e33060e2",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_side_02.png": {
+    "mtime": 1796400895.2143357,
+    "seen": 1796481911.1799607,
+    "ast_hash": "14164d00ea7a07926be779e611e45f93",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_side_03.png": {
+    "mtime": 1796400895.521144,
+    "seen": 1796481911.1799622,
+    "ast_hash": "b0a702cd13b12198fcaf659efabc7c71",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_side_04.png": {
+    "mtime": 1796400895.810686,
+    "seen": 1796481911.1799636,
+    "ast_hash": "65cc99fc482f0bed365570bc30599d7a",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_side_05.png": {
+    "mtime": 1796400896.1403544,
+    "seen": 1796481911.1799653,
+    "ast_hash": "78930d33a82eae9a43d3b542cc3eae1e",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_side_06.png": {
+    "mtime": 1796400896.4811988,
+    "seen": 1796481911.1799667,
+    "ast_hash": "a27603008e4062ef0773c205f1f76824",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_side_07.png": {
+    "mtime": 1796400896.797316,
+    "seen": 1796481911.1799684,
+    "ast_hash": "e12cfc4901f5736344f1bef91e0b1637",
+    "semantic_hash": ""
+  },
+  "--out/girl_run_stopped_side_00.png": {
+    "mtime": 1796400904.017487,
+    "seen": 1796481911.1799698,
+    "ast_hash": "b47656684bc8400a2dec882c04b11ba7",
+    "semantic_hash": ""
+  },
+  "addons/beckett/templates/platformer-2d/template.json": {
+    "mtime": 1796551092.349244,
+    "seen": 1796563665.311275,
+    "ast_hash": "599b6635d4600e931c33fa5a41610a2c",
+    "semantic_hash": ""
+  },
+  "addons/beckett/README.md": {
+    "mtime": 1796551092.228322,
+    "seen": 1796563665.3152275,
+    "ast_hash": "9a8fdb0d1c96abcc307db56d8ff93b68",
+    "semantic_hash": ""
+  },
+  "docs/ui-ux/WORD_QUEST_UI_UX_QA_CHECKLIST.md": {
+    "mtime": 1796551542.690729,
+    "seen": 1796563665.3184383,
+    "ast_hash": "6ed9e37a171b6c4c267d83ff444af386",
+    "semantic_hash": ""
+  },
+  "docs/ui-ux/WORD_QUEST_UI_UX_STANDARD.md": {
+    "mtime": 1796551504.5011036,
+    "seen": 1796563665.3184433,
+    "ast_hash": "bb594fbb568beb64bbaaf7aa1a3beb25",
+    "semantic_hash": ""
+  },
+  "docs/ui-ux/WORD_QUEST_UI_UX_WORKFLOW.md": {
+    "mtime": 1796551527.0263321,
+    "seen": 1796563665.3184462,
+    "ast_hash": "21016b60588367bdbe9c81da75486d1a",
     "semantic_hash": ""
   }
 }

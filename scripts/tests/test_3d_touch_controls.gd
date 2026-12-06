@@ -34,6 +34,7 @@ const HOME_ACTIVITY_SCENE: String = "res://scenes/ui/HomeActivitySelect.tscn"
 const PAD_PATH: String = "HUD/HUDRoot/TouchPad"
 const RUN_PATH: String = "HUD/HUDRoot/RunButton"
 const WALK_PATH: String = "HUD/HUDRoot/WalkButton"
+const JOG_PATH: String = "HUD/HUDRoot/JogButton"
 const JUMP_PATH: String = "HUD/HUDRoot/JumpButton"
 const ENTER_PATH: String = "HUD/HUDRoot/EnterButton"
 const LOOK_PATH: String = "HUD/HUDRoot/CameraLook"
@@ -49,6 +50,7 @@ var _pad: TouchDirectionPad
 var _camera_control: TouchCameraControl
 var _run_button: Button
 var _walk_button: Button
+var _jog_button: Button
 var _jump_button: Button
 var _enter_button: Button
 var _overlay: ActivityOverlay3D
@@ -76,7 +78,8 @@ func _ready() -> void:
 func _run() -> void:
 	await _load_world()
 	if (_world == null or _player == null or _pad == null or _overlay == null
-			or _run_button == null or _walk_button == null or _jump_button == null
+			or _run_button == null or _walk_button == null or _jog_button == null
+			or _jump_button == null
 			or _enter_button == null
 			or _camera_control == null):
 		_check(false, "the world loaded with its player, pad, look area, actions and overlay")
@@ -89,8 +92,9 @@ func _run() -> void:
 	await _test_boundary_holds()
 	await _test_marker_and_enter()
 	await _test_jump()
-	await _test_keyboard_and_run()
+	await 	_test_keyboard_and_run()
 	await _test_walk_toggle()
+	await _test_jog_toggle()
 	await _test_focus_loss()
 	await _test_scene_change()
 	_test_real_save_untouched()
@@ -122,6 +126,8 @@ func _load_world() -> void:
 	_check(_run_button != null, "RUN exists at %s" % RUN_PATH)
 	_walk_button = _world.get_node_or_null(WALK_PATH) as Button
 	_check(_walk_button != null, "WALK exists at %s" % WALK_PATH)
+	_jog_button = _world.get_node_or_null(JOG_PATH) as Button
+	_check(_jog_button != null, "JOG exists at %s" % JOG_PATH)
 	_jump_button = _world.get_node_or_null(JUMP_PATH) as Button
 	_check(_jump_button != null, "JUMP exists at %s" % JUMP_PATH)
 	_enter_button = _world.get_node_or_null(ENTER_PATH) as Button
@@ -245,9 +251,23 @@ func _test_joystick_display() -> void:
 			run_rect.position.y - walk_rect.end.y,
 		]
 	)
+	_check(_jog_button.is_visible_in_tree(), "the JOG button is visible in the HUD")
+	_check(
+		_jog_button.size.x >= 87.5 and _jog_button.size.y >= 87.5,
+		"the JOG target is %.0f x %.0f px (floor 88)" % [
+			_jog_button.size.x, _jog_button.size.y,
+		]
+	)
+	var jog_rect: Rect2 = _jog_button.get_global_rect()
+	_check(
+		jog_rect.position.x >= 0.0 and jog_rect.end.x <= canvas.x
+			and jog_rect.position.y >= 0.0 and jog_rect.end.y <= canvas.y,
+		"the JOG button is inside the canvas (%s)" % str(jog_rect)
+	)
 	var actions: Array[Rect2] = [
 		_run_button.get_global_rect(),
 		_walk_button.get_global_rect(),
+		_jog_button.get_global_rect(),
 		_jump_button.get_global_rect(),
 		_enter_button.get_global_rect(),
 	]
@@ -323,7 +343,7 @@ func _test_walks_and_stops() -> void:
 	await _place_player(Vector3(0.0, 0.2, 14.0), 8)
 	var start: Vector3 = _player.global_position
 	_touch(UP, true, 0)
-	await _frames(30)
+	await _frames(60)
 	var walking: Vector3 = _player.global_position
 	_check(start.z - walking.z > 1.0, "the learner walks while UP is held (%.2f m)" % (start.z - walking.z))
 	_check(absf(walking.y) < 0.5, "the learner stays on the ground while walking (y=%.2f)" % walking.y)
@@ -370,8 +390,9 @@ func _test_boundary_holds() -> void:
 	# anything, so this measures the boundary and not a stray tree.
 	await _place_player(Vector3(0.0, 0.2, 30.0), 10)
 	var start: Vector3 = _player.global_position
+	# 400 frames at 1.6 m/s is the ~9 m to the boundary the old 5.0 m/s walk covered in 150.
 	_touch(DOWN, true, 0)
-	await _frames(150)
+	await _frames(400)
 	_touch(DOWN, false, 0)
 	await _frames(10)
 	var position: Vector3 = _player.global_position
@@ -565,7 +586,7 @@ func _test_keyboard_and_run() -> void:
 	_check(_pad.direction() == Vector2.ZERO, "the pad is idle before the keyboard test")
 	var start: Vector3 = _player.global_position
 	Input.action_press("move_up")
-	await _frames(30)
+	await _frames(60)
 	Input.action_release("move_up")
 	await _frames(6)
 	var walked: float = start.z - _player.global_position.z
@@ -609,7 +630,7 @@ func _test_keyboard_and_run() -> void:
 func _test_walk_toggle() -> void:
 	await _place_player(Vector3(0.0, 0.2, 10.0), 8)
 	_check(not _walk_button.button_pressed, "WALK starts switched off")
-	_check(not _player.external_walk, "the player starts in the 5.0 m/s travel state")
+	_check(not _player.external_walk, "the player starts in the travel state")
 	await _tap(_walk_button, 3)
 	await _frames(4)
 	_check(_walk_button.button_pressed, "a tap on WALK switches the slow walk on")
@@ -655,6 +676,70 @@ func _test_walk_toggle() -> void:
 	await _frames(4)
 	_check(not _walk_button.button_pressed, "a second tap switches WALK off")
 	_check(not _player.external_walk, "switching WALK off restores the default travel state")
+
+
+# --- optional jog gear --------------------------------------------------------
+
+func _test_jog_toggle() -> void:
+	await _place_player(Vector3(0.0, 0.2, 10.0), 8)
+	_check(not _jog_button.button_pressed, "JOG starts switched off")
+	_check(not _player.external_jog, "the player starts outside the jog gear")
+	await _tap(_jog_button, 3)
+	await _frames(4)
+	_check(_jog_button.button_pressed, "a tap on JOG switches the jog on")
+	_check(_player.external_jog, "JOG reaches the player's jog input")
+	_check(
+		not _player.external_walk and not _player.external_sprint,
+		"JOG leaves the walk and sprint gears off"
+	)
+	var start: Vector3 = _player.global_position
+	Input.action_press("move_up")
+	await _frames(40)
+	var jog_speed: float = _player.planar_speed()
+	_check(
+		absf(jog_speed - Player3D.JOG_SPEED) <= 0.20,
+		"JOG moves the avatar at %.2f m/s" % jog_speed
+	)
+	_check(
+		start.z - _player.global_position.z > 1.5,
+		"JOG covers ground (%.2f m in 40 frames)" % (start.z - _player.global_position.z)
+	)
+	_check(
+		_player.current_clip() == Player3D.JOG_CLIP_NAME,
+		"JOG plays the jog clip (%s)" % _player.current_clip()
+	)
+	# One gear at a time, exactly like RUN and WALK.
+	await _tap(_run_button, 3)
+	await _frames(20)
+	_check(_run_button.button_pressed, "RUN switches on over JOG")
+	_check(not _jog_button.button_pressed, "RUN clears the JOG toggle")
+	_check(
+		not _player.external_jog and _player.external_sprint,
+		"RUN takes the gear back from JOG"
+	)
+	await _tap(_jog_button, 3)
+	await _frames(20)
+	_check(_jog_button.button_pressed, "JOG switches on over RUN")
+	_check(not _run_button.button_pressed, "JOG clears the RUN toggle")
+	_check(
+		_player.external_jog and not _player.external_sprint,
+		"JOG takes the gear back from RUN"
+	)
+	await _tap(_walk_button, 3)
+	await _frames(20)
+	_check(_walk_button.button_pressed, "WALK switches on over JOG")
+	_check(not _jog_button.button_pressed, "WALK clears the JOG toggle")
+	Input.action_release("move_up")
+	await _frames(20)
+	await _tap(_jog_button, 3)
+	await _frames(4)
+	_check(_jog_button.button_pressed, "JOG switches on again")
+	await _tap(_jog_button, 3)
+	await _frames(4)
+	_check(
+		not _jog_button.button_pressed and not _player.external_jog,
+		"a second tap switches JOG off"
+	)
 
 
 # --- reset paths -------------------------------------------------------------

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/preview/girl_skirt_refine/refine_capture.gd" id="1_refine_capture"]
+
+[node name="RefineCapture" type="Node3D"]
+script = ExtResource("1_refine_capture")

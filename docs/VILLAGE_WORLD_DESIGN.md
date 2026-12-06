@@ -1171,6 +1171,28 @@ the old z-fighting risk and the seam that a separate shoulder strip would leave.
 a low visual box outside the shoulder: it has no collider, so navigation and the existing
 seven-metre walkable street are untouched.
 
+**Edge tone (2026-11-27).** The curb box keeps its geometry, height and position, but it now
+wears the shoulder's own concrete tone (`ROAD_CURB_COLOUR`, the middle of the shoulder's joint
+range) instead of the darker grey it had. That grey top read as a second thin line beside the
+pale shoulder, so the road edge looked doubled; with the shared tone the concrete edge is one
+band from the asphalt out to the curb lip, and only the curb's shaded outer face meets the
+meadow.
+
+**Edge strip width (2026-11-27).** The pale concrete shoulder was 0.65 m wide and read as a wide
+strip beside the asphalt. It is now `ROAD_EDGE_STRIP_WIDTH` = 0.20 m, matching the centre dashed
+marking width, so both edge strips are thin and symmetrical. The gameplay clearance constant
+`ROAD_SHOULDER_WIDTH` (0.65) is untouched: meadow grass, prop scatter, nature clearance, the
+fallen-tree roadblock and the earth verge still key off it. Only the visible concrete mesh,
+`RoadFloor` (now asphalt + 0.20 m strip, no invisible ledge) and the curb placement follow the
+narrower strip, with the curb abutting the strip so no gap opens between them.
+
+**Grounding (2026-11-27).** The road surface is a 3 cm slab above the meadow, so `RoadFloor`
+is a real collider whose top is at `ROAD_SURFACE_Y` (0.030) and which spans the asphalt plus
+both 0.65 m shoulders. The meadow plate (top y = 0) used to be the only floor, which planted
+the learner's soles 3 cm inside the asphalt and 4 cm inside the paint, so a dash drew over the
+bottom of the shoe. Grounding now matches the visible surface; the paint stays a 3 mm layer at
+`ROAD_MARKING_Y` (0.033), clear of the asphalt but never above a planted sole.
+
 ## Original line 1564
 
 Before: `func _road_surface_mesh() -> ArrayMesh:`
@@ -1840,16 +1862,18 @@ Before: `func _spring_shore_mesh(inner_radius: float, outer_radius: float, heigh
 
 Before: `func _setup_road_location() -> void:`
 
-# The road location: a wooden obstacle challenge that blocks the path.
+# The road location: a natural fallen-log roadblock that blocks the path to the Church.
 # The learner must complete the sentence sequencing activity to "clear" the obstacle.
 #
-# **Not called from `_ready()`, deliberately.** The log below spans the full width of the street
-# and carries collision, so building it would wall off the road at the second stop and the learner
-# could not reach the Church, the Store or anything past them -- which is exactly the "backward
-# travel or blocked route" the layout was rebuilt to remove. It is kept, and its coordinates are
-# kept aligned with `SITE_ROAD`, so the blocked-road idea can be brought back as a *beside* the
-# road prop (or as a gate that opens on completion) rather than as a wall. The Road stop ships as
-# its signpost on the west shoulder.
+# `_setup_road_location()` now builds ONE stylized fallen tree across the asphalt corridor
+# ahead of the stop marker: a thick irregular trunk with procedural bark shading and bark
+# ribs, ringed cut ends, tapered branches with green foliage, broken twigs and leaf litter.
+# The tree fits the road (half-width 3.5 m) plus its shoulders (0.65 m) and nothing else --
+# the Church yard and marker stay clear. It is now called from `_ready()`: the previous
+# full-width standing wall was left uncalled because it would wall off the road at the
+# second stop. The tree is a *gate*: `_sync_road_block()` hides it and disables its colliders
+# while Road's step4 is incomplete, and re-shows them when step4 completes, so the learner
+# reaches the Church only after finishing the activity.
 
 ## Original line 3508
 

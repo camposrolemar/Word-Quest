@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://bswimposecheck"]
+
+[ext_resource type="Script" path="res://scripts/preview/swim_qa/swim_pose_check.gd" id="1_pose"]
+
+[node name="SwimPoseCheck" type="Node3D"]
+script = ExtResource("1_pose")

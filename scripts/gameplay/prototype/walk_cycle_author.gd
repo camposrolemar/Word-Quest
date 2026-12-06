@@ -18,7 +18,8 @@ extends RefCounted
 ##     centreline;
 ##   * the pelvis drops at each contact and rises at mid-stance by the amount the leg's reach
 ##     forces, which is the only vertical motion this gait has;
-##   * the foot pitches through heel strike, flat stance and toe-off.
+##   * the foot is oriented from the shoe's *sole* plane, not from the ankle->toe bone, and pitches
+##     through heel strike, flat stance and toe-off.
 ##
 ## The stride the caller asks for is checked against the rig's own legs, not asserted: the reach
 ## fixes how far the pelvis must drop at contact for the ankle to land that far forward, and the
@@ -36,10 +37,11 @@ extends RefCounted
 ## interpolation needs, and still cheap enough to rebuild at load.
 const SAMPLES: int = 40
 ## How much of the thigh+shin the contact pose may use. Below 1.0 so the knee never locks straight.
-const REACH: float = 0.988
+const REACH: float = 0.96
 ## Fraction of the cycle each foot is on the ground. A walk has both feet down part of the time, but
 ## the pull towards a long stride at speed pushes this to the minimum: at 0.5 one foot lands as the
-## other leaves.
+## other leaves. Below 0.5 the gait has a flight phase -- both feet up -- which is what a jog or a
+## run needs; the caller passes that value in, and the cycle is solved from it (see `settings()`).
 const DUTY: float = 0.5
 ## Ankle clearance at mid-swing, in metres. The ankle sits ~9 cm above the ground in the rest
 ## pose on these rigs, so this is the ankle's additional lift during swing. 1.5 cm was below the
@@ -47,25 +49,34 @@ const DUTY: float = 0.5
 ## ground -- a shuffle. 10 cm clears the ground visibly and still leaves the leg well inside its
 ## reach, and it is what gives the knee a real bend instead of a near-straight drag.
 const LIFT: float = 0.10
-## How far apart the feet track, from the centreline, in metres. The rig's ankles rest 0.12 m
-## apart, but that silhouette reads as a tightrope once both knees are solved onto the same
-## centreline. 0.15 m keeps a clear gap between the shoes.
-const TRACK_WIDTH: float = 0.075
+## How far apart the feet track, from the centreline, in metres. Measured on the shipped rig, the
+## hip joints sit 0.180 m apart. Rendering both extremes showed 0.075 (0.150 m foot gap) reads as
+## bow-legged and 0.055 (0.110 m) reads as tightrope/runway, so the foot tracks sit at 0.065 each
+## -- a 0.130 m gap, about 0.72 of hip width: a relaxed, balanced child's walk with the feet under
+## their own hips and a clear gap between the shoes at every phase.
+const TRACK_WIDTH: float = 0.065
 ## Sideways pelvis travel toward the stance leg, in metres.
 const SWAY: float = 0.022
+const HIP_YAW: float = 0.10
 ## How much the solved knee is pushed outward of the hip-ankle chord, as a fraction of the
-## available bend. The rig's hip pivots are central, so a purely forward knee pole folds both
-## knees onto the centreline and the swing leg disappears behind the stance leg. This restores
-## the outward knee line the idle pose has, without moving the feet outward.
-const KNEE_OUTWARD: float = 0.30
+## available bend. The solve now starts at each leg's real hip joint, so the legs already hang
+## from their hips: a small outward bias is enough to keep the swinging knee clear of the stance
+## leg without bowing the knees out past the feet. The old 0.12 was compensation for solving from
+## a single central hip pivot and made the knees splay visibly wider than the feet.
+const KNEE_OUTWARD: float = 0.03
 ## Foot pitch at contact (toes up) and at toe-off (heel up), in degrees. Three and eight degrees
 ## were technically present but invisible in the chunky shoes; these read as a real heel strike
 ## and push-off at gameplay distance.
-const STRIKE_PITCH: float = 5.0
-const TOE_OFF_PITCH: float = 12.0
-## Where the heel sits behind the ankle, as a fraction of the ankle-to-toe distance. Used only to
-## work out how far the ankle must rise when the foot pivots on its heel.
-const HEEL_SHARE: float = 0.25
+const STRIKE_PITCH: float = 8.0
+const TOE_OFF_PITCH: float = 15.0
+## Where the sole meets the floor, as a fraction of the ankle-to-toe-joint distance, measured from
+## the character mesh rather than from the bone. The school shoe is a rigid block: its sole runs
+## 0.198 m in front of the ankle and 0.048 m behind it, while the ankle->toe bone is only 0.133 m
+## long. Using the bone as the pivot left the toe 1.8 cm under the road at toe-off and floated the
+## heel at heel strike, because the shoe's own contact point is much further forward than the toe
+## joint. These are the measured ratios (0.198 / 0.133 and 0.048 / 0.133).
+const TOE_SHARE: float = 1.49
+const HEEL_SHARE: float = 0.36
 ## How closely the toes have to agree with a node axis before the walk is aligned to that axis.
 ## Twenty degrees: wide enough to absorb an idle pose's stance, narrow enough to fail back to the
 ## measured direction on a rig that was not modelled on a cardinal axis.
@@ -135,7 +146,7 @@ static func settings(
 			snapped = level
 	if best >= FACE_AXIS_COSINE:
 		forward = snapped
-	var right: Vector3 = forward.cross(up).normalized()
+	var right: Vector3 = up.cross(forward).normalized()
 	walk["up"] = up
 	walk["forward"] = forward
 	walk["right"] = right
@@ -167,7 +178,38 @@ static func settings(
 		walk["knee_%s" % side] = bones[1]
 		walk["foot_%s" % side] = bones[2]
 		walk["toe_%s" % side] = bones[3]
+		# The real hip joint, relative to the pelvis. Solving from the pelvis origin instead
+		# collapses both thighs onto the centreline and bakes that collapsed local position into
+		# the clip, so the legs splay out from the crotch to reach their foot targets.
+		walk["hip_offset_%s" % side] = (
+			skeleton.get_bone_global_pose(bones[0]).origin - hips_origin
+		)
 		walk["toe_pose_%s" % side] = skeleton.get_bone_pose_rotation(bones[3])
+		# The shoe is what has to look level, and this rig's ankle->toe bone slopes down while the
+		# sole is flat: measured on the Kenney character, the bone drops 36.7 deg below level in the
+		# idle pose while the shoe sole sits on the ground. Aiming the bone along the ground -- which
+		# is what this file used to do -- therefore tipped every shoe up by that same 36.7 deg. The
+		# sole's own frame is measured here instead and the foot is authored from it.
+		#
+		# The sole frame is level (the idle pose stands flat-footed) and points along the foot's own
+		# horizontal heading, taken from the toe joint because that is the only shoe direction the
+		# skeleton expresses. Its rotation into the foot bone's local space is all that is needed to
+		# rebuild any sole orientation later, in every camera view, without re-measuring the mesh.
+		var ankle_origin: Vector3 = skeleton.get_bone_global_pose(bones[2]).origin
+		var toe_origin: Vector3 = skeleton.get_bone_global_pose(bones[3]).origin
+		var heading: Vector3 = toe_origin - ankle_origin
+		heading -= up * heading.dot(up)
+		if heading.length_squared() < 1e-8:
+			heading = forward
+		heading = heading.normalized()
+		var sole_frame: Basis = Basis(up, heading, up.cross(heading))
+		var foot_basis: Basis = reference[bones[2]]
+		walk["sole_local_%s" % side] = foot_basis.inverse() * sole_frame
+		# How far the bone itself droops below level in the idle pose. Reported so the correction
+		# this file makes is a measured number rather than a claim.
+		walk["foot_droop_%s" % side] = rad_to_deg(
+			asin(clampf((toe_origin - ankle_origin).normalized().dot(up), -1.0, 1.0))
+		)
 		walk["l1_%s" % side] = skeleton.get_bone_global_pose(bones[0]).origin.distance_to(
 			skeleton.get_bone_global_pose(bones[1]).origin
 		)
@@ -199,8 +241,12 @@ static func settings(
 	walk["bob"] = maxf(0.0, float(walk["hip_joint_z"]) - contact_joint_z)
 	print("SETTINGS hip=%.4f ankle=%.4f bob=%.4f (skel)" % [float(walk["hip_joint_z"]), float(walk["ankle_z"]), float(walk["bob"])])
 	walk["reach_used"] = vertical / (l1 + l2)
-	# The cycle follows from the stride and the speed: one stance covers `stride` at `speed`.
-	walk["cycle"] = float(walk["stride"]) / (speed / scale * duty)
+	# The cycle follows from the stride, the duty and the speed: one stance covers `stride` at
+	# `speed`, and a stance lasts `duty` of the cycle. At the walk's duty 0.5 this reduces exactly to
+	# 2 * stride / speed, so the two ships walks keep the cycle they were authored with. A duty below
+	# 0.5 buys a flight phase without forcing the stance to travel faster than `speed` -- the planted
+	# foot still stands still in the world, which is what keeps the cadence lock at 1x.
+	walk["cycle"] = float(walk["stride"]) / (maxf(duty, 0.05) * (speed / scale))
 	walk["cadence"] = 2.0 / float(walk["cycle"])
 	walk["lift"] = LIFT / scale
 	walk["track"] = TRACK_WIDTH / scale
@@ -264,10 +310,18 @@ static func author(
 		var shifted: float = phase + offset
 		var hips_origin: Vector3 = hips_rest
 		hips_origin += up * (_hip_height(shifted, float(walk_params["hip_joint_z"]), bob) - float(walk_params["hip_joint_z"]))
-		# The pelvis travels over the *stance* leg. `shifted` starts the authored left-foot
-		# cycle at phase 0; the negative sine puts the peak at the middle of that foot's stance.
+		# The pelvis travels over the *stance* leg. `shifted` starts the authored cycle with the
+		# "left"-keyed ankle at the front of its stance, and the negative sine puts the peak at the
+		# middle of that foot's stance.
 		hips_origin += right * (-sway * sin(TAU * shifted))
-		skeleton.set_bone_global_pose(hips, Transform3D(hips_basis, hips_origin))
+		# Pelvis yaw, once per cycle: the hip over the heel-striking foot leads at that foot's
+		# contact, the pelvis passes through neutral at mid-stance, and the other hip leads at the
+		# other contact. `shifted = 0` is the "left"-keyed ankle at the front of its stance -- the
+		# foot placed on the character's physical right side by `_target` -- so the yaw is a cosine
+		# peaking positive there (right hip forward), not a sine, which would put the peak a quarter
+		# cycle late and swing the pelvis against the legs.
+		var yaw: float = HIP_YAW * cos(TAU * shifted)
+		skeleton.set_bone_global_pose(hips, Transform3D(Basis(up, yaw) * hips_basis, hips_origin))
 		skeleton.force_update_all_bone_transforms()
 		for side: String in ["left", "right"]:
 			var thigh: int = int(walk_params["thigh_%s" % side])
@@ -276,10 +330,14 @@ static func author(
 			var toe: int = int(walk_params["toe_%s" % side])
 			var l1: float = float(walk_params["l1_%s" % side])
 			var l2: float = float(walk_params["l2_%s" % side])
-			var lateral: float = -1.0 if side == "left" else 1.0
 			var aimed: Dictionary = _target(phase, side, walk_params)
 			var ankle: Vector3 = aimed["ankle"]
-			var hip_joint: Vector3 = hips_origin
+			# Solve from this leg's own hip joint, carried by the pelvis's bob, sway and yaw.
+			# This keeps the rig's natural hip width: the thigh's baked local position equals its
+			# rest position, so the legs hang from the hips instead of a single central pivot.
+			var hip_joint: Vector3 = hips_origin + Basis(up, yaw) * (
+				walk_params["hip_offset_%s" % side] as Vector3
+			)
 			var v: Vector3 = ankle - hip_joint
 			var distance: float = clampf(v.length(), absf(l1 - l2) + 1e-6, l1 + l2 - 1e-6)
 			var along: Vector3 = v.normalized()
@@ -299,8 +357,15 @@ static func author(
 			_aim(skeleton, knee, shin_at, ankle, reference, idle_dir)
 			skeleton.force_update_all_bone_transforms()
 			var foot_at: Vector3 = ankle
-			var toe_dir: Vector3 = _toe_direction(forward, up, right, float(aimed["pitch"]), lateral)
-			_aim(skeleton, foot, foot_at, foot_at + toe_dir, reference, idle_dir)
+			# The foot is posed from the shoe's sole plane, not from the ankle->toe bone. See
+			# `sole_local_*` in `settings()`: the bone droops ~37 deg in the idle pose while the sole
+			# is flat, so aiming the bone level is exactly what made the shoes point upwards.
+			skeleton.set_bone_global_pose(
+				foot,
+				Transform3D(
+					_foot_basis(float(aimed["pitch"]), side, walk_params), foot_at
+				)
+			)
 			skeleton.force_update_all_bone_transforms()
 			# Keep the toe with the foot: a constant hold at its idle pose, so a source clip's toe
 			# waggle cannot fight the authored roll.
@@ -310,10 +375,14 @@ static func author(
 			toe_min = minf(toe_min, skeleton.get_bone_global_pose(toe).origin.dot(up))
 			for bone: int in [thigh, knee, foot, toe]:
 				var keys: Array = rotation_keys.get(bone, [])
-				keys.append([at, skeleton.get_bone_pose_rotation(bone)])
+				# Normalize at write time. The IK solve composes several rotations per sample, and
+				# the resulting quaternion drifts a few ULPs off unit length. Two keys holding the
+				# same pose then have a dot product just under 1, so `Quaternion.angle_to` reports a
+				# phantom loop seam (~0.06 deg) even though the stored rotations are identical.
+				keys.append([at, skeleton.get_bone_pose_rotation(bone).normalized()])
 				rotation_keys[bone] = keys
 		hips_keys.append([at, skeleton.get_bone_pose_position(hips)])
-		hips_rotations.append([at, skeleton.get_bone_pose_rotation(hips)])
+		hips_rotations.append([at, skeleton.get_bone_pose_rotation(hips).normalized()])
 	# The sample pass is done, so the old leg animation can be retired and the authored keys written.
 	_remove_tracks(walk, bones, hips, skeleton)
 	# Write the sampled poses back as tracks.
@@ -342,11 +411,24 @@ static func author(
 		for key: Array in hips_rotations:
 			walk.track_insert_key(upright, key[0], key[1])
 		written += 1
+	# Phase 1 *is* phase 0 for a cycle. The final sample is solved at `phase = 1.0`, where the
+	# sin/cos of TAU land one ULP away from their phase-0 values, so the closing key drifts a
+	# fraction of a degree from the opening one. Copy the exact first value into the closing key
+	# (the synth does the same) so the loop closes bit-for-bit.
+	for track: int in walk.get_track_count():
+		var first: int = walk.track_find_key(track, 0.0)
+		var closing: int = walk.track_find_key(track, cycle)
+		if first >= 0 and closing >= 0 and first != closing:
+			walk.track_set_key_value(track, closing, walk.track_get_key_value(track, first))
 	report["tracks"] = written
 	report["error"] = worst * scale
 	report["toe_min"] = toe_min * scale
 	report["samples"] = count
 	report["cycle"] = cycle
+	report["foot_droop"] = maxf(
+		absf(float(walk_params.get("foot_droop_left", 0.0))),
+		absf(float(walk_params.get("foot_droop_right", 0.0))),
+	)
 	report["stride"] = float(walk_params["stride"]) * scale
 	report["bob"] = bob * scale
 	report["reach"] = walk_params["reach_used"]
@@ -355,6 +437,7 @@ static func author(
 	report["replay_error"] = check["ankle_error"]
 	report["replay_hips"] = check["hips_error"]
 	report["replay_toe"] = check["toe_min"]
+	report["replay_sole"] = check["sole_error"]
 	return report
 
 
@@ -384,7 +467,7 @@ static func _foot_target(
 		elif u > STANCE_TOE_OFF:
 			var roll: float = (u - STANCE_TOE_OFF) / (1.0 - STANCE_TOE_OFF)
 			pitch = deg_to_rad(TOE_OFF_PITCH) * smoothstep(0.0, 1.0, roll)
-		height += _roll_lift(pitch, foot_length)
+		height += _roll_lift(pitch, foot_length, ankle_z)
 	else:
 		var w: float = (at - duty) / (1.0 - duty)
 		forward = -stride * 0.5 + smoothstep(0.0, 1.0, w) * stride
@@ -395,7 +478,7 @@ static func _foot_target(
 			)
 		else:
 			pitch = -deg_to_rad(STRIKE_PITCH)
-		height += _roll_lift(pitch, foot_length)
+		height += _roll_lift(pitch, foot_length, ankle_z)
 	return {
 		"forward": forward, "lateral": lateral * track, "height": height, "pitch": pitch,
 	}
@@ -403,10 +486,17 @@ static func _foot_target(
 
 ## How far the ankle must rise so the part of the sole acting as the pivot stays on the floor: the
 ## toe when the foot pitches down at toe-off, the heel when it pitches up at heel strike.
-static func _roll_lift(pitch: float, foot_length: float) -> float:
-	if pitch > 0.0:
-		return foot_length * sin(pitch)
-	return foot_length * HEEL_SHARE * -sin(pitch)
+##
+## The shoe is rigid, so its sole contact point travels on a circle about the ankle: pitching the
+## foot by `pitch` drops that point by `reach * sin(pitch)` and raises it by `drop * (1 - cos)`,
+## where `drop` is how far the sole sits below the ankle (`ankle_z`, the resting ankle height).
+## Both terms are needed: leaving the second out lifted the ankle by 3.5 cm at toe-off while the
+## geometry only needed 1.7 cm, which planted the heel through the road.
+static func _roll_lift(pitch: float, foot_length: float, drop: float) -> float:
+	if is_zero_approx(pitch):
+		return 0.0
+	var reach: float = foot_length * (TOE_SHARE if pitch > 0.0 else -HEEL_SHARE)
+	return maxf(0.0, drop * cos(pitch) + reach * sin(pitch) - drop)
 
 
 ## Where one ankle should be at `phase`, in skeleton space, plus the foot pitch that goes with it.
@@ -440,7 +530,7 @@ static func _target(phase: float, side: String, walk_params: Dictionary) -> Dict
 static func replay(
 	player: AnimationPlayer, skeleton: Skeleton3D, clip: String, walk_params: Dictionary
 ) -> Dictionary:
-	var out: Dictionary = {"ankle_error": INF, "toe_min": INF, "hips_error": INF}
+	var out: Dictionary = {"ankle_error": INF, "toe_min": INF, "hips_error": INF, "sole_error": INF}
 	if player == null or skeleton == null or clip == "":
 		return out
 	var up: Vector3 = walk_params["up"]
@@ -452,6 +542,7 @@ static func replay(
 	var right: Vector3 = walk_params["right"]
 	var worst: float = 0.0
 	var hips_worst: float = 0.0
+	var sole_worst: float = 0.0
 	var toe_min: float = INF
 	var count: int = SAMPLES
 	player.play(clip)
@@ -473,10 +564,23 @@ static func replay(
 			var want: Vector3 = _target(phase, side, walk_params)["ankle"]
 			worst = maxf(worst, got.distance_to(want))
 			toe_min = minf(toe_min, skeleton.get_bone_global_pose(toe).origin.dot(up))
+			# Does the written rotation track actually put the shoe's sole where it was authored to?
+			# This is the check that matters for the rendering: a rotation-only track reconstructs
+			# against the rest pose, so "the keys were written" is not the same as "the shoe is level".
+			var sole_local: Basis = walk_params["sole_local_%s" % side]
+			var got_sole: Vector3 = (
+				skeleton.get_bone_global_pose(foot).basis.orthonormalized() * sole_local * Vector3.UP
+			).normalized()
+			var want_sole: Vector3 = (
+				_foot_basis(float(_target(phase, side, walk_params)["pitch"]), side, walk_params)
+				* sole_local * Vector3.UP
+			).normalized()
+			sole_worst = maxf(sole_worst, rad_to_deg(got_sole.angle_to(want_sole)))
 	var scale: float = float(walk_params["scale"])
 	out["ankle_error"] = worst * scale
 	out["hips_error"] = hips_worst * scale
 	out["toe_min"] = toe_min * scale
+	out["sole_error"] = sole_worst
 	return out
 
 
@@ -510,12 +614,31 @@ static func _phase_offset(
 	return 0.5 if right.dot(forward) > left.dot(forward) else 0.0
 
 
-## Direction the sole points at `pitch` radians (positive = toes down), level and straight ahead
-## apart from the small lateral splay.
-static func _toe_direction(forward: Vector3, up: Vector3, right: Vector3, pitch: float, lateral: float) -> Vector3:
-	var dir: Vector3 = (forward + right * (0.05 * lateral)).normalized()
-	dir = dir * cos(pitch) - up * sin(pitch)
-	return dir.normalized()
+## Skeleton-space basis for one foot at `pitch` radians (positive = toes down), built from the
+## shoe's sole plane rather than from the ankle->toe bone.
+##
+## At `pitch == 0` this returns the foot's idle orientation turned to the walk's heading, which puts
+## the shoe's whole sole flat on the ground: the idle pose stands flat-footed, so that is the same
+## shoe angle the learner sees while standing still. Positive pitch tips the sole towards the toes
+## (heel lifting), negative tips it towards the heel (toes lifting for a heel strike).
+static func _foot_basis(pitch: float, side: String, walk_params: Dictionary) -> Basis:
+	var up: Vector3 = walk_params["up"]
+	var lateral: float = -1.0 if side == "left" else 1.0
+	# The small outward splay the old toe-direction solve used, kept so the feet do not converge on
+	# the centreline. Left is -right, so `lateral` splays it away from the body.
+	var heading: Vector3 = (
+		(walk_params["forward"] as Vector3) + (walk_params["right"] as Vector3) * (0.05 * lateral)
+	).normalized()
+	# One rotation about the lateral axis: the heading swings down (toes down for positive pitch)
+	# and the sole's up-normal swings with it, exactly as a rigid foot turns. Building the two
+	# vectors independently is how a mirrored frame gets in -- the shoe then points toes-up while
+	# `_roll_lift()` raises the ankle for a toe-down push-off.
+	var normal: Vector3 = up * cos(pitch) + heading * sin(pitch)
+	var toe_dir: Vector3 = heading * cos(pitch) - up * sin(pitch)
+	var target: Basis = Basis(normal, toe_dir, normal.cross(toe_dir))
+	# target is where the sole frame has to land; `sole_local` is that frame in the foot bone's own
+	# space, so inverting it gives the bone basis that carries the shoe there.
+	return target * (walk_params["sole_local_%s" % side] as Basis).transposed()
 
 
 ## Rotates `bone` so its child points from `from` to `to`, keeping the idle pose's twist.

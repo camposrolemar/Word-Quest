@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://bqskirtinspectrig"]
+
+[ext_resource type="Script" path="res://scripts/preview/girl_skirt_refine/inspect_rig.gd" id="1_rig"]
+
+[node name="InspectRig" type="Node3D"]
+script = ExtResource("1_rig")

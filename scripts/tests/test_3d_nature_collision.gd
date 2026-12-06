@@ -478,7 +478,8 @@ func _test_road_is_walkable() -> void:
 	await _place_player(Vector3(0.0, 0.20, 20.0), 10)
 	var start: Vector3 = _player.global_position
 	Input.action_press("move_up")
-	await _frames(60)
+	# 150 frames at 1.6 m/s is the same ~4 m the old 5.0 m/s walk covered in 60.
+	await _frames(150)
 	Input.action_release("move_up")
 	await _frames(10)
 	var finish: Vector3 = _player.global_position
@@ -498,7 +499,9 @@ func _test_road_edge_is_walkable() -> void:
 	await _place_player(Vector3(ROAD_EDGE_LANE_X, 0.20, -68.0), 10)
 	var start: Vector3 = _player.global_position
 	Input.action_press("move_up")
-	await _frames(180)
+	# 480 frames at 1.6 m/s is the same ~12.7 m the old 5.0 m/s walk covered in 180, which
+	# still carries the learner past the boulder's old blocking z (-72.3) to about -80.6.
+	await _frames(480)
 	Input.action_release("move_up")
 	await _frames(10)
 	var finish: Vector3 = _player.global_position

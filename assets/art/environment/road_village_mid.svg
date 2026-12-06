@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Storybook barangay midground: layered houses, palms, gardens and fences. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="field" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#A6D891"/>
+      <stop offset="0.6" stop-color="#86C67C"/>
+      <stop offset="1" stop-color="#6BAB68"/>
+    </linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF2D4"/>
+      <stop offset="1" stop-color="#E9CE9E"/>
+    </linearGradient>
+    <linearGradient id="roofRed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E48A67"/>
+      <stop offset="1" stop-color="#B95E46"/>
+    </linearGradient>
+    <linearGradient id="roofGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EAB56E"/>
+      <stop offset="1" stop-color="#BC8246"/>
+    </linearGradient>
+  </defs>
+
+  <path d="M0 548 C 190 514, 370 540, 570 560 C 790 524, 1010 544, 1280 566 L1280 720 L0 720 Z" fill="url(#field)"/>
+  <path d="M0 588 C 220 560, 420 586, 620 606 C 820 576, 1040 592, 1280 612 L1280 720 L0 720 Z" fill="#79B873" opacity="0.45"/>
+
+  <!-- left house with layered roof, porch and garden -->
+  <g>
+    <ellipse cx="270" cy="584" rx="100" ry="13" fill="#4F8C56" opacity="0.20"/>
+    <rect x="196" y="486" width="142" height="92" rx="4" fill="url(#wall)" stroke="#9A6036" stroke-width="3"/>
+    <path d="M180 490 L267 432 L354 490 Z" fill="url(#roofRed)" stroke="#8E4F3B" stroke-width="3"/>
+    <path d="M196 486 L267 442 L338 486" fill="none" stroke="#F3B08A" stroke-width="4" opacity="0.8"/>
+    <path d="M200 496 L334 496" stroke="#C99555" stroke-width="4"/>
+    <rect x="226" y="514" width="34" height="30" rx="3" fill="#A8D7EE" stroke="#7FA9BF" stroke-width="3"/>
+    <rect x="278" y="514" width="34" height="30" rx="3" fill="#A8D7EE" stroke="#7FA9BF" stroke-width="3"/>
+    <path d="M243 514 L243 544 M295 514 L295 544" stroke="#7FA9BF" stroke-width="2"/>
+    <rect x="256" y="530" width="24" height="48" rx="2" fill="#A66A3C" stroke="#7C4E2C" stroke-width="2"/>
+    <circle cx="274" cy="554" r="2.5" fill="#F7D98B"/>
+    <path d="M190 578 L350 578" stroke="#C89A62" stroke-width="7" stroke-linecap="round"/>
+    <g fill="#5E9F68">
+      <circle cx="200" cy="568" r="11"/><circle cx="216" cy="572" r="9"/>
+      <circle cx="330" cy="568" r="12"/><circle cx="344" cy="572" r="9"/>
+    </g>
+  </g>
+
+  <!-- right house -->
+  <g>
+    <ellipse cx="980" cy="586" rx="92" ry="12" fill="#4F8C56" opacity="0.20"/>
+    <rect x="914" y="494" width="132" height="86" rx="4" fill="url(#wall)" stroke="#9A6036" stroke-width="3"/>
+    <path d="M900 498 L980 444 L1060 498 Z" fill="url(#roofGold)" stroke="#986637" stroke-width="3"/>
+    <path d="M916 494 L980 454 L1044 494" fill="none" stroke="#F5CE92" stroke-width="4" opacity="0.85"/>
+    <rect x="942" y="520" width="30" height="28" rx="3" fill="#A8D7EE" stroke="#7FA9BF" stroke-width="3"/>
+    <rect x="988" y="520" width="30" height="28" rx="3" fill="#A8D7EE" stroke="#7FA9BF" stroke-width="3"/>
+    <rect x="964" y="538" width="22" height="42" rx="2" fill="#A66A3C" stroke="#7C4E2C" stroke-width="2"/>
+    <circle cx="980" cy="560" r="2.5" fill="#F7D98B"/>
+    <g fill="#63A96C">
+      <circle cx="910" cy="576" r="12"/><circle cx="926" cy="580" r="9"/>
+      <circle cx="1040" cy="576" r="12"/><circle cx="1054" cy="580" r="9"/>
+    </g>
+  </g>
+
+  <!-- palms with layered fronds and coconuts -->
+  <g>
+    <ellipse cx="112" cy="556" rx="22" ry="6" fill="#4F8C56" opacity="0.22"/>
+    <path d="M112 554 Q 118 488 108 444" stroke="#8B6238" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <path d="M112 554 Q 116 490 110 446" stroke="#A87A47" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <g fill="#5C9E63">
+      <ellipse cx="108" cy="438" rx="56" ry="13" transform="rotate(-18 108 438)"/>
+      <ellipse cx="108" cy="438" rx="54" ry="13" transform="rotate(28 108 438)"/>
+      <ellipse cx="108" cy="438" rx="48" ry="11" transform="rotate(-62 108 438)"/>
+      <ellipse cx="108" cy="438" rx="46" ry="11" transform="rotate(72 108 438)"/>
+    </g>
+    <g fill="#7BBE76" opacity="0.75">
+      <ellipse cx="108" cy="432" rx="44" ry="9" transform="rotate(-40 108 432)"/>
+      <ellipse cx="108" cy="432" rx="42" ry="9" transform="rotate(46 108 432)"/>
+    </g>
+    <circle cx="103" cy="448" r="5" fill="#8B6238"/><circle cx="115" cy="449" r="5" fill="#8B6238"/>
+    <ellipse cx="1172" cy="562" rx="22" ry="6" fill="#4F8C56" opacity="0.22"/>
+    <path d="M1172 560 Q 1166 494 1176 452" stroke="#8B6238" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <g fill="#569560">
+      <ellipse cx="1176" cy="446" rx="54" ry="13" transform="rotate(-22 1176 446)"/>
+      <ellipse cx="1176" cy="446" rx="52" ry="13" transform="rotate(30 1176 446)"/>
+      <ellipse cx="1176" cy="446" rx="46" ry="11" transform="rotate(-68 1176 446)"/>
+      <ellipse cx="1176" cy="446" rx="46" ry="11" transform="rotate(76 1176 446)"/>
+    </g>
+  </g>
+
+  <!-- rounded trees with layered canopies and ground shadows -->
+  <g>
+    <ellipse cx="529" cy="592" rx="38" ry="8" fill="#4F8C56" opacity="0.20"/>
+    <rect x="522" y="536" width="14" height="56" rx="6" fill="#9A6A3C"/>
+    <circle cx="529" cy="524" r="30" fill="#5E9F68"/>
+    <circle cx="507" cy="536" r="21" fill="#72B978"/>
+    <circle cx="551" cy="536" r="22" fill="#63A96C"/>
+    <circle cx="523" cy="514" r="18" fill="#7CC382" opacity="0.75"/>
+    <ellipse cx="759" cy="594" rx="36" ry="8" fill="#4F8C56" opacity="0.20"/>
+    <rect x="752" y="540" width="14" height="54" rx="6" fill="#9A6A3C"/>
+    <circle cx="759" cy="528" r="29" fill="#5E9F68"/>
+    <circle cx="737" cy="540" r="20" fill="#72B978"/>
+    <circle cx="781" cy="540" r="21" fill="#63A96C"/>
+    <circle cx="754" cy="518" r="17" fill="#7CC382" opacity="0.75"/>
+  </g>
+  <g fill="#79B977">
+    <circle cx="380" cy="572" r="18"/><circle cx="402" cy="576" r="14"/>
+    <circle cx="880" cy="578" r="18"/><circle cx="902" cy="582" r="14"/>
+    <circle cx="1080" cy="584" r="16"/><circle cx="1100" cy="588" r="12"/>
+  </g>
+  <g stroke="#C79A63" stroke-width="7" stroke-linecap="round" opacity="0.9">
+    <path d="M420 606 L420 578"/><path d="M466 608 L466 580"/><path d="M512 610 L512 582"/>
+    <path d="M416 590 L516 592"/>
+    <path d="M770 610 L770 582"/><path d="M816 608 L816 580"/><path d="M862 606 L862 578"/>
+    <path d="M766 592 L866 590"/>
+  </g>
+</svg>

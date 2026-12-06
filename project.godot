@@ -22,6 +22,13 @@ SaveSystem="*res://scripts/autoload/save_system.gd"
 GameState="*res://scripts/autoload/game_state.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
 SceneRouter="*res://scripts/autoload/scene_router.gd"
+BeckettRuntime="*uid://dspgi2nxto4e8"
+
+[beckett]
+
+auto_write_client_config=false
+effort_schema=2
+dock_revealed=true
 
 [display]
 
@@ -29,6 +36,10 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/beckett/plugin.cfg")
 
 [rendering]
 

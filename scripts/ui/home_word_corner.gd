@@ -28,6 +28,15 @@ const ArtLibrary = preload("res://scripts/ui/art_library.gd")
 ## Presentation and Session 1 activity logic only. Progression still goes through GameState.
 
 const MAP_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
+## Session 1 HOME / LEARN opens the illustrated Word Corner lesson as its own screen.
+## The hub below keeps all four cards, titles and buttons; only LEARN's destination changes.
+const WORD_CORNER_SCENE: String = "res://scenes/ui/WordCornerActivity.tscn"
+## Session 1 HOME / EXPLORE opens its own production activity.
+const EXPLORE_SCENE: String = "res://scenes/ui/WordCornerExplore.tscn"
+## Session 1 HOME / SIMULATE opens the sentence-listening activity.
+const SIMULATE_SCENE: String = "res://scenes/ui/WordCornerSimulate.tscn"
+## Session 1 HOME / PLAY opens the two-part Home Word Hunt activity.
+const PLAY_SCENE: String = "res://scenes/ui/WordCornerPlay.tscn"
 
 const TARGET_WORDS: Array = ["the", "a", "to", "is", "it"]
 
@@ -396,7 +405,7 @@ func _activity_grid() -> GridContainer:
 	var items: Array = [
 		{"title": "Meet Your Words", "desc": "Learn five high-frequency words.", "btn": "LEARN", "view": "step1"},
 		{"title": "Listen and Tap", "desc": "Listen and find the matching word.", "btn": "EXPLORE", "view": "step2"},
-		{"title": "Sentence Practice", "desc": "Find the target word in a sentence.", "btn": "PRACTICE", "view": "step3"},
+		{"title": "Sentence Practice", "desc": "Find the target word in a sentence.", "btn": "SIMULATE", "view": "step3"},
 		{"title": "Home Word Hunt", "desc": "Find the correct word and earn points.", "btn": "PLAY", "view": "step4"},
 	]
 	for item: Dictionary in items:
@@ -406,7 +415,7 @@ func _activity_grid() -> GridContainer:
 
 ## One activity card.
 ##
-## A centred column -- icon, name, one short description, action -- so all four cards read
+## A centred column -- icon, name, action -- so all four cards read
 ## the same way and their icons line up down both columns. A PanelContainer sizes itself to
 ## its content, so no title can be clipped, and the shared minimum height keeps the two rows
 ## equal. The tap target is a transparent Button laid over the finished card: the WHOLE card
@@ -445,12 +454,9 @@ func _activity_card(item: Dictionary, icon_map: Dictionary) -> PanelContainer:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 
-	var desc: Label = _hub_text(str(item["desc"]), 15, COLOR_NAVY_SOFT, true)
-	desc.name = "CardDescription"
-	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_child(desc)
-
+	# The four descriptive subtitles are intentionally gone. Titles, icons, positions and
+	# action buttons stay exactly where they were; only the sentence under each title was
+	# removed, as specified for this hub.
 	column.add_child(UiKit.spacer(6.0))
 	column.add_child(_action_pill(str(item["btn"])))
 
@@ -470,7 +476,19 @@ func _activity_card(item: Dictionary, icon_map: Dictionary) -> PanelContainer:
 	hit.add_theme_stylebox_override("pressed", _hit_box(0.13))
 	hit.add_theme_stylebox_override("hover_pressed", _hit_box(0.13))
 	hit.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	hit.pressed.connect(_make_opener(str(item["view"])))
+	# LEARN is the one card whose destination is the standalone Word Corner activity.
+	# The other three keep their established in-screen views untouched.
+	var view: String = str(item["view"])
+	if view == "step1":
+		hit.pressed.connect(_open_word_corner)
+	elif view == "step2":
+		hit.pressed.connect(_open_word_corner_explore)
+	elif view == "step3":
+		hit.pressed.connect(_open_word_corner_simulate)
+	elif view == "step4":
+		hit.pressed.connect(_open_word_corner_play)
+	else:
+		hit.pressed.connect(_make_opener(view))
 	card.add_child(hit)
 	return card
 
@@ -591,6 +609,44 @@ func _back_to_village() -> void:
 func _make_opener(view: String) -> Callable:
 	return func() -> void:
 		_open_view(view)
+
+
+## The LEARN card opens the production Word Corner lesson. SceneRouter is the project's
+## single validated transition entry point, and HomeWordCorner itself is the hub the HOME
+## button in that lesson returns to. The legacy in-screen step1 view stays available to
+## the existing DISCUSSION route and tests; nothing about it is deleted or rewritten.
+func _open_word_corner() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	Session1Audio.stop_voice()
+	if not SceneRouter.goto_scene_faded(WORD_CORNER_SCENE):
+		push_warning("[HomeWordCorner] Word Corner scene could not be opened: %s" % WORD_CORNER_SCENE)
+
+
+## The EXPLORE card opens the production listening-and-tapping activity. The legacy
+## in-screen step2 view is left intact for the existing audio tests and direct callers.
+func _open_word_corner_explore() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	Session1Audio.stop_voice()
+	if not SceneRouter.goto_scene_faded(EXPLORE_SCENE):
+		push_warning("[HomeWordCorner] Explore scene could not be opened: %s" % EXPLORE_SCENE)
+
+
+## The SIMULATE card opens the production sentence-listening activity. The legacy
+## in-screen step3 view stays intact for direct callers and existing audio tests.
+func _open_word_corner_simulate() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	Session1Audio.stop_voice()
+	if not SceneRouter.goto_scene_faded(SIMULATE_SCENE):
+		push_warning("[HomeWordCorner] Simulate scene could not be opened: %s" % SIMULATE_SCENE)
+
+
+## The PLAY card opens the production two-part Home Word Hunt. The legacy in-screen step4
+## view stays available to direct callers and existing tests, exactly like step1-3.
+func _open_word_corner_play() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	Session1Audio.stop_voice()
+	if not SceneRouter.goto_scene_faded(PLAY_SCENE):
+		push_warning("[HomeWordCorner] Play scene could not be opened: %s" % PLAY_SCENE)
 
 
 ## Opens an activity from the hub (and from Step 1's CONTINUE, which really does start
@@ -1844,6 +1900,21 @@ func _finish_step4() -> void:
 func _render_progress() -> void:
 	_container.add_child(UiKit.title_label("MY PROGRESS", 32))
 	var d: Dictionary = GameState.home_word_corner
+	# Home PLAY stores its result in `step4_play`, while the older in-screen hunt wrote
+	# `step4`. This view is presentation only: fold the production record in under `step4`
+	# (never writing it back) so a finished PLAY shows its score instead of "Not started".
+	var play_record: Variant = d.get("step4_play", {})
+	if typeof(play_record) == TYPE_DICTIONARY \
+			and bool((play_record as Dictionary).get("completed", false)):
+		var legacy_record: Variant = d.get("step4", {})
+		var legacy_correct: int = (
+			int((legacy_record as Dictionary).get("correct", 0))
+			if typeof(legacy_record) == TYPE_DICTIONARY else 0
+		)
+		if int((play_record as Dictionary).get("correct", 0)) >= legacy_correct:
+			var merged: Dictionary = d.duplicate(true)
+			merged["step4"] = play_record
+			d = merged
 	var daily_score: String = "Not started"
 	if d.has("daily"):
 		daily_score = "%d / 10" % int((d["daily"] as Dictionary).get("correct", 0))

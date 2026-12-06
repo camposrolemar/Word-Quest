@@ -43,12 +43,12 @@ func _ready() -> void:
 		await get_tree().process_frame
 
 	if open_step1:
-		var card: Control = screen.find_child("Card_step1", true, false) as Control
-		if card != null:
-			for child: Node in card.get_children():
-				if child is Button:
-					(child as Button).pressed.emit()
-					break
+		# LEARN now opens the standalone Word Corner screen through SceneRouter. Loading
+		# that shipped scene directly keeps this diagnostic tool inside its own process;
+		# pressing the hub card would replace the harness scene as it does in the game.
+		screen.queue_free()
+		screen = (load("res://scenes/ui/WordCornerActivity.tscn") as PackedScene).instantiate() as Control
+		get_tree().root.add_child(screen)
 		for frame: int in 10:
 			await get_tree().process_frame
 
@@ -59,7 +59,7 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 
-	var prefix: String = "step1_from_hub" if open_step1 else "hub"
+	var prefix: String = "word_corner_from_hub" if open_step1 else "hub"
 	var path: String = "%s/%s_%dx%d.png" % [_out_dir, prefix, image.get_width(), image.get_height()]
 	var error: int = image.save_png(path)
 	if error == OK:

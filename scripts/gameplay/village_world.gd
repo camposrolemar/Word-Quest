@@ -4,6 +4,8 @@ extends Node3D
 ## Cartoon 3D village world. The design rationale, measurements and rejected
 ## alternatives for everything below live in docs/VILLAGE_WORLD_DESIGN.md.
 
+const FilipinoHouse = preload("res://scripts/gameplay/building/filipino_house.gd")
+
 ## Wall-clock cost of the most recent `_ready()` build, in milliseconds. Read-only
 ## diagnostic for the transition probe and performance tests; nothing depends on it.
 static var last_ready_ms: float = 0.0
@@ -39,14 +41,52 @@ const ROAD_Z_NORTH: float = -190.0
 const ROAD_LENGTH: float = ROAD_Z_SOUTH - ROAD_Z_NORTH
 const ROAD_CENTRE_Z: float = (ROAD_Z_SOUTH + ROAD_Z_NORTH) * 0.5
 const ROAD_KEEP_CLEAR: float = ROAD_HALF_WIDTH + 1.5
+## A pale concrete strip runs outside each asphalt edge, then a low curb outside that.
 const ROAD_SHOULDER_WIDTH: float = 0.65
+## The asphalt is a 3 cm slab on the meadow. The walkable floor on the road sits at this height
+## too, so a planted sole stands ON the asphalt and the paint instead of inside them.
 const ROAD_SURFACE_Y: float = 0.030
-const ROAD_MARKING_Y: float = 0.040
+## The paint is a thin layer ON the asphalt: 3 mm proud, so it stays clear of the road surface
+## without cutting into the shoe of a learner standing on a dash.
+const ROAD_MARKING_Y: float = 0.033
 const ROAD_MARKING_WIDTH: float = 0.20
+## Width of the pale concrete edge strip on each side of the asphalt. Matches the centre
+## dashed marking width so the two edge strips read as thin as the centre line. This is a
+## *visual* width only: gameplay clearance (ROAD_SHOULDER_WIDTH) is unchanged.
+const ROAD_EDGE_STRIP_WIDTH: float = 0.20
 const ROAD_DASH_LENGTH: float = 2.8
 const ROAD_DASH_GAP: float = 5.0
 const ROAD_CURB_WIDTH: float = 0.18
 const ROAD_CURB_HEIGHT: float = 0.10
+## The curb box wears the shoulder's own concrete tone (this is `CONCRETE` lerped 29% toward
+## `CONCRETE_LIGHT`, the middle of the shoulder's joint range). Its old darker grey read as a
+## second thin line beside the pale shoulder and made the road edge look doubled.
+const ROAD_CURB_COLOUR: Color = Color(0.563, 0.543, 0.470)
+## --- The fallen-tree roadblock (Road, Session 2) -----------------------------
+## While Road's authoritative step4 PLAY completion is false, ONE windthrown tree
+## lies across the asphalt of the Road corridor ahead of the stop marker: a tapered trunk
+## sunk into the road, an exposed root plate and roots at the west end, a snapped broken
+## end at the east, five limbs (two resting on the road), small leaf clusters, contact
+## shade and debris. Built by `RoadBlockFallenTree`.
+## The tree fits the road plus its shoulders and nothing else -- the Church yard stays
+## clear. Colliders are the trunk, the root plate and the thick limbs' proximal sections;
+## thin twigs and foliage never collide. Two thin invisible meadow arms continue the same
+## barrier out to the existing world walls so the gate cannot be walked around. Visibility
+## and every collider are gated by the same saved step4 value, including in REVIEW MODE.
+const ROAD_BLOCK_ROOT: String = "RoadBlock"
+## The trunk's line across the road, ahead of the stop marker.
+const ROAD_BLOCK_LINE_Z: float = -20.0
+## The trunk spans the asphalt (half-width 3.5) and both shoulders (0.65 each).
+const FALLEN_TREE_LENGTH: float = 9.4
+const FALLEN_TREE_RADIUS: float = 1.0
+## Meadow arms close the only remaining way past the gate: walking around the tree's ends.
+## They are thin invisible walls on the same z line as the tree, from just inside each end
+## out to the existing WorldBoundary side walls. They carry no art and are not part of the
+## tree mesh; they are physically indistinguishable from its collider while Road is open.
+const ROAD_GATE_ARM_HEIGHT: float = 4.0
+const ROAD_GATE_ARM_THICKNESS: float = 0.5
+## Overlap into the trunk's own collider so no seam can be walked through at either end.
+const ROAD_GATE_ARM_OVERLAP: float = 0.1
 const GRASS_DEEP: Color = Color(0.16, 0.30, 0.12)
 const GRASS_MID: Color = Color(0.26, 0.45, 0.20)
 const GRASS_LIGHT: Color = Color(0.37, 0.57, 0.26)
@@ -118,12 +158,15 @@ const SITE_STORE: Vector3 = Vector3(13.0, 0.0, -54.0)
 const SITE_FARM: Vector3 = Vector3(-13.0, 0.0, -76.0)
 const SITE_GYMNASIUM: Vector3 = Vector3(13.0, 0.0, -98.0)
 const SITE_COLD_SPRING: Vector3 = Vector3(-11.0, 0.0, -118.0)
-const SITE_SCHOOL: Vector3 = Vector3(11.0, 0.0, -140.0)
+const SITE_SCHOOL: Vector3 = Vector3(25.0, 0.0, -158.0)
 const SITE_ORDER: Array[Vector3] = [
 	SITE_HOME, SITE_ROAD, SITE_CHURCH, SITE_STORE,
 	SITE_FARM, SITE_GYMNASIUM, SITE_COLD_SPRING, SITE_SCHOOL,
 ]
-const SITE_SCATTER_CLEAR: Array[float] = [8.0, 0.0, 8.0, 11.0, 16.0, 13.0, 19.0, 16.0]
+## Church (index 2) is 11.5 m: the new church is 8.6 m wide, 10 m deep and has a 5.4 m deep
+## open forecourt plus a walkway to the street, all of which must stay clear of scatter. The old
+## 8 m circle was sized for the 8 x 8 box church and its fenced yard.
+const SITE_SCATTER_CLEAR: Array[float] = [8.0, 0.0, 11.5, 11.0, 16.0, 13.0, 19.0, 28.0]
 ## Small ground cover, picked separately from the full nature list so the field does not
 ## turn into a forest of full-size trees.
 const GROUND_COVER_KEYS: Array[String] = [
@@ -145,8 +188,33 @@ const STATIC_BATCH_ROOTS: Array[String] = [
 	"Farm",
 	"Gymnasium",
 	"School",
+	"SchoolCampus",
 ]
 const PLAYER_SPAWN: Vector3 = Vector3(0.0, 1.0, 17.0)
+## --- persistent player position ---------------------------------------------
+## Stable identifier this world stores its resume point under. A position saved here is only
+## ever restored here, so a future second world cannot inherit the village's coordinates.
+const WORLD_ID: String = "village_world"
+## How far the learner must walk before the checkpoint writes again. One metre is about half a
+## stride on this rig: standing still writes nothing, while an unexpected shutdown loses at
+## most a second or two of walking.
+const POSITION_SAVE_DISTANCE: float = 1.0
+## Minimum time between two checkpoint writes, so a learner who keeps walking cannot turn the
+## save file into a per-frame write.
+const POSITION_SAVE_INTERVAL: float = 2.0
+## Planar speed at or under which a learner who was walking counts as stopped. Stopping is the
+## moment worth remembering: it is where a child leaves the avatar when they put the tablet
+## down.
+const POSITION_STOP_SPEED: float = 0.2
+## Accepted vertical range for a restored position. The ground plate is flat at y = 0, the
+## avatar's jump apex is about 1.4 m and the spawn point is y = 1, so this band accepts every
+## real standing spot (the spring's bowl is the lowest) and rejects a transform that would
+## drop the learner out of the world or inflate them into the sky.
+const POSITION_VALID_MIN_Y: float = -3.0
+const POSITION_VALID_MAX_Y: float = 30.0
+## Inset from the ground plate's own edge. The boundary walls sit inside the rim, and a spot
+## exactly on it is not worth restoring.
+const POSITION_BOUNDS_INSET: float = 1.0
 ## Floating name above the learner's head. The text is sized from the font metrics of the saved
 ## name, and its height comes from the avatar's own rig (see `_player_visual_top`), so it sits
 ## above the head and any hat rather than at a guessed fixed height. It is plain text: a single
@@ -172,10 +240,22 @@ const NAMEPLATE_HEAD_GAP: float = 0.16
 const COTTAGE: Vector3 = SITE_HOME
 const WALL_HEIGHT: float = 3.123
 const WALL_OUTER: float = 0.314
-const CORNER_BRICK_CENTRE_Y: float = 1.501
 ## The doorway cell on the south (road-facing) wall, and the marker the learner stands at.
 const DOOR_CELL: Vector3 = Vector3(-1.0, 0.0, 2.0)
 const INTERACT_RANGE: float = 3.6
+# HOME front door: proximity-driven hinge animation. Distances are measured from a reference
+# point on the veranda/porch front (not deep inside the doorway) so the door begins opening
+# before the player reaches the entrance steps. The interior footprint keeps the door open
+# while the player is inside the small house even if they are deeper than the exterior radius.
+enum HomeDoorState { CLOSED, OPENING, OPEN, CLOSING }
+# Negative Y swings the west-hinged leaf outward (+Z, toward the veranda/yard).
+const HOME_DOOR_OPEN_ANGLE: float = -PI * 0.5
+const HOME_DOOR_CLOSED_ANGLE: float = 0.0
+const HOME_DOOR_OPEN_DISTANCE: float = 4.0
+const HOME_DOOR_CLOSE_DISTANCE: float = 5.5
+const HOME_DOOR_OPEN_DURATION: float = 0.7
+const HOME_DOOR_CLOSE_DURATION: float = 0.7
+const HOME_DOOR_CLOSE_DELAY: float = 2.0
 const CAMERA_DEFAULT_OFFSET: Vector3 = Vector3(0.0, 4.6, 6.6)
 const CAMERA_DEFAULT_LOOK: Vector3 = Vector3.ZERO
 const CAMERA_CLEARANCE_RADIUS: float = 4.5
@@ -251,35 +331,10 @@ const STORE_ROOF_KEY: String = "roof_4x6"
 const STORE_ROOF_CENTRE_Y: float = 1.601
 const STORE_SIGN_WIDTH: float = 2.60
 const ROOF_6X8_SIZE: Vector3 = Vector3(8.250, 5.672, 9.683)
-const ROOF_6X8_CENTRE_Y: float = 2.054
-const ROOF_6X8_RIDGE_TOP_Y: float = 4.846
-const ROOF_6X8_PROFILE: Array[Vector2] = [
-	Vector2(0.125, 3.7416), Vector2(0.375, 3.3914), Vector2(0.625, 3.0413),
-	Vector2(0.875, 2.6911), Vector2(1.125, 2.3506), Vector2(1.375, 2.0255),
-	Vector2(1.625, 1.6942), Vector2(1.875, 1.3629), Vector2(2.125, 1.0317),
-	Vector2(2.375, 0.7159), Vector2(2.625, 0.4460), Vector2(2.875, 0.1761),
-	Vector2(3.125, -0.0810), Vector2(3.375, -0.3383), Vector2(3.625, -0.6158),
-]
-const CHURCH_WIDTH: float = 8.0
 const EAVE_OVERHANG: float = 0.757
-const CHURCH_ROOF_SCALE_X: float = (CHURCH_WIDTH + 2.0 * EAVE_OVERHANG) / ROOF_6X8_SIZE.x
+## The Church's own building lives in `ParishChurch`; the village keeps only the site of record,
+## which the Day 3 signpost, its framing and the navigation checks read.
 const CHURCH_CENTER: Vector3 = SITE_CHURCH
-const CHURCH_TILES: Vector2i = Vector2i(4, 4)
-## Churchyard fence. A rectangle, not a ring: the 8 x 8 m church roof plus its 0.757 m eave
-## reaches 6.73 m at the corners, so a 6 m circle cut through the roof. These half extents keep
-## the fence outside the roof (corner distance 7.99 m) while staying inside the 8 m church
-## scatter clearing, and the 4.4 m south gate spans both the door and the marker.
-const CHURCH_FENCE_HALF_WIDTH: float = 5.6
-const CHURCH_FENCE_HALF_DEPTH: float = 5.7
-const CHURCH_FENCE_GATE_OFFSET_X: float = 1.0
-const CHURCH_FENCE_GATE_WIDTH: float = 4.4
-## How far above the wall head the shell's underside is placed at the wall plane. The cottage's own
-## measured clearance is 0.021 m, which is why no seam shows there.
-const ROOF_WALL_CLEARANCE: float = 0.02
-## How far the gable infill's base drops below the wall head so the join hides behind the wall, as
-## the cottage's does (its GABLE_BASE_Y is 0.123 m below the wall head).
-const GABLE_BASE_DROP: float = 0.12
-const CHURCH_CROSS_SEAT: float = 0.15
 const GYM_HALF_WIDTH: float = 8.0
 const GYM_DEPTH: float = 12.0
 const GYM_ROOF_SCALE_X: float = GYM_HALF_WIDTH / 3.625
@@ -313,6 +368,19 @@ const SCHOOL_ROOF_SCALE_X: float = (
 const SCHOOL_ROOF_SCALE_Z: float = (SCHOOL_DEPTH + 2.0 * ROOF_BARGE_OVERHANG) / ROOF_6X8_SIZE.z
 const WALL_COURSE_TOP: float = 3.123
 var _player: Player3D
+## Last transform written to the save file, so a checkpoint writes only after the learner has
+## actually walked somewhere new. Starts at the default spawn, which is what the world does
+## before anything has been restored.
+var _last_saved_player_position: Vector3 = PLAYER_SPAWN
+## Seconds accumulated since the last position write, used with `POSITION_SAVE_INTERVAL`.
+var _position_save_elapsed: float = 0.0
+## Where the body was on the last frame it was still in the tree. `_exit_tree()` is itself a
+## save hook, and a node that has left the tree can no longer resolve `global_position` -- it
+## returns the identity transform -- so the shutdown write has to read this instead.
+var _player_live_position: Vector3 = PLAYER_SPAWN
+## True while the avatar was moving on the previous frame, so the frame it comes to rest can
+## write the resume point immediately instead of waiting for the interval.
+var _was_moving: bool = false
 ## `Player/PlayerNameplate`: the child's name as plain billboarded text above the head.
 ## Parenting it to the avatar is what makes it follow walking, running and jumping for free.
 var _nameplate_root: Node3D
@@ -323,6 +391,9 @@ var _nameplate_text_height_px: float = 0.0
 var _camera_rig: FollowCamera3D
 var _overlay: ActivityOverlay3D
 var _nature_collision: StaticBody3D = null
+var _road_block: StaticBody3D = null
+var _road_block_colliders: Array[CollisionShape3D] = []
+var _road_block_progression_connected: bool = false
 var _nature_collider_count: int = 0
 var _nature_bounds_cache: Dictionary = {}
 var _hud: Control
@@ -334,6 +405,7 @@ var _run_button: Button
 ## Slow-walk toggle directly above RUN. It is a sibling of RUN, not a replacement: RUN keeps its
 ## position, label, toggle state and 8.0 m/s behaviour exactly.
 var _walk_button: Button
+var _jog_button: Button
 var _jump_button: Button
 var _home_button: Button
 ## Right-thumb look area and the one-button way back to the behind-the-avatar view. Both are
@@ -343,6 +415,12 @@ var _reset_button: Button
 var _touch_pad: TouchDirectionPad
 var _marker_ring: MeshInstance3D
 var _marker_prompt: Label3D
+
+# HOME automatic front door.
+var _home_door_hinge: Node3D = null
+var _home_door_state: int = HomeDoorState.CLOSED
+var _home_door_tween: Tween = null
+var _home_door_close_timer: float = 0.0
 
 
 func _enter_tree() -> void:
@@ -426,10 +504,12 @@ func _ready() -> void:
 	_setup_ridges()
 	_setup_treeline()
 	_setup_road()
+	_setup_road_location()
 	_setup_props()
 	_setup_ground_details()
 	_setup_meadow_grass()
 	_setup_cottage()
+	_setup_home_door()
 	_setup_store()
 	_setup_church()
 	_setup_farm()
@@ -440,7 +520,13 @@ func _ready() -> void:
 		_setup_markers()
 		_setup_overlay()
 		_setup_hud()
+		GameState.progression_changed.connect(_sync_road_block)
+		_road_block_progression_connected = true
 		_apply_hud_layout()
+		# Last, and only in the playable world: the ground, every building's collider and the
+		# camera rig exist by now, so the saved transform is applied over the default spawn and
+		# before the first `_process` frame takes control.
+		_restore_player_position()
 	_batch_static_geometry()
 	_disable_realtime_shadows(self)
 	if not hub_mode:
@@ -473,6 +559,12 @@ func _disable_realtime_shadows(node: Node) -> void:
 	for child: Node in node.get_children():
 		_disable_realtime_shadows(child)
 func _exit_tree() -> void:
+	# Leaving the village -- for a menu, for an activity that replaces the scene, or because
+	# the application is shutting down -- always writes where the learner was standing.
+	_capture_player_position()
+	if _road_block_progression_connected:
+		GameState.progression_changed.disconnect(_sync_road_block)
+		_road_block_progression_connected = false
 	if is_instance_valid(_touch_pad):
 		_touch_pad.release_all()
 	if is_instance_valid(_camera_control):
@@ -493,11 +585,13 @@ func _exit_tree() -> void:
 		tree.set_quit_on_go_back(true)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if hub_mode:
 		return
 	if _player == null:
 		return
+	_update_home_door(delta)
+	_update_player_position_checkpoint(delta)
 	if _overlay != null and _overlay.is_open():
 		return
 	_player.external_direction = Vector2.ZERO if _touch_pad == null else _touch_pad.direction()
@@ -530,9 +624,137 @@ func _setup_player() -> void:
 		capsule.radius = 0.35
 		capsule.height = 1.7
 		shape_node.shape = capsule
+	# Default spawn: the fallback for a first-time player, an unreadable save or a saved spot
+	# that is no longer valid. A valid saved transform replaces it in `_restore_player_position()`
+	# once the rest of the world is built.
 	_player.global_position = PLAYER_SPAWN
 	_player.rotation.y = PI
+	_last_saved_player_position = PLAYER_SPAWN
+	_player_live_position = PLAYER_SPAWN
 	_setup_player_nameplate()
+
+
+## Puts the learner back where the last session left them.
+##
+## Runs at the very end of `_ready()`, after the scene's own spawn assignment and after the
+## ground and every building's colliders exist, so nothing can overwrite it afterwards. The
+## camera is snapped once as well: its follow smoothing would otherwise visibly drag the view
+## from the spawn point to the restored one on the first frames.
+##
+## Returns true only when a valid saved transform was applied.
+func _restore_player_position() -> bool:
+	if hub_mode or _player == null or not is_instance_valid(_player):
+		return false
+	var saved: Dictionary = GameState.saved_player_position(WORLD_ID)
+	if saved.is_empty():
+		return false
+	var position: Vector3 = saved.get("position", PLAYER_SPAWN)
+	if not _is_valid_world_position(position):
+		push_warning(
+			"[VillageWorld] Saved player position %s is outside the village; using the spawn." % str(position)
+		)
+		return false
+	_player.global_position = position
+	_player.rotation.y = float(saved.get("rotation_y", PI))
+	_player_live_position = position
+	# A restore is not a step. A velocity left over from the saved frame would fling the avatar
+	# the moment physics resumes; gravity is left to settle it onto the ground normally.
+	_player.velocity = Vector3.ZERO
+	_last_saved_player_position = position
+	_position_save_elapsed = 0.0
+	if _camera_rig != null:
+		_camera_rig.snap_to_target()
+	return true
+
+
+## True when `position` is a spot this village can actually hold a learner in.
+func _is_valid_world_position(position: Vector3) -> bool:
+	if not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
+		return false
+	if position.y < POSITION_VALID_MIN_Y or position.y > POSITION_VALID_MAX_Y:
+		return false
+	if absf(position.x) > GROUND_HALF_X - POSITION_BOUNDS_INSET:
+		return false
+	if position.z > GROUND_Z_SOUTH - POSITION_BOUNDS_INSET:
+		return false
+	if position.z < GROUND_Z_NORTH + POSITION_BOUNDS_INSET:
+		return false
+	return true
+
+
+## Periodic resume point. Deliberately cheap in the common case: it returns before touching
+## the disk unless the learner has walked `POSITION_SAVE_DISTANCE` since the last write, and
+## no more often than `POSITION_SAVE_INTERVAL`.
+func _update_player_position_checkpoint(delta: float) -> void:
+	if hub_mode or _player == null or not is_instance_valid(_player):
+		return
+	# Remember where the body is while it can still answer: the exit hook cannot.
+	_player_live_position = _player.global_position
+	if not _can_capture_player_position():
+		return
+	_position_save_elapsed += delta
+	var planar_speed: float = Vector2(_player.velocity.x, _player.velocity.z).length()
+	var stopped_after_walking: bool = _was_moving and planar_speed <= POSITION_STOP_SPEED
+	_was_moving = planar_speed > POSITION_STOP_SPEED
+	# Mid-jump the body's height is not a standing spot; the next grounded frame captures it
+	# anyway, so skipping the airborne ones costs nothing.
+	if not _player.is_on_floor() and not _player.is_swimming:
+		return
+	if _player.global_position.distance_to(_last_saved_player_position) < POSITION_SAVE_DISTANCE:
+		return
+	# Coming to rest writes at once; while still walking the interval paces the writes.
+	if not stopped_after_walking and _position_save_elapsed < POSITION_SAVE_INTERVAL:
+		return
+	_capture_player_position()
+
+
+## Writes the live avatar's transform through `GameState`. This is the only place in the world
+## that saves a position, so there is no competing writer and no duplicate save system.
+func _capture_player_position() -> bool:
+	if not _can_capture_player_position():
+		return false
+	var position: Vector3 = _player_live_position
+	if _player.is_inside_tree():
+		# While the body is live its own transform is authoritative; the cached value is only
+		# the fallback for the exit hook, where that transform is no longer resolvable.
+		position = _player.global_position
+		_player_live_position = position
+	if not _is_valid_world_position(position):
+		return false
+	if not GameState.save_player_position(position, _player.rotation.y, WORLD_ID):
+		return false
+	_last_saved_player_position = position
+	_position_save_elapsed = 0.0
+	return true
+
+
+## True when this world owns a real, playable learner.
+##
+## `hub_mode` covers every presentation-only instance -- the Player Hub backdrop, the
+## Character Select preview and the Road hub's SubViewport all switch it on and free the
+## `Player` node before the tree is entered -- so a backdrop can never write its own camera or
+## pedestal position over the learner's resume point. `GameState.has_profile()` keeps a
+## throwaway profile-less preview from writing either.
+func _can_capture_player_position() -> bool:
+	if hub_mode or _player == null or not is_instance_valid(_player):
+		return false
+	# Deliberately no `is_inside_tree()` here: `_exit_tree()` is itself the exit hook, and the
+	# node has already left the tree by the time it runs. `hub_mode` is what excludes the
+	# backdrop instances, and it is set before they ever enter the tree.
+	if not GameState.has_profile():
+		return false
+	return true
+
+
+## Writes the resume point only if the learner has actually moved since the last write. Used
+## by the focus-loss hook, which fires on every alt-tab and must not turn into a stream of
+## identical writes.
+func _capture_player_position_if_moved() -> void:
+	if not _can_capture_player_position():
+		return
+	if _player.global_position.distance_to(_last_saved_player_position) < POSITION_SAVE_DISTANCE:
+		return
+	_capture_player_position()
 
 
 ## The floating name above the learner's head, built once and then only re-measured when the
@@ -576,7 +798,7 @@ func _refresh_player_nameplate() -> void:
 		return
 	if _nameplate_label == null:
 		return
-	var name_text: String = GameState.player_name.strip_edges().to_upper()
+	var name_text: String = GameState.player_name.strip_edges()
 	# An empty or missing profile shows no nameplate at all rather than the wrong child's name.
 	_nameplate_root.visible = not name_text.is_empty()
 	if name_text.is_empty():
@@ -889,6 +1111,8 @@ func _ground_colour(x: float, z: float) -> Color:
 	if d_store < 8.0:
 		var blend2: float = 1.0 - (d_store / 8.0)
 		base = base.lerp(EARTH, smoothstep(0.0, 1.0, blend2) * 0.65)
+	# A packed-earth verge outside the curb, fading into the meadow, so the built road ends in
+	# ground rather than on a hard line.
 	var across: float = absf(x)
 	var shoulder_outer: float = ROAD_HALF_WIDTH + ROAD_SHOULDER_WIDTH + ROAD_CURB_WIDTH
 	if across < shoulder_outer + 1.6 and z < ROAD_Z_SOUTH + 4.0 and z > ROAD_Z_NORTH - 4.0:
@@ -1306,12 +1530,30 @@ func _setup_road() -> void:
 	var material: StandardMaterial3D = _vertex_colour_material(0.93)
 	road.mesh = _road_surface_mesh()
 	road.material_override = material
+	# The asphalt is a slab 3 cm above the meadow, so the walkable floor on it has to be the
+	# asphalt's own surface. The ground plate tops out at y = 0 and used to be the only floor, which
+	# planted the learner's soles 3 cm inside the road and 4 cm inside the paint: the lower part of
+	# the shoe was simply below the road surface and never drawn.
+	var road_floor: StaticBody3D = StaticBody3D.new()
+	road_floor.name = "RoadFloor"
+	var floor_shape: CollisionShape3D = CollisionShape3D.new()
+	var floor_box: BoxShape3D = BoxShape3D.new()
+	# The asphalt plus both concrete edge strips, so the whole visible built surface is walkable at
+	# one height and stepping off the asphalt onto a strip is not a 3 cm drop. The strip is now as
+	# narrow as the centre marking, so the floor matches that visible width (no invisible ledge).
+	floor_box.size = Vector3(
+		(ROAD_HALF_WIDTH + ROAD_EDGE_STRIP_WIDTH) * 2.0, 0.2, ROAD_LENGTH
+	)
+	floor_shape.shape = floor_box
+	floor_shape.position = Vector3(0.0, ROAD_SURFACE_Y - 0.1, ROAD_CENTRE_Z)
+	road_floor.add_child(floor_shape)
+	add_child(road_floor)
 	var markings: MeshInstance3D = MeshInstance3D.new()
 	markings.name = "RoadMarkings"
 	markings.mesh = _road_markings_mesh()
 	markings.material_override = material
 	road.add_child(markings)
-	var curb_material: StandardMaterial3D = BuildingKit.flat_material(Color(0.50, 0.48, 0.42))
+	var curb_material: StandardMaterial3D = BuildingKit.flat_material(ROAD_CURB_COLOUR)
 	for side: float in [-1.0, 1.0]:
 		var curb: MeshInstance3D = MeshInstance3D.new()
 		curb.name = "RoadCurbEast" if side > 0.0 else "RoadCurbWest"
@@ -1320,7 +1562,7 @@ func _setup_road() -> void:
 		curb.mesh = box
 		curb.material_override = curb_material
 		curb.position = Vector3(
-			side * (ROAD_HALF_WIDTH + ROAD_SHOULDER_WIDTH + ROAD_CURB_WIDTH * 0.5),
+			side * (ROAD_HALF_WIDTH + ROAD_EDGE_STRIP_WIDTH + ROAD_CURB_WIDTH * 0.5),
 			ROAD_CURB_HEIGHT * 0.5,
 			ROAD_CENTRE_Z
 		)
@@ -1343,10 +1585,10 @@ func _road_surface_mesh() -> ArrayMesh:
 	var base: int = 0
 	base = _add_road_strip(tool, -ROAD_HALF_WIDTH, ROAD_HALF_WIDTH, 5, segments, step, false, base)
 	base = _add_road_strip(
-		tool, ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + ROAD_SHOULDER_WIDTH, 2, segments, step, true, base
+		tool, ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + ROAD_EDGE_STRIP_WIDTH, 2, segments, step, true, base
 	)
 	_add_road_strip(
-		tool, -ROAD_HALF_WIDTH - ROAD_SHOULDER_WIDTH, -ROAD_HALF_WIDTH,
+		tool, -ROAD_HALF_WIDTH - ROAD_EDGE_STRIP_WIDTH, -ROAD_HALF_WIDTH,
 		2, segments, step, true, base
 	)
 	return tool.commit()
@@ -1446,6 +1688,8 @@ func _setup_props() -> void:
 		if absf(x) < ROAD_KEEP_CLEAR:
 			continue
 		if _in_site_clearing(candidate):
+			continue
+		if not SchoolCampus.building_clear(Vector3(x, 0.0, z), 2.0):
 			continue
 		var too_close: bool = candidate.distance_to(Vector2(0.0, PLAYER_SPAWN.z)) < 4.0
 		if too_close:
@@ -1552,6 +1796,8 @@ func _ground_detail_allowed(point: Vector2, occupied: Array[Vector2], gap: float
 	if absf(point.x) < GROUND_DETAIL_ROAD_MARGIN:
 		return false
 	if _in_site_clearing(point) or _in_farm_field_clearance(point):
+		return false
+	if not SchoolCampus.building_clear(Vector3(point.x, 0.0, point.y), 2.0):
 		return false
 	if point.distance_to(Vector2(0.0, PLAYER_SPAWN.z)) < 5.0:
 		return false
@@ -1903,85 +2149,14 @@ func _setup_cottage() -> void:
 	var body: StaticBody3D = StaticBody3D.new()
 	body.name = "CottageBody"
 	root.add_child(body)
-	# Floor: four 2 x 2 m tiles centred on the half-grid form the 4 x 4 m footprint.
-	for cell: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		_place_wall_or_floor(root, body, "floor_wood_light", COTTAGE + Vector3(cell.x, 0.0, cell.y), 0.0)
-	# A small porch outside the door, so the threshold does not read as a hole in the grass.
-	_place_wall_or_floor(root, body, "floor_wood_dark", COTTAGE + DOOR_CELL + Vector3(0.0, 0.0, 2.0), 0.0)
-	_place_wall_or_floor(root, body, "floor_wood_dark", COTTAGE + DOOR_CELL + Vector3(0.0, 0.0, 4.0), 0.0)
-	BuildingKit.window_unit(
-		root, body, COTTAGE + Vector3(-1.0, 0.0, -2.0), 0.0,
-		WINDOW_HOLE_BASE_Y, WINDOW_HOLE_CENTRE_Y
-	)
-	_place_wall_or_floor(root, body, "wall_straight", COTTAGE + Vector3(1.0, 0.0, -2.0), 0.0)
-	# The door wall is the only one with a real hole in it, so it gets a cut-out collider.
-	BuildingKit.doorway_colliders(
-		body, _place_piece(root, "wall_door", COTTAGE + DOOR_CELL, PI),
-		DOOR_OPENING_HALF_WIDTH, DOOR_OPENING_HEIGHT
-	)
-	_place_wall_or_floor(root, body, "wall_straight_base", COTTAGE + Vector3(1.0, 0.0, 2.0), PI)
-	_place_wall_or_floor(root, body, "wall_woodgrid", COTTAGE + Vector3(-2.0, 0.0, -1.0), PI * 0.5)
-	_place_wall_or_floor(root, body, "wall_straight", COTTAGE + Vector3(-2.0, 0.0, 1.0), PI * 0.5)
-	_place_wall_or_floor(root, body, "wall_straight", COTTAGE + Vector3(2.0, 0.0, -1.0), -PI * 0.5)
-	BuildingKit.window_unit(
-		root, body, COTTAGE + Vector3(2.0, 0.0, 1.0), -PI * 0.5,
-		WINDOW_HOLE_BASE_Y, WINDOW_HOLE_CENTRE_Y
-	)
-	# Corner pilasters.
-	for corner: Vector2 in [Vector2(-2, -2), Vector2(2, -2), Vector2(-2, 2), Vector2(2, 2)]:
-		_place_centred(root, "corner_wood", COTTAGE + Vector3(corner.x, 1.5, corner.y), 0.0)
-	# Roof.
-	_place_centred(root, "roof_tiles_4x4", COTTAGE + Vector3(0.0, WALL_HEIGHT + 1.11, 0.0), 0.0)
-	BuildingKit.gable_infill(
-		root, "GableSouth", Vector3(COTTAGE.x, GABLE_BASE_Y, COTTAGE.z + 2.0), 0.0,
-		GABLE_HALF_WIDTH, GABLE_BASE_Y, GABLE_APEX_Y, PLASTER_TEXTURE
-	)
-	BuildingKit.gable_infill(
-		root, "GableNorth", Vector3(COTTAGE.x, GABLE_BASE_Y, COTTAGE.z - 2.0), PI,
-		GABLE_HALF_WIDTH, GABLE_BASE_Y, GABLE_APEX_Y, PLASTER_TEXTURE
-	)
-	BuildingKit.gable_trim(
-		root, "GableSouth", Vector3(COTTAGE.x, GABLE_BASE_Y, COTTAGE.z + 2.0), 0.0,
-		GABLE_HALF_WIDTH, GABLE_BASE_Y, GABLE_APEX_Y, 0.16, 0.10
-	)
-	BuildingKit.gable_trim(
-		root, "GableNorth", Vector3(COTTAGE.x, GABLE_BASE_Y, COTTAGE.z - 2.0), PI,
-		GABLE_HALF_WIDTH, GABLE_BASE_Y, GABLE_APEX_Y, 0.16, 0.10
-	)
-	BuildingKit.loft_window(
-		root,
-		Vector3(COTTAGE.x, GABLE_BASE_Y + (GABLE_APEX_Y - GABLE_BASE_Y) * 0.42, COTTAGE.z + 2.0),
-		0.0, 0.50, 0.58
-	)
-	# Door, frame and the open door leaf.
-	var south_face: float = COTTAGE.z + 2.0 + WALL_OUTER
-	var north_face: float = COTTAGE.z - 2.0 - WALL_OUTER
-	_place_centred(root, "door_frame", Vector3(COTTAGE.x + DOOR_CELL.x, 1.16, south_face - 0.10), PI)
-	_place_centred(
-		root, "door_flat",
-		Vector3(
-			COTTAGE.x + DOOR_CELL.x + DOOR_OPENING_HALF_WIDTH,
-			1.09, south_face + 0.55
-		),
-		PI * 1.5
-	)
-	_place_centred(root, "window_shutters", Vector3(COTTAGE.x - 1.0, 1.80, north_face - 0.30), PI)
-	_place_centred(root, "prop_vine", Vector3(COTTAGE.x + 1.0, 1.6, north_face - 0.11), PI)
-	_place_centred(root, "prop_chimney", COTTAGE + Vector3(1.5, 3.4, 0.6), 0.0)
-	# Plinth: a foundation course under the three walls the porch does not cover, with a gap at the
-	# door axis so the learner can still step through.
-	var plinth_half: float = 2.161
-	BuildingKit.plinth_ring(
-		root, body, COTTAGE, plinth_half, plinth_half, 0.14, 0.55,
-		DOOR_CELL.x, 1.1
-	)
-	# Interior light, so the house reads as lit from outside and is never a black box.
-	BuildingKit.interior_light(root, COTTAGE + Vector3(0.0, 2.3, 0.0), 7.0, 6.5)
-	# Yard: one front fence line with a gate on the porch axis, plus the props that make the
-	# place read as lived in. The old slots were rotated 90 degrees, so each panel stood
-	# north-south as an isolated spur and three of them cut across the porch. The line is now
-	# parallel to the front, 1 m south of the porch, and the gate is exactly the door width.
-	# The panels carry collision, so the yard is real geometry rather than a backdrop.
+	# HOME / Day 1 is a modern provincial Filipino family house: a rectangular cream-plastered
+	# volume with a wide galvanized gable roof, jalousie windows and a covered timber veranda.
+	# All of its geometry and colliders are built by the dedicated low-poly builder. The road,
+	# the marker anchor and the interaction wiring below are deliberately untouched.
+	FilipinoHouse.build(root, body, COTTAGE, DOOR_CELL.x)
+	# Front yard fence: three imported panels on a single line south of the veranda, with the
+	# gate exactly on the door/porch axis. Kept as authored so the gate collision remains the
+	# same walkable opening the fence-layout regression test measures.
 	var cottage_gate_x: float = COTTAGE.x + DOOR_CELL.x
 	_fence_run_x(
 		root, body,
@@ -1993,10 +2168,108 @@ func _setup_cottage() -> void:
 			cottage_gate_x + COTTAGE_FENCE_GATE_WIDTH * 0.5
 		)]
 	)
-	_place_centred(root, "prop_wagon", COTTAGE + Vector3(-4.6, 0.8, 2.4), 0.6, body)
-	_place_centred(root, "prop_crate", COTTAGE + Vector3(2.6, 0.55, 3.4), 0.3, body)
-	_place_centred(root, "prop_crate", COTTAGE + Vector3(3.5, 0.55, 2.6), 1.1, body)
-	_place_centred(root, "prop_brick", COTTAGE + Vector3(3.4, 0.11, -1.6), 0.4, body)
+# --- HOME automatic front door -----------------------------------------------
+
+func _setup_home_door() -> void:
+	_home_door_hinge = find_child("HomeDoorHinge", true, false) as Node3D
+	_home_door_state = HomeDoorState.CLOSED
+	_home_door_close_timer = 0.0
+	if _home_door_hinge == null:
+		push_warning("VillageWorld: HomeDoorHinge not found; automatic door disabled.")
+		return
+	_home_door_hinge.rotation.y = HOME_DOOR_CLOSED_ANGLE
+
+
+func _home_door_entrance_point() -> Vector3:
+	# Veranda/front-porch reference: triggers before the player reaches the entrance steps,
+	# while still being close to the actual HOME doorway.
+	return Vector3(COTTAGE.x + DOOR_CELL.x, 0.0, COTTAGE.z + 5.0)
+
+
+func _is_player_near_home_door(opening: bool) -> bool:
+	if _player == null:
+		return false
+	var entrance: Vector3 = _home_door_entrance_point()
+	var player_pos: Vector3 = _player.global_position
+	var dist: float = Vector2(player_pos.x - entrance.x, player_pos.z - entrance.z).length()
+	var threshold: float = HOME_DOOR_OPEN_DISTANCE if opening else HOME_DOOR_CLOSE_DISTANCE
+	if dist <= threshold:
+		return true
+	# Keep the door open while the player is inside the HOME footprint (small house interior),
+	# so crossing the threshold or standing inside never triggers auto-close.
+	if not opening:
+		var inside_home: bool = (
+			player_pos.x >= COTTAGE.x - 4.5 and player_pos.x <= COTTAGE.x + 4.5
+			and player_pos.z >= COTTAGE.z - 3.5 and player_pos.z <= COTTAGE.z + 3.5
+		)
+		if inside_home:
+			return true
+	return false
+
+
+func _set_home_door_state(new_state: int) -> void:
+	if _home_door_state == new_state:
+		return
+	_home_door_state = new_state
+
+
+func _kill_home_door_tween() -> void:
+	if _home_door_tween != null and is_instance_valid(_home_door_tween):
+		_home_door_tween.kill()
+	_home_door_tween = null
+
+
+func _animate_home_door(target_angle: float, duration: float, opening: bool) -> void:
+	if _home_door_hinge == null:
+		return
+	_kill_home_door_tween()
+	_home_door_close_timer = 0.0
+	_set_home_door_state(HomeDoorState.OPENING if opening else HomeDoorState.CLOSING)
+	_home_door_tween = create_tween()
+	_home_door_tween.set_trans(Tween.TRANS_QUAD)
+	_home_door_tween.set_ease(Tween.EASE_OUT if opening else Tween.EASE_IN_OUT)
+	_home_door_tween.tween_property(
+		_home_door_hinge, "rotation:y", target_angle, duration
+	).from_current()
+	var finished_state: int = HomeDoorState.OPEN if opening else HomeDoorState.CLOSED
+	_home_door_tween.finished.connect(func() -> void:
+		if _home_door_hinge != null:
+			_home_door_hinge.rotation.y = target_angle
+		_set_home_door_state(finished_state)
+		_home_door_tween = null
+	)
+
+
+func _update_home_door(delta: float) -> void:
+	if _home_door_hinge == null or _player == null:
+		return
+	var near_open: bool = _is_player_near_home_door(true)
+	var near_keep: bool = _is_player_near_home_door(false)
+
+	match _home_door_state:
+		HomeDoorState.CLOSED:
+			_home_door_close_timer = 0.0
+			if near_open:
+				_animate_home_door(HOME_DOOR_OPEN_ANGLE, HOME_DOOR_OPEN_DURATION, true)
+		HomeDoorState.OPENING:
+			_home_door_close_timer = 0.0
+			if not near_keep:
+				_animate_home_door(HOME_DOOR_CLOSED_ANGLE, HOME_DOOR_CLOSE_DURATION, false)
+		HomeDoorState.OPEN:
+			if not near_keep:
+				_home_door_close_timer += delta
+				if _home_door_close_timer >= HOME_DOOR_CLOSE_DELAY:
+					_animate_home_door(HOME_DOOR_CLOSED_ANGLE, HOME_DOOR_CLOSE_DURATION, false)
+			else:
+				_home_door_close_timer = 0.0
+		HomeDoorState.CLOSING:
+			if near_open:
+				_animate_home_door(HOME_DOOR_OPEN_ANGLE, HOME_DOOR_OPEN_DURATION, true)
+			elif near_keep:
+				_home_door_close_timer = 0.0
+				_animate_home_door(HOME_DOOR_OPEN_ANGLE, HOME_DOOR_OPEN_DURATION, true)
+
+
 func _place_wall_or_floor(parent: Node3D, body: StaticBody3D, key: String, position: Vector3, yaw: float) -> Node3D:
 	return BuildingKit.place_wall_or_floor(parent, body, key, position, yaw)
 func _place_centred(parent: Node3D, key: String, centre: Vector3, yaw: float, body: StaticBody3D = null) -> Node3D:
@@ -2155,15 +2428,21 @@ func _setup_store() -> void:
 		GABLE_HALF_WIDTH, GABLE_BASE_Y, GABLE_APEX_Y, PLASTER_TEXTURE
 	)
 	_place_centred(root, "door_frame", Vector3(west_face + 0.10, 1.16, STORE.z), PI * 0.5)
-	_place_centred(
-		root, "door_flat",
-		Vector3(west_face - 0.55, 1.09, STORE.z + DOOR_OPENING_HALF_WIDTH),
-		0.0
-	)
+	# The old detached door leaf stood edge-on in the apron, reading as a floating slab in front
+	# of the counter. A tindahan is served through an open doorway, so the leaf is omitted; the
+	# frame, doorway and its colliders are unchanged.
 	# Closed shutters above the two shop windows: the cottage shows the open variant, so the two
 	# buildings together cover both shutters states without a second material hack.
-	for offset_z: float in [-deep * 0.5 + 1.0, deep * 0.5 - 1.0]:
-		_place_centred(root, "shutters_closed", Vector3(STORE.x - wide * 0.5, 1.80, offset_z), PI * 0.5)
+	# The south window is the open serving window of the tindahan; the north one stays shut.
+	_place_centred(
+		root, "window_shutters",
+		Vector3(STORE.x - wide * 0.5, 1.80, deep * 0.5 - 1.0), PI * 0.5
+	)
+	_place_centred(
+		root, "shutters_closed",
+		Vector3(STORE.x - wide * 0.5, 1.80, -deep * 0.5 + 1.0), PI * 0.5
+	)
+	SariSariStorefront.build(root, body, STORE, wide, deep)
 	_place_centred(root, "prop_vine", Vector3(STORE.x + wide * 0.5, 1.6, STORE.z), -PI * 0.5)
 	_place_centred(root, "prop_vine", Vector3(STORE.x - wide * 0.5, 1.6, STORE.z + deep * 0.5 + 1.0), PI * 0.5)
 	var dark_wood: StandardMaterial3D = BuildingKit.flat_material(Color(0.30, 0.18, 0.09))
@@ -2174,16 +2453,30 @@ func _setup_store() -> void:
 			var tile_x: float = -wide * 0.5 - 2.0 - float(cell_x) * 2.0
 			var tile_z: float = -deep * 0.5 + 1.0 + float(cell_z) * 2.0
 			_place_piece(root, "floor_brick", STORE + Vector3(tile_x, 0.02, tile_z), 0.0)
-	var counter: Node3D = _build_produce_counter(
-		root, STORE + Vector3(-wide * 0.5 - 2.6, 0.0, deep * 0.5 - 1.2), dark_wood, tan_wood
+	var produce_centre: Vector3 = STORE + Vector3(
+		-wide * 0.5 - 2.6, 0.45, deep * 0.5 - 1.2
 	)
-	BuildingKit.box_collider(body, counter, ModelLibrary.bounds_of(ModelLibrary.piece_any("prop_crate")))
-	_place_centred(root, "prop_crate", STORE + Vector3(-wide * 0.5 - 2.9, 0.9, deep * 0.5 - 1.4), 0.2, body)
-	_place_centred(root, "prop_crate", STORE + Vector3(-wide * 0.5 - 2.3, 0.9, deep * 0.5 - 1.0), -0.4, body)
+	_build_produce_counter(
+		root, Vector3(produce_centre.x, 0.0, produce_centre.z), dark_wood, tan_wood
+	)
+	# The old collider reused prop_crate bounds: 1.08 m cube, too small in plan and too tall.
+	# Replace it with one named box matching the table's 1.40 x 0.90 x 1.20 visible footprint.
+	SariSariStorefront.add_box_collider(
+		body, "ProduceCounterCollider", produce_centre, Vector3(1.40, 0.90, 1.20)
+	)
+	# Both crates are stored on the grass OUTSIDE the south fence, which ends at z = -49.90.
+	# Their southern faces start at about z = -49.39 and -49.14, leaving a clear gap outside
+	# the fence; the fenced apron and the serving frontage stay completely free. Centred at
+	# y = 0.54, their 1.06 m tall mesh bottoms rest on the grass at about y = 0.01. Their
+	# colliders come from the same transform, so they move and settle with the props.
+	_place_centred(root, "prop_crate", STORE + Vector3(-wide * 0.5 - 3.55, 0.54, deep * 0.5 + 2.15), 0.2, body)
+	_place_centred(root, "prop_crate", STORE + Vector3(-wide * 0.5 - 2.15, 0.54, deep * 0.5 + 2.40), -0.3, body)
 	_place_centred(root, "prop_brick", STORE + Vector3(-wide * 0.5 - 2.7, 0.9, deep * 0.5 - 0.7), 0.9, body)
 	_place_centred(root, "prop_brick", STORE + Vector3(-wide * 0.5 - 2.3, 0.9, deep * 0.5 - 1.6), -0.3, body)
-	_place_centred(root, "mushroom", STORE + Vector3(-wide * 0.5 - 2.55, 0.9, deep * 0.5 - 1.5), 0.7, body)
-	_place_centred(root, "flower_group", STORE + Vector3(-wide * 0.5 - 2.4, 0.9, deep * 0.5 - 0.9), -0.2, body)
+	# The old counter-top flowers swallowed the merchandise. Move them off the shop's visual
+	# frontage entirely, to the grass past the north apron fence, leaving the display readable.
+	_place_centred(root, "mushroom", STORE + Vector3(-wide * 0.5 - 4.8, 0.9, -deep * 0.5 - 2.4), 0.7, body)
+	_place_centred(root, "flower_group", STORE + Vector3(-wide * 0.5 - 4.6, 0.9, -deep * 0.5 - 2.0), -0.2, body)
 	# Fence lines running along the two long sides of the apron, leaving the west approach clear.
 	# They carry collision: without it the yard is a backdrop the learner walks through.
 	for side: float in [-1.0, 1.0]:
@@ -2386,76 +2679,19 @@ func _setup_gymnasium() -> void:
 				GYM_CENTER + Vector3(cell_x * 2.0 - 7.0, 0.0, cell_z * 2.0 - 5.0), 0.0
 			)
 	
-	for i: int in 8:
-		_place_wall_or_floor(root, body, "wall_straight", 
-			GYM_CENTER + Vector3(i * 2.0 - 7.0, 0.0, -6.0), 0.0)
-	
-	# South wall (facing north, yaw=PI) - main entrance with double door in center
-	for i: int in 8:
-		var is_door: bool = (i == 3 or i == 4)  # Center two tiles for wide entrance
-		var key: String = "wall_door" if is_door else "wall_window"
-		var wall: Node3D = _place_piece(
-			root, key, GYM_CENTER + Vector3(i * 2.0 - 7.0, 0.0, 6.0), PI
-		)
-		if is_door:
-			BuildingKit.doorway_colliders(body, wall, DOOR_OPENING_HALF_WIDTH, DOOR_OPENING_HEIGHT)
-		else:
-			BuildingKit.box_collider(body, wall, ModelLibrary.bounds_of(ModelLibrary.village(key)))
-	
-	# East wall (facing west, yaw=-PI/2)
-	for i: int in 6:
-		_place_wall_or_floor(root, body, "wall_straight", 
-			GYM_CENTER + Vector3(8.0, 0.0, i * 2.0 - 5.0), -PI * 0.5)
-	
-	# West wall (facing east, yaw=PI/2)
-	for i: int in 6:
-		_place_wall_or_floor(root, body, "wall_straight", 
-			GYM_CENTER + Vector3(-8.0, 0.0, i * 2.0 - 5.0), PI * 0.5)
-	
-	# Corner pilasters (using brick for a more institutional look)
-	for corner_x: float in [-8.0, 8.0]:
-		for corner_z: float in [-6.0, 6.0]:
-			_place_centred(root, "corner_brick", 
-				GYM_CENTER + Vector3(corner_x, 2.5, corner_z), 0.0, body)
-	
-	_wall_head_band(
-		root, "GymWallHead", GYM_CENTER, GYM_HALF_WIDTH, GYM_DEPTH * 0.5, GYM_WALL_HEIGHT
-	)
-	
-	var gym_roof_origin_y: float = GYM_WALL_HEIGHT + ROOF_WALL_CLEARANCE - _roof_6x8_underside(
-		GYM_HALF_WIDTH / GYM_ROOF_SCALE_X
-	)
-	var gym_roof: Node3D = _place_centred(
-		root, "roof_6x8",
-		GYM_CENTER + Vector3(0.0, gym_roof_origin_y + ROOF_6X8_CENTRE_Y, 0.0), 0.0
-	)
-	if gym_roof != null:
-		gym_roof.scale = Vector3(GYM_ROOF_SCALE_X, 1.0, GYM_ROOF_SCALE_Z)
-
-	var gym_gable_edge: PackedVector2Array = _roof_6x8_gable_edge(
-		gym_roof_origin_y, GYM_WALL_HEIGHT, GYM_ROOF_SCALE_X
-	)
-	BuildingKit.gable_panel(
-		root, "GymGableNorth",
-		Vector3(GYM_CENTER.x, GYM_WALL_HEIGHT, GYM_CENTER.z - 6.0), 0.0,
-		gym_gable_edge, PLASTER_TEXTURE, GABLE_BASE_DROP
-	)
-	BuildingKit.gable_panel(
-		root, "GymGableSouth",
-		Vector3(GYM_CENTER.x, GYM_WALL_HEIGHT, GYM_CENTER.z + 6.0), PI,
-		gym_gable_edge, PLASTER_TEXTURE, GABLE_BASE_DROP
-	)
-	
-	# Main entrance (south side, center)
-	BuildingKit.plinth_ring(
-		root, body, GYM_CENTER, 8.5, 6.5, 0.14, 0.55,
-		0.0, 3.0  # wide gap for double doors
-	)
+	# A barangay covered court has NO enclosing perimeter walls: the roof is carried by
+	# structural posts and the sides are open to the village. The roof, floor, trusses,
+	# basketball equipment and fence below are retained.
+	# The old scaled kit roof made a house-shaped gable. The arched long-span canopy is now
+	# built procedurally by GymnasiumInterior along with its curved trusses and purlins.
 	BuildingKit.interior_light(root, GYM_CENTER + Vector3(0.0, 3.5, 0.0), 10.0, 15.0)
 	
 	var dark_wood: StandardMaterial3D = BuildingKit.flat_material(Color(0.30, 0.18, 0.09))
 	var tan_wood: StandardMaterial3D = BuildingKit.flat_material(Color(0.66, 0.47, 0.26))
-	_build_gym_sign(root, GYM_CENTER + Vector3(0.0, 2.8, 6.5), 0.0, dark_wood, tan_wood)
+	# The sign hangs from the south header beam built by the interior builder.
+	_build_gym_sign(root, GYM_CENTER + Vector3(0.0, 3.15, 6.2), 0.0, dark_wood, tan_wood)
+	# Court, goals, equipment, posts, trusses and bleachers for the open covered court.
+	GymnasiumInterior.build(root, body, GYM_CENTER)
 	
 	# Yard fence. Twelve tangent modules on a 12 m circle were never going to close (the ring
 	# is 75 m around and the panels total 25 m), and the old yaw pointed every panel at the
@@ -3013,47 +3249,71 @@ func _spring_shore_mesh(
 	return tool.commit() as ArrayMesh
 
 func _setup_road_location() -> void:
-	var root: Node3D = _node("RoadLocation")
+	if hub_mode:
+		return
+	var root: Node3D = _node(ROAD_BLOCK_ROOT)
 	var body: StaticBody3D = StaticBody3D.new()
-	body.name = "RoadLocationBody"
+	body.name = "RoadBlockBody"
 	root.add_child(body)
-	
-	# Road obstacle: a fallen log across the road at the Road stop.
-	# The log is made from the kit's prop_crate scaled and rotated to look like a fallen tree trunk.
-	var log: Node3D = _place_centred(
-		root, "prop_crate", 
-		Vector3(0.0, 0.6, SITE_ROAD.z), 
-		PI * 0.5, 
-		body
-	)
-	if log != null:
-		log.scale = Vector3(2.5, 0.8, 0.8)  # Stretch to look like a long log
-		# Update collider to match scaled size
-		var bounds: AABB = ModelLibrary.bounds_of(ModelLibrary.village("prop_crate"))
-		BuildingKit.box_collider(body, log, AABB(bounds.position * log.scale, bounds.size * log.scale))
-	
-	# Add some scattered branches/debris around the obstacle for visual interest
+	_road_block = body
+	_road_block_colliders = []
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 20261016
-	for i in 8:
-		var x: float = rng.randf_range(-3.0, 3.0)
-		var z: float = SITE_ROAD.z + rng.randf_range(-3.0, 3.0)
-		var branch: Node3D = _place_centred(
-			root, "prop_crate",
-			Vector3(x, 0.3, z),
-			rng.randf_range(0.0, TAU),
-			body
+	rng.seed = 20261030
+	_road_block_fallen_tree(root, body, rng)
+	_add_road_gate_arms(body)
+	_sync_road_block()
+
+
+## Two invisible meadow arms on the tree's line, joining its ends to the existing world
+## boundary. They are thin, tall enough that a jump cannot clear them, and deliberately have
+## no mesh: the learner sees only the fallen tree. Both shapes are appended to the same
+## collider list, so `_sync_road_block()` opens the whole gate on Road completion.
+func _add_road_gate_arms(body: StaticBody3D) -> void:
+	var inner_x: float = FALLEN_TREE_LENGTH * 0.5 - ROAD_GATE_ARM_OVERLAP
+	var outer_x: float = GROUND_HALF_X - BOUNDARY_INSET
+	for side: float in [-1.0, 1.0]:
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(outer_x - inner_x, ROAD_GATE_ARM_HEIGHT, ROAD_GATE_ARM_THICKNESS)
+		var shape: CollisionShape3D = CollisionShape3D.new()
+		shape.name = "RoadGateArmEast" if side > 0.0 else "RoadGateArmWest"
+		shape.shape = box
+		shape.position = Vector3(
+			side * (inner_x + outer_x) * 0.5,
+			ROAD_GATE_ARM_HEIGHT * 0.5,
+			ROAD_BLOCK_LINE_Z
 		)
-		if branch != null:
-			branch.scale = Vector3(0.4, 0.3, 0.4)
-			# Update collider for small debris
-			var bounds2: AABB = ModelLibrary.bounds_of(ModelLibrary.village("prop_crate"))
-			BuildingKit.box_collider(body, branch, AABB(bounds2.position * branch.scale, bounds2.size * branch.scale))
-	
-	# Add a signpost-style marker board specific to the Road obstacle
-	var dark_wood: StandardMaterial3D = BuildingKit.flat_material(Color(0.30, 0.18, 0.09))
-	var tan_wood: StandardMaterial3D = BuildingKit.flat_material(Color(0.66, 0.47, 0.26))
-	_build_road_obstacle_sign(root, Vector3(0.0, 1.5, SITE_ROAD.z + 1.5), 0.0, dark_wood, tan_wood)
+		shape.set_meta("road_block_part", "gate")
+		body.add_child(shape)
+		_road_block_colliders.append(shape)
+
+
+## Hides or shows the roadblock from the stored Step 4 completion of the Road trail.
+## Called from `_ready()` and from the `progression_changed` connection, so the barrier
+## reacts live when the overlay hands Step 4 back to the world.
+## The SAME `completed` value drives both visibility and every collider: a tree that is
+## drawn must be solid, and a completed Road removes the tree and opens the street together.
+## REVIEW MODE only bypasses activity access; it never writes completion and never changes
+## this gate, so it cannot leave a visible obstacle with disabled collision.
+func _sync_road_block() -> void:
+	if _road_block == null or not is_instance_valid(_road_block):
+		return
+	if hub_mode:
+		return
+	var completed: bool = GameState.word_trail_completed(ROAD_LOCATION_ID)
+	var root: Node3D = _road_block.get_parent() as Node3D
+	if root != null:
+		root.visible = not completed
+	for shape: CollisionShape3D in _road_block_colliders:
+		shape.disabled = completed
+
+
+## The Road obstacle: one windthrown tree, built by `RoadBlockFallenTree`. The shapes it
+## returns are kept so `_sync_road_block()` can disable them with the progression gate.
+func _road_block_fallen_tree(root: Node3D, body: StaticBody3D, rng: RandomNumberGenerator) -> void:
+	_road_block_colliders = RoadBlockFallenTree.build(
+		root, body, ROAD_BLOCK_LINE_Z, FALLEN_TREE_LENGTH, FALLEN_TREE_RADIUS, rng
+	)
+
 
 ## A sign board for the Road obstacle, distinct from the main location signpost.
 ## This one sits at the obstacle itself and reads "ROAD BLOCKED". It used to name the
@@ -3162,295 +3422,12 @@ func _build_produce_counter(
 	shelf.position = Vector3(0.0, 0.20, 0.0)
 	counter.add_child(shelf)
 	return counter
-## The Church location: a stone church with a bell tower, built from the Medieval Village kit.
-## The Church is placed further north along the road, past the Farm at z=36.
+## The Church location (Day 3): a Filipino provincial parish church, built by `ParishChurch`.
+## The old Medieval-Village box, its roof, belfry, gable infill and the whole churchyard fence
+## and gate were removed with it. The churchyard is open now; the Day 3 signpost stays at the
+## same anchor on the new forecourt, so interaction, framing and progression are unchanged.
 func _setup_church() -> void:
-	var root: Node3D = _node("Church")
-	var body: StaticBody3D = StaticBody3D.new()
-	body.name = "ChurchBody"
-	root.add_child(body)
-
-	var half_x: float = float(CHURCH_TILES.x) * 0.5 * 2.0
-	var half_z: float = float(CHURCH_TILES.y) * 0.5 * 2.0
-	# The first tile's centre sits one tile in from the wall plane.
-	var first_cell: float = half_x - 1.0
-
-	# Floor: 16 tiles (4x4)
-	for cell_x: int in CHURCH_TILES.x:
-		for cell_z: int in CHURCH_TILES.y:
-			_place_wall_or_floor(
-				root, body, "floor_wood_light",
-				CHURCH_CENTER + Vector3(cell_x * 2.0 - first_cell, 0.0, cell_z * 2.0 - first_cell), 0.0
-			)
-
-	# Walls: 4x4 grid, so perimeter is 4 tiles each side = 8m each side
-	# North wall (facing south, yaw=0)
-	for i: int in 4:
-		_place_wall_or_floor(root, body, "wall_straight",
-			CHURCH_CENTER + Vector3(i * 2.0 - first_cell, 0.0, -half_z), 0.0)
-
-	for i: int in 4:
-		var is_door: bool = (i == 1 or i == 2)  # Center two tiles for double door
-		var key: String = "wall_door" if is_door else "wall_window"
-		var wall: Node3D = _place_piece(
-			root, key, CHURCH_CENTER + Vector3(i * 2.0 - first_cell, 0.0, half_z), PI
-		)
-		if is_door:
-			BuildingKit.doorway_colliders(body, wall, DOOR_OPENING_HALF_WIDTH, DOOR_OPENING_HEIGHT)
-		else:
-			BuildingKit.box_collider(body, wall, ModelLibrary.bounds_of(ModelLibrary.village(key)))
-
-	# East wall (facing west, yaw=-PI/2)
-	for i: int in 4:
-		_place_wall_or_floor(root, body, "wall_straight",
-			CHURCH_CENTER + Vector3(half_x, 0.0, i * 2.0 - first_cell), -PI * 0.5)
-
-	# West wall (facing east, yaw=PI/2)
-	for i: int in 4:
-		_place_wall_or_floor(root, body, "wall_straight",
-			CHURCH_CENTER + Vector3(-half_x, 0.0, i * 2.0 - first_cell), PI * 0.5)
-
-	for corner_x: float in [-half_x, half_x]:
-		for corner_z: float in [-half_z, half_z]:
-			_place_centred(root, "corner_brick",
-				CHURCH_CENTER + Vector3(corner_x, CORNER_BRICK_CENTRE_Y, corner_z), 0.0, body)
-
-	var roof_origin_y: float = WALL_HEIGHT + ROOF_WALL_CLEARANCE - _roof_6x8_underside(
-		half_x / CHURCH_ROOF_SCALE_X
-	)
-	var roof_center: Vector3 = CHURCH_CENTER + Vector3(
-		0.0, roof_origin_y + ROOF_6X8_CENTRE_Y, 0.0
-	)
-	var roof: Node3D = _place_centred(root, "roof_6x8", roof_center, 0.0)
-	if roof != null:
-		# Scaled about the piece's own origin, and its measured bounds centre sits on x = 0, so
-		# `place_centred` has already put the ridge on the church's centreline.
-		roof.scale = Vector3(CHURCH_ROOF_SCALE_X, 1.0, 1.0)
-
-	# Gable ends (north and south), filled from the roof's own measured outline rather than from the
-	# cottage's one triangle -- see `gable_panel`.
-	var gable_edge: PackedVector2Array = _church_gable_top_edge(roof_origin_y)
-	BuildingKit.gable_panel(
-		root, "ChurchGableNorth",
-		CHURCH_CENTER + Vector3(0.0, WALL_HEIGHT, -half_z), 0.0,
-		gable_edge, PLASTER_TEXTURE, GABLE_BASE_DROP
-	)
-	BuildingKit.gable_panel(
-		root, "ChurchGableSouth",
-		CHURCH_CENTER + Vector3(0.0, WALL_HEIGHT, half_z), PI,
-		gable_edge, PLASTER_TEXTURE, GABLE_BASE_DROP
-	)
-
-	var ridge_top_y: float = roof_origin_y + ROOF_6X8_RIDGE_TOP_Y
-	_build_belfry(root, body, ridge_top_y, CHURCH_CENTER.z - 3.0)
-
-	# Door frame and leaf (south entrance)
-	BuildingKit.plinth_ring(
-		root, body, CHURCH_CENTER, 4.5, 4.5, 0.14, 0.55,
-		0.0, 2.5  # gap at center for double door
-	)
-	BuildingKit.interior_light(root, CHURCH_CENTER + Vector3(0.0, 3.0, 0.0), 8.0, 10.0)
-
-	var gable_cross: Node3D = _build_cross(
-		root,
-		Vector3(
-			CHURCH_CENTER.x,
-			ridge_top_y - CHURCH_CROSS_SEAT,
-			CHURCH_CENTER.z + half_z + 0.2
-		),
-		1.4, 0.55, 0.12, BuildingKit.timber_material()
-	)
-	if gable_cross != null:
-		gable_cross.name = "GableCross"
-
-	# Churchyard fence. The old eight panels were placed on a 6 m circle but rotated radially,
-	# so they pointed at the church, cut into the roof corners and left 21 m of open ring
-	# between them. A closed rectangle now stands outside the roof and inside the scatter
-	# clearing, with one wide south gate spanning the door and the marker.
-	var church_west_x: float = CHURCH_CENTER.x - CHURCH_FENCE_HALF_WIDTH
-	var church_east_x: float = CHURCH_CENTER.x + CHURCH_FENCE_HALF_WIDTH
-	var church_south_z: float = CHURCH_CENTER.z + CHURCH_FENCE_HALF_DEPTH
-	var church_north_z: float = CHURCH_CENTER.z - CHURCH_FENCE_HALF_DEPTH
-	var church_gate_x: float = CHURCH_CENTER.x + CHURCH_FENCE_GATE_OFFSET_X
-	_fence_run_x(
-		root, body, church_west_x, church_east_x, church_south_z,
-		[Vector2(
-			church_gate_x - CHURCH_FENCE_GATE_WIDTH * 0.5,
-			church_gate_x + CHURCH_FENCE_GATE_WIDTH * 0.5
-		)]
-	)
-	_fence_run_x(root, body, church_west_x, church_east_x, church_north_z)
-	_fence_run_z(root, body, church_north_z, church_south_z, church_west_x)
-	_fence_run_z(root, body, church_north_z, church_south_z, church_east_x)
-
-	var dark_wood: StandardMaterial3D = BuildingKit.flat_material(Color(0.30, 0.18, 0.09))
-	var tan_wood: StandardMaterial3D = BuildingKit.flat_material(Color(0.66, 0.47, 0.26))
-	_build_church_sign(root, CHURCH_CENTER + Vector3(0.0, 2.60, 4.5), 0.0, dark_wood, tan_wood)
-
-
-func _roof_6x8_underside(local_x: float) -> float:
-	var x: float = absf(local_x)
-	if x <= ROOF_6X8_PROFILE[0].x:
-		return ROOF_6X8_PROFILE[0].y
-	for index: int in range(1, ROOF_6X8_PROFILE.size()):
-		var a: Vector2 = ROOF_6X8_PROFILE[index - 1]
-		var b: Vector2 = ROOF_6X8_PROFILE[index]
-		if x <= b.x:
-			return lerpf(a.y, b.y, (x - a.x) / (b.x - a.x))
-	return ROOF_6X8_PROFILE[ROOF_6X8_PROFILE.size() - 1].y
-
-
-## The Church's gable upper boundary, from the shared `roof_6x8` profile at the Church's own wall
-## height and roof scale.
-func _church_gable_top_edge(roof_origin_y: float) -> PackedVector2Array:
-	return _roof_6x8_gable_edge(roof_origin_y, WALL_HEIGHT, CHURCH_ROOF_SCALE_X)
-
-
-func _roof_6x8_gable_edge(
-	roof_origin_y: float, wall_height: float, scale_x: float
-) -> PackedVector2Array:
-	var wall_head_local: float = wall_height - roof_origin_y
-	var half: Array[Vector2] = [
-		Vector2(0.0, roof_origin_y + ROOF_6X8_PROFILE[0].y - wall_height)
-	]
-	for index: int in range(1, ROOF_6X8_PROFILE.size()):
-		var previous: Vector2 = ROOF_6X8_PROFILE[index - 1]
-		var sample: Vector2 = ROOF_6X8_PROFILE[index]
-		if sample.y > wall_head_local:
-			half.append(Vector2(
-				sample.x * scale_x, roof_origin_y + sample.y - wall_height
-			))
-			continue
-		var fraction: float = (wall_head_local - previous.y) / (sample.y - previous.y)
-		var crossing_x: float = previous.x + (sample.x - previous.x) * fraction
-		half.append(Vector2(crossing_x * scale_x, 0.0))
-		break
-
-	var edge: PackedVector2Array = PackedVector2Array()
-	for index: int in range(half.size() - 1, 0, -1):
-		edge.append(Vector2(-half[index].x, half[index].y))
-	for point: Vector2 in half:
-		edge.append(point)
-	return edge
-
-
-func _build_cross(
-	parent: Node3D,
-	base: Vector3,
-	height: float,
-	arm: float,
-	thickness: float,
-	material: BaseMaterial3D
-) -> Node3D:
-	var node: Node3D = Node3D.new()
-	node.name = "Cross"
-	node.position = base
-	parent.add_child(node)
-	BuildingKit._box(
-		node, "CrossUpright", Vector3(0.0, height * 0.5, 0.0),
-		Vector3(thickness, height, thickness), material
-	)
-	BuildingKit._box(
-		node, "CrossBar", Vector3(0.0, height * 0.68, 0.0),
-		Vector3(arm * 2.0, thickness, thickness), material
-	)
-	return node
-
-
-func _build_belfry(
-	parent: Node3D, body: StaticBody3D, ridge_top_y: float, centre_z: float
-) -> void:
-	var centre: Vector3 = Vector3(CHURCH_CENTER.x, 0.0, centre_z)
-	var stone: StandardMaterial3D = BuildingKit.stone_material()
-	var tile: BaseMaterial3D = ModelLibrary.material_for_texture(
-		ModelLibrary.village("roof_6x8"), "T_RoundTiles_BaseColor.png"
-	)
-	if tile == null:
-		tile = BuildingKit.flat_material(Color(0.62, 0.30, 0.20))
-	else:
-		# The pyramid's four faces are drawn from hand-set normals, but a face seen from the inside
-		# must not become a hole if a corner is wound the other way.
-		tile.cull_mode = BaseMaterial3D.CULL_DISABLED
-
-	var shaft_centre: Vector3 = centre + Vector3(0.0, ridge_top_y + 0.45, 0.0)
-	BuildingKit._box(
-		parent, "BelfryShaft", shaft_centre, Vector3(0.80, 1.60, 0.80), stone, body
-	)
-
-	# A dark opening on each face, just under the cornice: what makes the shaft read as a belfry
-	# rather than a chimney.
-	for facing: Vector3 in [
-		Vector3(0.0, 0.0, 1.0), Vector3(0.0, 0.0, -1.0), Vector3(1.0, 0.0, 0.0), Vector3(-1.0, 0.0, 0.0),
-	]:
-		var opening: Vector3 = Vector3(0.50, 0.78, 0.50)
-		if absf(facing.x) > 0.5:
-			opening.x = 0.10
-		else:
-			opening.z = 0.10
-		BuildingKit._box(
-			parent, "BelfryOpening",
-			centre + Vector3(0.0, ridge_top_y + 0.78, 0.0) + facing * 0.40,
-			opening, BuildingKit.pane_material()
-		)
-
-	# Cornice: a 1.00 m band overhanging the 0.80 m shaft, so the cap has its own eave.
-	BuildingKit._box(
-		parent, "BelfryCornice", centre + Vector3(0.0, ridge_top_y + 1.32, 0.0),
-		Vector3(1.00, 0.14, 1.00), stone
-	)
-
-	var cap_base_y: float = ridge_top_y + 1.39
-	var cap_height: float = 0.62
-	BuildingKit.pyramid_cap(
-		parent, "BelfryCap", centre + Vector3(0.0, cap_base_y, 0.0),
-		Vector2(1.00, 1.00), cap_height, tile
-	)
-
-	var cross: Node3D = _build_cross(
-		parent, centre + Vector3(0.0, cap_base_y + cap_height - 0.10, 0.0),
-		1.30, 0.50, 0.13, BuildingKit.timber_material()
-	)
-	if cross != null:
-		cross.name = "BelfryCross"
-
-
-## A sign board for the Church, mounted on the front wall above the entrance.
-## Similar style to the shop sign but with "CHURCH" text.
-func _build_church_sign(
-	parent: Node3D, centre: Vector3, yaw: float,
-	dark_wood: StandardMaterial3D, tan_wood: StandardMaterial3D
-) -> void:
-	var backing: MeshInstance3D = MeshInstance3D.new()
-	backing.name = "ChurchSignBacking"
-	var backing_mesh: BoxMesh = BoxMesh.new()
-	backing_mesh.size = Vector3(2.5, 1.0, 0.07)
-	backing.mesh = backing_mesh
-	backing.material_override = dark_wood
-	backing.position = centre
-	parent.add_child(backing)
-	
-	var face: MeshInstance3D = MeshInstance3D.new()
-	face.name = "ChurchSignFace"
-	var face_mesh: BoxMesh = BoxMesh.new()
-	face_mesh.size = Vector3(2.35, 0.85, 0.09)
-	face.mesh = face_mesh
-	face.material_override = tan_wood
-	face.position = centre
-	face.rotation.y = yaw
-	face.translate(Vector3(0.0, 0.0, 0.02))
-	parent.add_child(face)
-	
-	var label: Label3D = Label3D.new()
-	label.name = "ChurchSignLabel"
-	label.text = "CHURCH"
-	label.font_size = 48
-	label.pixel_size = 0.004
-	label.outline_size = 16
-	label.modulate = Color(1, 1, 1)
-	label.outline_modulate = Color(0.15, 0.1, 0.06)
-	label.rotation.y = yaw
-	label.position = face.position + Vector3(0.0, 0.0, 0.065)
-	parent.add_child(label)
+	ParishChurch.build(self, CHURCH_CENTER)
 
 
 ## The School location: the final destination of the journey - a school building
@@ -3460,154 +3437,27 @@ func _setup_school() -> void:
 	var body: StaticBody3D = StaticBody3D.new()
 	body.name = "SchoolBody"
 	root.add_child(body)
-	
-	var SCHOOL_CENTER: Vector3 = SITE_SCHOOL
-	var SCHOOL_TILES_X: int = 6
-	var SCHOOL_TILES_Z: int = 4
-	var SCHOOL_WALL_HEIGHT: float = 4.0
-	
-	# Floor: school tiles
-	for cell_x: int in 6:
-		for cell_z: int in 4:
-			_place_wall_or_floor(
-				root, body, "floor_wood_light",
-				SCHOOL_CENTER + Vector3(cell_x * 2.0 - 5.0, 0.0, cell_z * 2.0 - 3.0), 0.0
-			)
-	
-	# Main school building (6x3 tiles = 12m x 6m) centered
-	var BUILDING_CENTER: Vector3 = SCHOOL_CENTER + Vector3(0.0, 0.0, 1.0)
-	var BUILDING_TILES_X: int = 4
-	var BUILDING_TILES_Z: int = 3
-	
-	# Building floor
-	for cell_x: int in BUILDING_TILES_X:
-		for cell_z: int in BUILDING_TILES_Z:
-			_place_wall_or_floor(
-				root, body, "floor_wood_light",
-				BUILDING_CENTER + Vector3(cell_x * 2.0 - 3.0, 0.0, cell_z * 2.0 - 2.0), 0.0
-			)
-	
-	for i: int in 4:
-		_place_wall_or_floor(root, body, "wall_window", 
-			BUILDING_CENTER + Vector3(i * 2.0 - 3.0, 0.0, -3.0), 0.0)
-	
-	# South wall (facing north, yaw=PI) - main entrance with double door
-	for i: int in 4:
-		var is_door: bool = (i == 1 or i == 2)  # Center two tiles for double door
-		var key: String = "wall_door" if is_door else "wall_window"
-		var wall: Node3D = _place_piece(
-			root, key, BUILDING_CENTER + Vector3(i * 2.0 - 3.0, 0.0, 3.0), PI
-		)
-		if is_door:
-			BuildingKit.doorway_colliders(body, wall, DOOR_OPENING_HALF_WIDTH, DOOR_OPENING_HEIGHT)
-		else:
-			BuildingKit.box_collider(body, wall, ModelLibrary.bounds_of(ModelLibrary.village(key)))
-	
-	# East wall (facing west, yaw=-PI/2) - windows
-	for i: int in 3:
-		_place_wall_or_floor(root, body, "wall_window", 
-			BUILDING_CENTER + Vector3(4.0, 0.0, i * 2.0 - 2.0), -PI * 0.5)
-	
-	# West wall (facing east, yaw=PI/2) - windows
-	for i: int in 3:
-		_place_wall_or_floor(root, body, "wall_window", 
-			BUILDING_CENTER + Vector3(-4.0, 0.0, i * 2.0 - 2.0), PI * 0.5)
-	
-	# Corner pilasters
-	for corner_x: float in [-4.0, 4.0]:
-		for corner_z: float in [-3.0, 3.0]:
-			_place_centred(root, "corner_brick", 
-				BUILDING_CENTER + Vector3(corner_x, 2.0, corner_z), 0.0, body)
-	
-	_wall_head_band(
-		root, "SchoolWallHead", BUILDING_CENTER,
-		SCHOOL_HALF_WIDTH, SCHOOL_DEPTH * 0.5, SCHOOL_WALL_HEIGHT
-	)
-	
-	var school_roof_origin_y: float = SCHOOL_WALL_HEIGHT + ROOF_WALL_CLEARANCE - _roof_6x8_underside(
-		SCHOOL_HALF_WIDTH / SCHOOL_ROOF_SCALE_X
-	)
-	var school_roof: Node3D = _place_centred(
-		root, "roof_6x8",
-		BUILDING_CENTER + Vector3(0.0, school_roof_origin_y + ROOF_6X8_CENTRE_Y, 0.0), 0.0
-	)
-	if school_roof != null:
-		school_roof.scale = Vector3(SCHOOL_ROOF_SCALE_X, 1.0, SCHOOL_ROOF_SCALE_Z)
 
-	var school_gable_edge: PackedVector2Array = _roof_6x8_gable_edge(
-		school_roof_origin_y, SCHOOL_WALL_HEIGHT, SCHOOL_ROOF_SCALE_X
-	)
-	BuildingKit.gable_panel(
-		root, "SchoolGableNorth",
-		Vector3(BUILDING_CENTER.x, SCHOOL_WALL_HEIGHT, BUILDING_CENTER.z - 3.0), 0.0,
-		school_gable_edge, PLASTER_TEXTURE, GABLE_BASE_DROP
-	)
-	BuildingKit.gable_panel(
-		root, "SchoolGableSouth",
-		Vector3(BUILDING_CENTER.x, SCHOOL_WALL_HEIGHT, BUILDING_CENTER.z + 3.0), PI,
-		school_gable_edge, PLASTER_TEXTURE, GABLE_BASE_DROP
-	)
-	
-	# Main entrance (south side, center double doors)
-	BuildingKit.plinth_ring(
-		root, body, BUILDING_CENTER, 4.5, 3.5, 0.14, 0.55,
-		0.0, 2.5  # wide gap for double doors
-	)
-	BuildingKit.interior_light(root, BUILDING_CENTER + Vector3(0.0, 2.5, 0.0), 8.0, 10.0)
-	
-	_build_school_veranda(root, body, BUILDING_CENTER)
-	
-	# Playground area (south of building)
-	var PLAYGROUND_CENTER: Vector3 = SCHOOL_CENTER + Vector3(0.0, 0.0, 7.0)
-	
-	# Playground surface (dirt/grass mix)
-	for cell_x: int in 6:
-		for cell_z: int in 4:
-			_place_piece(root, "floor_brick",
-				PLAYGROUND_CENTER + Vector3(cell_x * 2.0 - 5.0, 0.02, cell_z * 2.0 - 3.0), 0.0
-			)
-	
-	for cell_z: int in 3:
-		for cell_x: int in 2:
-			_place_piece(root, "floor_brick",
-				Vector3(SCHOOL_CENTER.x - 1.0 + cell_x * 2.0, 0.04, -132.0 + cell_z * 2.0), 0.0
-			)
-	
-	_build_school_flagpole(root, body, SCHOOL_CENTER + Vector3(3.8, 0.0, 9.0))
-	
-	# Schoolyard fence. The 16 radial panels on the old 14 m ring left 55 m of the 88 m
-	# perimeter unfenced and pointed every panel at the building. The yard is now a closed
-	# rectangle east of the street with its gate in the west line at the south-west corner,
-	# which is the road approach to the marker.
-	var school_west_x: float = SCHOOL_CENTER.x + SCHOOL_FENCE_WEST_OFFSET
-	var school_east_x: float = SCHOOL_CENTER.x + SCHOOL_FENCE_EAST_OFFSET
-	var school_south_z: float = SCHOOL_CENTER.z + SCHOOL_FENCE_SOUTH_OFFSET
-	var school_north_z: float = SCHOOL_CENTER.z + SCHOOL_FENCE_NORTH_OFFSET
-	_fence_run_x(root, body, school_west_x, school_east_x, school_south_z)
-	_fence_run_x(root, body, school_west_x, school_east_x, school_north_z)
-	_fence_run_z(root, body, school_north_z, school_south_z, school_east_x)
-	_fence_run_z(
-		root, body, school_north_z, school_south_z, school_west_x,
-		[Vector2(school_south_z - SCHOOL_FENCE_WEST_GATE_WIDTH, school_south_z)]
-	)
-	
-	var dark_wood: StandardMaterial3D = BuildingKit.flat_material(Color(0.30, 0.18, 0.09))
-	var tan_wood: StandardMaterial3D = BuildingKit.flat_material(Color(0.66, 0.47, 0.26))
-	_build_school_sign(
-		root, Vector3(BUILDING_CENTER.x, 3.40, BUILDING_CENTER.z + 6.90), 0.0, dark_wood, tan_wood
-	)
-	
+	# The old house-like front building and every School-owned fence are gone. The complete four-
+	# building MAGLAMBING INTEGRATED SCHOOL, including its own flagpole and courtyard, is built by
+	# `SchoolCampus`; this node keeps only the perimeter ring trees outside the new footprints.
+
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 20261019
 	for i: int in 8:
 		var tree: Node3D = ModelLibrary.nature("tree_common_1").instantiate() as Node3D
 		if tree != null:
 			var angle: float = i * TAU / 8.0
-			var tree_pos: Vector3 = SCHOOL_CENTER + Vector3(sin(angle) * 18.0, 0.0, cos(angle) * 18.0)
+			var tree_pos: Vector3 = SITE_SCHOOL + Vector3(sin(angle) * 18.0, 0.0, cos(angle) * 18.0)
 			if not _road_clear(tree_pos):
 				tree.free()
 				continue
 			if _in_arrival_camera_corridor(tree_pos):
+				tree.free()
+				continue
+			# The radius-18 ring crossed the school footprints at (29,-140), (23.7,-152.7)
+			# and (11,-158). Drop those trunks instead of growing them through classrooms.
+			if not SchoolCampus.building_clear(tree_pos, 2.0):
 				tree.free()
 				continue
 			tree.position = tree_pos
@@ -3615,105 +3465,50 @@ func _setup_school() -> void:
 			tree.scale = Vector3.ONE * rng.randf_range(0.9, 1.3)
 			root.add_child(tree)
 			_add_solid_nature_collider(tree, "tree_common_1")
-	
-	var school_plants: Array[Dictionary] = [
-		{"key": "fern", "pos": Vector3(5.8, 0.0, -131.4), "yaw": 0.4, "scale": 0.8},
-		{"key": "plant", "pos": Vector3(7.2, 0.0, -131.8), "yaw": 1.9, "scale": 0.7},
-		{"key": "plant", "pos": Vector3(15.4, 0.0, -131.8), "yaw": 0.9, "scale": 0.7},
-		{"key": "fern", "pos": Vector3(16.4, 0.0, -131.4), "yaw": 2.6, "scale": 0.8},
-		{"key": "flower_group", "pos": Vector3(8.4, 0.0, -129.3), "yaw": 0.2, "scale": 0.55},
-		{"key": "flower_group", "pos": Vector3(13.6, 0.0, -129.3), "yaw": 1.2, "scale": 0.55},
-	]
-	for entry: Dictionary in school_plants:
-		var veg_pos: Vector3 = entry["pos"] as Vector3
-		if not _road_clear(veg_pos) or _in_arrival_camera_corridor(veg_pos):
-			continue
-		var veg: Node3D = ModelLibrary.nature(str(entry["key"])).instantiate() as Node3D
-		if veg == null:
-			continue
-		veg.position = veg_pos
-		veg.rotation.y = float(entry["yaw"])
-		veg.scale = Vector3.ONE * float(entry["scale"])
-		root.add_child(veg)
+
+	SchoolCampus.build(self)
+	_clear_school_vegetation_overlaps()
 
 
-func _build_school_veranda(parent: Node3D, body: StaticBody3D, centre: Vector3) -> void:
-	var timber: StandardMaterial3D = BuildingKit.timber_material()
-	var stone: StandardMaterial3D = BuildingKit.stone_material()
-	var tile: BaseMaterial3D = ModelLibrary.material_for_texture(
-		ModelLibrary.village("roof_6x8"), "T_RoundTiles_BaseColor.png"
-	)
-	var roof_tile: BaseMaterial3D = null
-	if tile != null:
-		# A 12.4 x 3.64 m box would otherwise stretch one texture tile across the whole canopy.
-		# Duplicated so the building's own roof keeps its original UV scale.
-		roof_tile = tile.duplicate() as BaseMaterial3D
-		roof_tile.uv1_scale = Vector3(5.2, 2.0, 1.0)
-	if roof_tile == null:
-		roof_tile = BuildingKit.flat_material(Color(0.62, 0.30, 0.20))
-	
-	# Deck: six 2 m tiles across and two deep, from the wall face out to z = centre.z + 7. It is
-	# 3 cm above the ground and 2 cm above the playground paving, so no face z-fights.
-	for cell_x: int in 6:
-		for cell_z: int in 2:
-			_place_piece(
-				parent, "floor_wood_dark",
-				centre + Vector3(cell_x * 2.0 - 5.0, 0.03, cell_z * 2.0 + 4.0), 0.0
-			)
-	
-	BuildingKit._box(
-		parent, "SchoolVerandaCurb", centre + Vector3(0.0, 0.04, 7.02),
-		Vector3(12.0, 0.08, 0.12), stone
-	)
-	
-	var post_offsets: Array[float] = [-5.2, -2.8, 2.8, 5.2]
-	for index: int in post_offsets.size():
-		var post_x: float = centre.x + post_offsets[index]
-		BuildingKit._box(
-			parent, "SchoolVerandaPost%d" % (index + 1),
-			Vector3(post_x, 1.65, centre.z + 6.5),
-			Vector3(0.26, 3.30, 0.26), timber, body
-		)
-		BuildingKit._box(
-			parent, "SchoolVerandaCapital%d" % (index + 1),
-			Vector3(post_x, 3.24, centre.z + 6.5),
-			Vector3(0.40, 0.12, 0.40), timber
-		)
-	
-	# The lean-to slab: 0.60 m fall over 3.6 m (9.5 degrees), attached under the wall head.
-	var pitch: float = atan2(0.60, 3.6)
-	var slab: MeshInstance3D = BuildingKit._box(
-		parent, "SchoolVerandaRoof", centre + Vector3(0.0, 3.65, 5.0),
-		Vector3(12.4, 0.14, 3.65), roof_tile
-	)
-	slab.rotation.x = pitch
-	# Timber fascia beam along the low edge, and a barge on each side so the slab reads as a
-	# finished roof rather than a floating board.
-	BuildingKit._box(
-		parent, "SchoolVerandaFascia", centre + Vector3(0.0, 3.30, 6.78),
-		Vector3(12.5, 0.26, 0.16), timber
-	)
-	for side: float in [-1.0, 1.0]:
-		var barge: MeshInstance3D = BuildingKit._box(
-			parent, "SchoolVerandaBarge%s" % ("West" if side < 0.0 else "East"),
-			centre + Vector3(side * 6.22, 3.50, 5.0),
-			Vector3(0.16, 0.22, 3.65), timber
-		)
-		barge.rotation.x = pitch
-	# Back beam against the wall and five rafters under the slab: the structure the corridor is
-	# actually carried by, seen from below as the learner walks in.
-	BuildingKit._box(
-		parent, "SchoolVerandaBackBeam", centre + Vector3(0.0, 3.90, 3.28),
-		Vector3(12.4, 0.14, 0.16), timber
-	)
-	for index: int in 5:
-		var rafter_x: float = centre.x + (float(index) - 2.0) * 2.3
-		var rafter: MeshInstance3D = BuildingKit._box(
-			parent, "SchoolVerandaRafter%d" % (index + 1),
-			Vector3(rafter_x, 3.4995, centre.z + 5.0),
-			Vector3(0.12, 0.16, 3.65), timber
-		)
-		rafter.rotation.x = pitch
+func _clear_school_vegetation_overlaps() -> void:
+	var campus: Node3D = get_node_or_null("SchoolCampus") as Node3D
+	var props: Node3D = get_node_or_null("Props") as Node3D
+	var meadow: Node3D = get_node_or_null("MeadowDetails") as Node3D
+	for container: Node3D in [props, meadow, get_node_or_null("School") as Node3D]:
+		if container == null:
+			continue
+		for child: Node in container.get_children():
+			if campus != null and campus.is_ancestor_of(child):
+				continue
+			var hit := false
+			for n in _subtree_nodes(child):
+				if not (n is MeshInstance3D):
+					continue
+				var nn := String(n.name).to_lower()
+				if not ("tree" in nn or "leaves" in nn or "trunk" in nn or "log" in nn):
+					continue
+				var mi := n as MeshInstance3D
+				var aabb := mi.global_transform * mi.get_aabb()
+				var flat := AABB(Vector3(aabb.position.x, -1.0, aabb.position.z), Vector3(aabb.size.x, 10.0, aabb.size.z))
+				for box in SchoolCampus.BUILDING_CLEARANCES:
+					if flat.intersects(box):
+						hit = true
+						break
+				# Keep the central playground open.
+				var centre := Vector3((aabb.position.x + aabb.end.x) * 0.5, 0.0, (aabb.position.z + aabb.end.z) * 0.5)
+				if centre.x > 17.5 and centre.x < 32.7 and centre.z > -157.5 and centre.z < -132.5:
+					hit = true
+				if hit:
+					break
+			if hit:
+				child.queue_free()
+
+
+func _subtree_nodes(node: Node) -> Array:
+	var out := [node]
+	for c in node.get_children():
+		out.append_array(_subtree_nodes(c))
+	return out
 
 
 func _build_school_flagpole(parent: Node3D, body: StaticBody3D, base: Vector3) -> void:
@@ -3783,57 +3578,6 @@ func _build_school_flagpole(parent: Node3D, body: StaticBody3D, base: Vector3) -
 	hoist.mesh = hoist_tool.commit()
 	hoist.material_override = white
 	pole_root.add_child(hoist)
-
-
-func _build_school_sign(
-	parent: Node3D, centre: Vector3, yaw: float,
-	dark_wood: StandardMaterial3D, tan_wood: StandardMaterial3D
-) -> void:
-	var backing: MeshInstance3D = MeshInstance3D.new()
-	backing.name = "SchoolSignBacking"
-	var backing_mesh: BoxMesh = BoxMesh.new()
-	backing_mesh.size = Vector3(5.60, 0.86, 0.07)
-	backing.mesh = backing_mesh
-	backing.material_override = dark_wood
-	backing.position = centre
-	parent.add_child(backing)
-	
-	var face: MeshInstance3D = MeshInstance3D.new()
-	face.name = "SchoolSignFace"
-	var face_mesh: BoxMesh = BoxMesh.new()
-	face_mesh.size = Vector3(5.44, 0.72, 0.09)
-	face.mesh = face_mesh
-	face.material_override = tan_wood
-	face.position = centre
-	face.rotation.y = yaw
-	face.translate(Vector3(0.0, 0.0, 0.02))
-	parent.add_child(face)
-	
-	var label: Label3D = Label3D.new()
-	label.name = "SchoolSignLabel"
-	label.text = "SCHOOL"
-	label.font_size = 88
-	label.pixel_size = 0.0055
-	label.outline_size = 22
-	label.modulate = Color(1, 1, 1)
-	label.outline_modulate = Color(0.15, 0.1, 0.06)
-	label.rotation.y = yaw
-	label.position = face.position + Vector3(0.0, 0.13, 0.065)
-	parent.add_child(label)
-	
-	var sub_label: Label3D = Label3D.new()
-	sub_label.name = "SchoolSignSubLabel"
-	sub_label.text = "ELEMENTARY"
-	sub_label.font_size = 34
-	sub_label.pixel_size = 0.0055
-	sub_label.outline_size = 12
-	sub_label.modulate = Color(1, 0.96, 0.82)
-	sub_label.outline_modulate = Color(0.15, 0.1, 0.06)
-	sub_label.rotation.y = yaw
-	sub_label.position = face.position + Vector3(0.0, -0.27, 0.065)
-	parent.add_child(sub_label)
-
-
 
 
 func _setup_markers() -> void:
@@ -3998,6 +3742,8 @@ func _on_overlay_closed() -> void:
 		_run_button.disabled = false
 	if _walk_button != null:
 		_walk_button.disabled = false
+	if _jog_button != null:
+		_jog_button.disabled = false
 	if _jump_button != null:
 		_jump_button.disabled = false
 	if _open_button != null:
@@ -4013,9 +3759,12 @@ func _on_overlay_closed() -> void:
 	_player.external_direction = Vector2.ZERO
 	_player.external_jump = false
 	_player.external_walk = false
+	_player.external_jog = false
 	_player.external_sprint = false
 	if _walk_button != null:
 		_walk_button.set_pressed_no_signal(false)
+	if _jog_button != null:
+		_jog_button.set_pressed_no_signal(false)
 	if _run_button != null:
 		_run_button.set_pressed_no_signal(false)
 	_player.velocity = Vector3.ZERO
@@ -4057,7 +3806,10 @@ const LOCATION_MARKERS: Array[Dictionary] = [
 		"id": STORE_LOCATION_ID,
 		"title": "SARI-SARI STORE",
 		"subtitle": "Day 4",
-		"anchor": Vector3(STORE.x - 6.0, 0.0, STORE.z),
+		# Nudged north and slightly west of the storefront so the signpost frames the shop
+		# instead of standing in front of the serving counter. The ring and trigger travel
+		# with this anchor, so interaction is unchanged.
+		"anchor": Vector3(STORE.x - 6.4, 0.0, STORE.z - 2.6),
 		"camera_look": Vector3(2.4, 0.0, 0.0),
 		"width": STORE_SIGN_WIDTH,
 		"height": 0.78,
@@ -4096,7 +3848,11 @@ const LOCATION_MARKERS: Array[Dictionary] = [
 		"id": SCHOOL_LOCATION_ID,
 		"title": "SCHOOL",
 		"subtitle": "Day 8",
-		"anchor": Vector3(SITE_SCHOOL.x - 2.4, 0.0, SITE_SCHOOL.z + 13.0),
+		# Marker sits at the main gate on the central playground axis, outside all four buildings.
+		# Raised framing shows the open playground between the two building columns.
+		"anchor": Vector3(25.1, 0.0, -127.0),
+		"camera_offset": Vector3(0.0, 8.0, 13.0),
+		"camera_look": Vector3(0.0, 1.5, -14.0),
 		"width": 1.70,
 		"height": 0.64,
 		"post_height": 2.25,
@@ -4222,34 +3978,54 @@ func _on_jump_pressed() -> void:
 	if _overlay != null and _overlay.is_open():
 		return
 	_player.request_jump()
+## The three gears are one choice, not three: lighting any one hands the other two back, so the lit
+## button is always the gear the avatar is actually in and two modes can never fight over the target
+## speed. RUN wins when it is switched on last, WALK is the slowest, JOG sits between them.
 func _on_run_toggled(pressed: bool) -> void:
 	if _player != null:
 		_player.external_sprint = pressed
-		# RUN wins over WALK: turning sprint on hands the walk toggle back so the two can never
-		# both be lit, and the player's speed is always the one the lit button says.
 		if pressed:
 			_clear_walk_toggle()
+			_clear_jog_toggle()
+func _on_jog_toggled(pressed: bool) -> void:
+	if _player != null:
+		_player.external_jog = pressed
+	if pressed:
+		_clear_walk_toggle()
+		_clear_run_toggle()
 func _on_walk_toggled(pressed: bool) -> void:
 	if _player != null:
 		_player.external_walk = pressed
-	if pressed and _run_button != null:
-		_run_button.set_pressed_no_signal(false)
-		if _player != null:
-			_player.external_sprint = false
-## Switches the walk toggle off without emitting `toggled`, so the mutual-exclusion handlers
-## cannot recurse into each other.
+	if pressed:
+		_clear_run_toggle()
+		_clear_jog_toggle()
+## Switches a toggle off without emitting `toggled`, so the mutual-exclusion handlers cannot recurse
+## into each other.
 func _clear_walk_toggle() -> void:
 	if _walk_button != null:
 		_walk_button.set_pressed_no_signal(false)
 	if _player != null:
 		_player.external_walk = false
-## Drops both temporary movement modes without changing the default 5.0 m/s travel speed.
+func _clear_jog_toggle() -> void:
+	if _jog_button != null:
+		_jog_button.set_pressed_no_signal(false)
+	if _player != null:
+		_player.external_jog = false
+func _clear_run_toggle() -> void:
+	if _run_button != null:
+		_run_button.set_pressed_no_signal(false)
+	if _player != null:
+		_player.external_sprint = false
+## Drops every temporary movement mode without changing the default `Player3D.WALK_SPEED`.
 func _clear_movement_modes() -> void:
 	if _player != null:
 		_player.external_walk = false
+		_player.external_jog = false
 		_player.external_sprint = false
 	if _walk_button != null:
 		_walk_button.set_pressed_no_signal(false)
+	if _jog_button != null:
+		_jog_button.set_pressed_no_signal(false)
 	if _run_button != null:
 		_run_button.set_pressed_no_signal(false)
 func _on_home_pressed() -> void:
@@ -4281,6 +4057,8 @@ func _restore_after_failed_navigation() -> void:
 		_run_button.disabled = false
 	if _walk_button != null:
 		_walk_button.disabled = false
+	if _jog_button != null:
+		_jog_button.disabled = false
 	if _jump_button != null:
 		_jump_button.disabled = false
 	if _open_button != null:
@@ -4302,16 +4080,24 @@ func _on_back_requested() -> void:
 	_return_to_hub()
 ## Android sends the go-back request as a window notification. The engine only quits on it
 ## while `quit_on_go_back` is true, which `_ready()` disables for this scene.
+##
+## The same hook is where the resume point is written on desktop close requests and on the
+## Android pause notification: the process may be terminated while suspended and a close
+## request is followed by the engine quitting, so neither can wait for another frame. The
+## regular checkpoint in `_process()` is what covers a shutdown with no notification at all.
 func _notification(what: int) -> void:
 	if hub_mode:
 		return
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_on_back_requested()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+		_capture_player_position()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		# Losing focus is a movement stop: drop the held direction and both temporary gears.
 		_clear_movement_modes()
 		if _player != null:
 			_player.external_direction = Vector2.ZERO
+		_capture_player_position_if_moved()
 func _unhandled_input(event: InputEvent) -> void:
 	if hub_mode:
 		return
@@ -4354,6 +4140,8 @@ func _stop_touch_movement() -> void:
 		_run_button.disabled = true
 	if _walk_button != null:
 		_walk_button.disabled = true
+	if _jog_button != null:
+		_jog_button.disabled = true
 	if _jump_button != null:
 		_jump_button.disabled = true
 	if _open_button != null:
@@ -4473,6 +4261,16 @@ func _setup_hud() -> void:
 	_walk_button.toggled.connect(_on_walk_toggled)
 	PressFeedback.attach(_walk_button)
 	_hud.add_child(_walk_button)
+	_jog_button = Button.new()
+	_jog_button.name = "JogButton"
+	_jog_button.text = "JOG"
+	_jog_button.toggle_mode = true
+	_jog_button.focus_mode = Control.FOCUS_NONE
+	_jog_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_jog_button.tooltip_text = "Jog at 3.5 m/s"
+	_jog_button.toggled.connect(_on_jog_toggled)
+	PressFeedback.attach(_jog_button)
+	_hud.add_child(_jog_button)
 	_jump_button = UIKit.button("JUMP", false, Vector2(96.0, 96.0), 20)
 	_jump_button.name = "JumpButton"
 	_jump_button.focus_mode = Control.FOCUS_NONE
@@ -4508,8 +4306,8 @@ func _setup_hud() -> void:
 	# A drag that begins on any of these belongs to that control, not to the camera. Registered
 	# after construction because the rects and visibility are what the hit test reads.
 	_camera_control.blocked_controls = [
-		_touch_pad, _run_button, _walk_button, _jump_button, _open_button, _home_button,
-		_reset_button,
+		_touch_pad, _run_button, _walk_button, _jog_button, _jump_button, _open_button,
+		_home_button, _reset_button,
 	]
 
 
@@ -4553,7 +4351,7 @@ func _welcome_text() -> String:
 	var stored: String = GameState.player_name.strip_edges()
 	if stored.is_empty():
 		return HUD_WELCOME_FALLBACK
-	return "WELCOME, %s!" % stored.to_upper()
+	return "WELCOME, %s!" % stored
 
 
 ## Re-reads the profile and repaints the heading. Connected to `GameState.profile_changed`.
@@ -4637,6 +4435,19 @@ func _apply_hud_layout() -> void:
 			_walk_button.offset_left = action_right - walk_width
 			_walk_button.offset_top = -(margin_y + target * 2.0 + gap)
 			_walk_button.offset_bottom = -(margin_y + target + gap)
+		# JOG fills the cell one step left of WALK, directly above ENTER, rather than stacking a
+		# third target upward: on the shortest phone canvas a three-high stack would reach the HOME
+		# row, and this keeps the right column two buttons tall on every aspect ratio.
+		if _jog_button != null:
+			_jog_button.custom_minimum_size = Vector2(target, target)
+			_jog_button.add_theme_font_size_override(
+				"font_size", maxi(20, int(round(target * 0.26)))
+			)
+			var jog_width: float = maxf(target, _jog_button.get_combined_minimum_size().x)
+			_jog_button.offset_right = action_right - run_width - gap
+			_jog_button.offset_left = _jog_button.offset_right - jog_width
+			_jog_button.offset_top = -(margin_y + target * 2.0 + gap)
+			_jog_button.offset_bottom = -(margin_y + target + gap)
 		action_right -= run_width + gap
 	if _open_button != null:
 		_open_button.custom_minimum_size = Vector2(target, target)

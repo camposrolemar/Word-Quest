@@ -1,0 +1,44 @@
+[gd_resource type="Theme" load_steps=15 format=3]
+
+; WORD QUEST GLOBAL UI THEME
+; Flat StyleBoxFlat surfaces for ordinary cards, panels and buttons. Illustrated wood uses
+; the separate wooden_sign.tres StyleBoxTexture, applied where a real signboard is needed.
+
+[ext_resource type="StyleBoxFlat" path="res://resources/ui/styles/card_soft.tres" id="1_card"]
+[ext_resource type="StyleBoxFlat" path="res://resources/ui/styles/card_elevated.tres" id="2_card_hi"]
+[ext_resource type="StyleBoxFlat" path="res://resources/ui/styles/panel_instruction.tres" id="3_instruction"]
+[ext_resource type="StyleBoxFlat" path="res://resources/ui/styles/panel_feedback_success.tres" id="4_success"]
+[ext_resource type="StyleBoxFlat" path="res://resources/ui/styles/panel_feedback_retry.tres" id="5_retry"]
+[ext_resource type="StyleBoxFlat" path="res://resources/ui/styles/panel_wooden.tres" id="6_wood"]
+[ext_resource type="StyleBoxFlat" path="res://resources/ui/styles/button_primary_normal.tres" id="7_primary"]
+[ext_resource type="StyleBoxFlat" path="res://resources/ui/styles/button_primary_hover.tres" id="8_primary_hover"]
+[ext_resource type="StyleBoxFlat" path="res://resources/ui/styles/button_primary_pressed.tres" id="9_primary_pressed"]
+[ext_resource type="StyleBoxFlat" path="res://resources/ui/styles/button_secondary.tres" id="10_secondary"]
+[ext_resource type="StyleBoxFlat" path="res://resources/ui/styles/button_disabled.tres" id="11_disabled"]
+[ext_resource type="StyleBoxTexture" path="res://resources/ui/styles/wooden_sign.tres" id="12_wood_sign"]
+[ext_resource type="FontFile" path="res://assets/fonts/Fredoka-Variable.ttf" id="13_fredoka"]
+[ext_resource type="FontFile" path="res://assets/fonts/Nunito-Variable.ttf" id="14_nunito"]
+
+[resource]
+default_font = ExtResource("14_nunito")
+default_font_size = 24
+Button/colors/font_color = Color(1, 0.98, 0.92, 1)
+Button/colors/font_hover_color = Color(1, 0.98, 0.92, 1)
+Button/colors/font_pressed_color = Color(1, 0.98, 0.92, 1)
+Button/colors/font_focus_color = Color(1, 0.98, 0.92, 1)
+Button/colors/font_disabled_color = Color(0.35, 0.32, 0.28, 1)
+Button/constants/outline_size = 0
+Button/font_sizes/font_size = 18
+Button/fonts/font = ExtResource("13_fredoka")
+Button/styles/normal = ExtResource("10_secondary")
+Button/styles/hover = ExtResource("1_card")
+Button/styles/pressed = ExtResource("11_disabled")
+Button/styles/hover_pressed = ExtResource("11_disabled")
+Button/styles/focus = ExtResource("10_secondary")
+Button/styles/disabled = ExtResource("11_disabled")
+Label/colors/font_color = Color(0.227, 0.137, 0.078, 1)
+Label/constants/outline_size = 0
+Label/font_sizes/font_size = 20
+Label/fonts/font = ExtResource("14_nunito")
+PanelContainer/styles/panel = ExtResource("1_card")
+Panel/styles/panel = ExtResource("1_card")

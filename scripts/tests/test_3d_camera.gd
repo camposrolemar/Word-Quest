@@ -278,7 +278,9 @@ func _test_simultaneous_walk_and_look() -> void:
 	_touch_control(up_button, 30, true)
 	_touch(look_start, true, 31)
 	_drag(look_start + Vector2(-190.0, 0.0), Vector2(-190.0, 0.0), 31)
-	await _frames(30)
+	# 75 frames at WALK 1.6 m/s gives well over the 0.5 m the check wants even though the
+	# camera-relative heading turns under the second finger; 30 frames was sized for 5.0 m/s.
+	await _frames(75)
 	var moved: float = start.distance_to(_player.global_position)
 	_check(moved > 0.5, "the learner walks while a second finger looks (%.2f m)" % moved)
 	_check(
@@ -305,7 +307,8 @@ func _test_camera_relative_movement() -> void:
 	forward = forward.normalized()
 	var start: Vector3 = _player.global_position
 	Input.action_press("move_up")
-	await _frames(30)
+	# 60 frames at 1.6 m/s is ~1.5 m, over the 0.8 m both checks below want.
+	await _frames(60)
 	Input.action_release("move_up")
 	await _frames(10)
 	var travelled: Vector3 = _player.global_position - start

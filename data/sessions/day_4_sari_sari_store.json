@@ -334,8 +334,8 @@
       "id": "step2",
       "label": "EXPLORE",
       "title": "Complete the Store Messages",
-      "instructions": "Look at the sari-sari store scene and read the incomplete sentence. Find the missing word. Choose the correct answer from the three options. Tap your answer to complete the sentence. Listen as the app reads the complete sentence aloud. If your answer is incorrect, try again.",
-      "remember": "Complete all the store messages correctly.",
+      "instructions": "Look at the sari-sari store scene and read the incomplete sentence. Find the missing word. Choose the correct answer from the three options. Tap your answer to complete the sentence. Listen as the app reads the complete sentence aloud. If your answer is incorrect, try again. Complete all 20 items and review any missed words.",
+      "remember": "Complete all 20 store messages correctly.",
       "parts": [
         {
           "title": "Complete the Store Messages",
@@ -343,7 +343,7 @@
           "items": [
             {
               "kind": "fill_blank",
-              "sentence": "___ this your purse?",
+              "sentence": "_____ this your purse?",
               "choices": [
                 "Is",
                 "Yes",
@@ -409,14 +409,14 @@
                 "it",
                 "your"
               ],
-              "answer": "it"
+              "answer": "this"
             },
             {
               "kind": "fill_blank",
               "sentence": "Is this ___ notebook?",
               "choices": [
-                "it",
                 "your",
+                "it",
                 "yes"
               ],
               "answer": "your"
@@ -515,8 +515,8 @@
               "kind": "fill_blank",
               "sentence": "___, it is!",
               "choices": [
-                "Your",
                 "Yes",
+                "Your",
                 "This"
               ],
               "answer": "Yes"
@@ -784,7 +784,7 @@
       "id": "step4",
       "label": "PLAY",
       "title": "Return-the-Purse Mission",
-      "instructions": "Read the sentence and listen to the app if audio is available. Select the correct word from the five choices: is, this, your, yes, and it. Tap your answer to complete the sentence or dialogue. Listen to the completed sentence and read it aloud. Earn one point for each correct answer. Review missed words after finishing all 20 items.",
+      "instructions": "Help return the lost purse by completing each store-related question or response. Read the sentence and listen to the app if audio is available. Select the correct word from the five choices: is, this, your, yes, and it. Tap your answer to complete the sentence or dialogue. Listen to the completed sentence and read it aloud. Earn one point for each correct answer. Review missed words and try again after finishing all 20 items.",
       "remember": "Can you complete the mission, recognize the target words, and help return the purse?",
       "parts": [
         {
@@ -793,7 +793,7 @@
           "items": [
             {
               "kind": "fill_blank",
-              "sentence": "___ this your purse?",
+              "sentence": "_____ this your purse?",
               "choices": [
                 "Is",
                 "Yes",
@@ -913,11 +913,11 @@
             },
             {
               "kind": "fill_blank",
-              "sentence": "Storekeeper: Yes, ___ is.",
+              "sentence": "Storekeeper: Yes, ___ is!",
               "choices": [
+                "yes",
                 "it",
-                "your",
-                "this"
+                "your"
               ],
               "answer": "it"
             },
@@ -953,13 +953,13 @@
             },
             {
               "kind": "fill_blank",
-              "sentence": "Storekeeper: Yes, it ___.",
+              "sentence": "Storekeeper: Yes, ___ is!",
               "choices": [
-                "this",
-                "is",
-                "your"
+                "it",
+                "your",
+                "is"
               ],
-              "answer": "is"
+              "answer": "it"
             },
             {
               "kind": "fill_blank",
@@ -975,8 +975,8 @@
               "kind": "fill_blank",
               "sentence": "This ___ your pencil.",
               "choices": [
-                "is",
                 "yes",
+                "is",
                 "it"
               ],
               "answer": "is"

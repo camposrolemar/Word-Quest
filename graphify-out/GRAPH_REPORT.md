@@ -1,17 +1,17 @@
-# Graph Report - Maglambing-Word-Quest  (2026-11-07)
+# Graph Report - Maglambing-Word-Quest  (2026-12-06)
 
 ## Corpus Check
-- 19 files · ~4,555,402 words
+- 37 files · ~5,271,961 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 749 file(s) not represented in the graph (top: .import 227, .uid 163, .gd 162)
+- Unclassified: 1388 file(s) not represented in the graph (top: .uid 372, .gd 360, .import 299)
 
 ## Summary
-- 1240 nodes · 1229 edges · 159 communities (48 shown, 111 thin omitted)
+- 1297 nodes · 1277 edges · 168 communities (55 shown, 113 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e0b7e194`
+- Built from commit: `83f6131f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -104,7 +104,7 @@
 - `INTERACT_RANGE`, which would open the prompt on the first frame.
 - is a hard edge, not a gradient across the roadway.
 - is *inside* the shell -- see ROOF_6X8_RIDGE_TOP_Y.
-- its signpost on the west shoulder.
+- reaches the Church only after finishing the activity.
 - its start normal times the radius, which is the only fact the sampler needs.
 - keep the build code below readable.
 - keeps the shoreline from reading as a drawn circle.
@@ -172,6 +172,13 @@
 - that a confirmation screen would protect.
 - release only has to clear the pad's own table to stop the learner.
 - their StyleBox drop shadows are UI chrome, not 3D shadows, so they must stay untouched.
+- Project Stability Checkpoint — 2026-11-22
+- Defect: TitleScreen settings/sound buttons below touch minimum at small landscape sizes
+- Defect: Activity overlay hosts HomeActivitySelect.tscn where ActivitySession.tscn is expected
+- Natural-Walk Checkpoint — 2026-11-22
+- WORD_QUEST_UI_UX_QA_CHECKLIST.md
+- WORD_QUEST_UI_UX_STANDARD.md
+- WORD_QUEST_UI_UX_WORKFLOW.md
 
 ## God Nodes (most connected - your core abstractions)
 1. `(`shutters_closed`), and a **shop sign on the wall** rather than a free-standing signpost.` - 25 edges
@@ -188,11 +195,14 @@
 ## Surprising Connections (you probably didn't know these)
 - None detected - all connections are within the same source files.
 
-## Communities (159 total, 111 thin omitted)
+## Import Cycles
+- None detected.
+
+## Communities (168 total, 113 thin omitted)
 
 ### Community 0 - "VILLAGE_WORLD_DESIGN.md"
 Cohesion: 0.00
-Nodes (662): 0.02 m outside the wall, so the outline reaches it and no further., (0.24, 0.43, 0.19) renders (86, 217, 112), the apron's rim (0.255, 0.365, 0.215) renders (90, 181,, 0.45 puts the avatar at about 1.66 m, which matches the 1.7 m collision capsule and reads, 0.71 m clear of the ridge). Seated against the ridge and not at the gable's apex because the apex, 0.859 at |x| = 2.875), which is not a roof surface but the gable end's own rake boards. The shell, 11.2 x 11.4 m rectangle, not a 6 m ring: a 6 m circle cuts through the 8 x 8 m roof's 6.73 m, 121) -- which is right for the meadow but 10-20 % light out at the far rings, where the capture, 14 m tree ring, the Gymnasium's 12 m yard depth, the Cold Spring's 18 m tree ring -- do not (+654 more)
+Nodes (664): 0.02 m outside the wall, so the outline reaches it and no further., (0.24, 0.43, 0.19) renders (86, 217, 112), the apron's rim (0.255, 0.365, 0.215) renders (90, 181,, 0.45 puts the avatar at about 1.66 m, which matches the 1.7 m collision capsule and reads, 0.71 m clear of the ridge). Seated against the ridge and not at the gable's apex because the apex, 0.859 at |x| = 2.875), which is not a roof surface but the gable end's own rake boards. The shell, 11.2 x 11.4 m rectangle, not a 6 m ring: a 6 m circle cuts through the 8 x 8 m roof's 6.73 m, 121) -- which is right for the meadow but 10-20 % light out at the far rings, where the capture, 14 m tree ring, the Gymnasium's 12 m yard depth, the Cold Spring's 18 m tree ring -- do not (+656 more)
 
 ### Community 1 - "Asset Inventory — Cartoon 3D Migration"
 Cohesion: 0.07
@@ -219,8 +229,8 @@ Cohesion: 0.13
 Nodes (15): Original line 3848, Original line 3939, Original line 3968, Original line 4010, Original line 4017, Original line 4035, Original line 4059, Original line 4076 (+7 more)
 
 ### Community 7 - "AGENTS.md — WORD QUEST: SECRET SENTENCE MISSION"
-Cohesion: 0.14
-Nodes (13): 10. Preserving Existing Work, 1. Project Identity, 2. GDScript Conventions, 3. Naming and Folder Layout, 4. Architecture Separation, 5. Autoload Singletons, 6. Mobile & Touch UI Rules, 7.1 Approved art direction: Cartoon 3D *(amended 2026-10-15, user-approved)* (+5 more)
+Cohesion: 0.13
+Nodes (14): 10. Preserving Existing Work, 1. Project Identity, 2. GDScript Conventions, 3. Naming and Folder Layout, 4. Architecture Separation, 5. Autoload Singletons, 6. Mobile & Touch UI Rules, 7.1 Approved art direction: Cartoon 3D *(amended 2026-10-15, user-approved)* (+6 more)
 
 ### Community 8 - "Village entry performance"
 Cohesion: 0.15
@@ -382,25 +392,53 @@ Nodes (3): Original line 3336, Original line 3375, `segments = 64` and `rings = 
 Cohesion: 0.67
 Nodes (3): Original line 4303, Original line 4335, running off the top of it. The foot carries a small collider so the learner cannot stand inside it.
 
+### Community 159 - "Project Stability Checkpoint — 2026-11-22"
+Cohesion: 0.22
+Nodes (8): Defect documents, Files included, Final critical regression results, Frozen movement baseline, Known limitations, Project Stability Checkpoint — 2026-11-22, Purpose, Stability confirmation
+
+### Community 160 - "Defect: TitleScreen settings/sound buttons below touch minimum at small landscape sizes"
+Cohesion: 0.29
+Nodes (6): Defect: TitleScreen settings/sound buttons below touch minimum at small landscape sizes, Fix, Measured clickable areas, Root cause, Status, Verification
+
+### Community 161 - "Defect: Activity overlay hosts HomeActivitySelect.tscn where ActivitySession.tscn is expected"
+Cohesion: 0.33
+Nodes (5): Defect: Activity overlay hosts HomeActivitySelect.tscn where ActivitySession.tscn is expected, Files modified, Root cause, Status, Verification
+
+### Community 162 - "Natural-Walk Checkpoint — 2026-11-22"
+Cohesion: 0.20
+Nodes (9): Corrections, Files committed, Final test results, Known limitations, Natural-Walk Checkpoint — 2026-11-22, Purpose, Root cause, Scope (+1 more)
+
+### Community 164 - "WORD_QUEST_UI_UX_QA_CHECKLIST.md"
+Cohesion: 0.25
+Nodes (7): Character & Learning Content, Mobile-First Layout, Readability (Grade 3), Scope & Safety, Technical Verification, Touch & Interaction, Visual Consistency
+
+### Community 165 - "WORD_QUEST_UI_UX_STANDARD.md"
+Cohesion: 0.25
+Nodes (7): 1. Visual Identity, 2. Target Audience, 3. Layout (Mobile-First), 4. Touch Interaction, 5. Character Integration, 6. Activity Screen Structure, 7. Content & UX Rules
+
+### Community 166 - "WORD_QUEST_UI_UX_WORKFLOW.md"
+Cohesion: 0.50
+Nodes (3): Safety / Scope (before starting), Useful existing infrastructure, Workflow
+
 ## Knowledge Gaps
-- **1059 isolated node(s):** `1. Project Identity`, `2. GDScript Conventions`, `3. Naming and Folder Layout`, `4. Architecture Separation`, `5. Autoload Singletons` (+1054 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1069 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **111 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **1102 isolated node(s):** `1. Project Identity`, `2. GDScript Conventions`, `3. Naming and Folder Layout`, `4. Architecture Separation`, `5. Autoload Singletons` (+1097 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1118 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **113 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `(`shutters_closed`), and a **shop sign on the wall** rather than a free-standing signpost.` connect `(`shutters_closed`), and a **shop sign on the wall** rather than a free-standing signpost.` to `VILLAGE_WORLD_DESIGN.md`?**
-  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **What connects `1. Project Identity`, `2. GDScript Conventions`, `3. Naming and Folder Layout` to the rest of the system?**
-  _1059 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1102 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `VILLAGE_WORLD_DESIGN.md` be split into smaller, more focused modules?**
-  _Cohesion score 0.0030165912518853697 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.0030075187969924814 - nodes in this community are weakly interconnected._
 - **Why does `out is what stops a "still walking" direction from being carried into the next scene.` connect `out is what stops a "still walking" direction from being carried into the next scene.` to `VILLAGE_WORLD_DESIGN.md`?**
-  _High betweenness centrality (0.015) - this node is a cross-community bridge._
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **Should `Asset Inventory — Cartoon 3D Migration` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
-- **Why does `decides what is in the world.` connect `decides what is in the world.` to `VILLAGE_WORLD_DESIGN.md`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+- **Why does `sure of it.` connect `sure of it.` to `VILLAGE_WORLD_DESIGN.md`?**
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
 - **Should `(`shutters_closed`), and a **shop sign on the wall** rather than a free-standing signpost.` be split into smaller, more focused modules?**
   _Cohesion score 0.08 - nodes in this community are weakly interconnected._

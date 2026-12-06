@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original WQ picture clue: a soft toy for "It is a toy." 160x160, transparent. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <g stroke="#5A3620" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="80" cy="146" rx="50" ry="8" fill="#8B5B38" stroke="none" opacity="0.22"/>
+    <circle cx="48" cy="40" r="16" fill="#B87C50"/>
+    <circle cx="112" cy="40" r="16" fill="#B87C50"/>
+    <circle cx="48" cy="40" r="7" fill="#E7A882" stroke-width="3"/>
+    <circle cx="112" cy="40" r="7" fill="#E7A882" stroke-width="3"/>
+    <circle cx="80" cy="62" r="42" fill="#C98A5E"/>
+    <circle cx="64" cy="58" r="5" fill="#3B2B22" stroke="none"/>
+    <circle cx="96" cy="58" r="5" fill="#3B2B22" stroke="none"/>
+    <ellipse cx="80" cy="74" rx="12" ry="9" fill="#F0C49E"/>
+    <path d="M80 70 Q74 82 80 84 Q86 82 80 70 Z" fill="#5A3620" stroke="none"/>
+    <path d="M66 86 Q80 98 94 86" fill="none" stroke="#5A3620" stroke-width="3"/>
+    <ellipse cx="80" cy="124" rx="34" ry="30" fill="#C98A5E"/>
+    <ellipse cx="80" cy="126" rx="19" ry="18" fill="#E7A882"/>
+    <circle cx="46" cy="112" r="15" fill="#B87C50"/>
+    <circle cx="114" cy="112" r="15" fill="#B87C50"/>
+    <ellipse cx="60" cy="150" rx="16" ry="9" fill="#B87C50"/>
+    <ellipse cx="100" cy="150" rx="16" ry="9" fill="#B87C50"/>
+  </g>
+</svg>

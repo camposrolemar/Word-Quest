@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/tools/_tmp_shoe_capture.gd" id="1"]
+
+[node name="ShoeCapture" type="Node"]
+script = ExtResource("1")

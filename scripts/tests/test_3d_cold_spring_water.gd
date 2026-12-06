@@ -14,10 +14,13 @@ extends Node
 ##     teleport and no stuck state;
 ##   * ordinary village walking and jumping still work away from the water.
 ##
+##   * with no swim command the dedicated `SwimIdle` float plays, and the very frame the command
+##     is released the state leaves the `SwimForward` crawl instead of coasting through it;
+##   * climbing out leaves both water clips behind and the arms hang normally again.
+##
 ## WHAT THIS DOES NOT PROVE
-##   How the animation looks. There is no swim clip in either pack, so the state resolution is
-##   checked (walk clip, slowed, never run) rather than the visual read of it. Screenshots are a
-##   separate pass.
+##   How the animation looks. The arm chain and the float posture are judged visually by
+##   `scripts/preview/swim_qa/swim_pose_check.gd`, with close-ups and consecutive-frame captures.
 ##
 ## Run:
 ##   Godot --headless --path C:\Maglambing-Word-Quest \
@@ -36,9 +39,9 @@ const OUTWARD: Vector2 = Vector2(1.0, 0.0)
 const WATER_SURFACE: float = 0.06
 const SWIM_DEPTH: float = 1.0
 ## Restated from `Player3D` so this test fails if the water speeds drift out from under it. The
-## frame budgets below are sized for WALK 5.0 / SWIM 2.4 / WADE 3.0.
-const SWIM_SPEED: float = 2.4
-const WALK_SPEED: float = 5.0
+## frame budgets below are sized for WALK 2.0 / SWIM 1.1 / WADE 1.3.
+const SWIM_SPEED: float = 1.1
+const WALK_SPEED: float = 2.0
 const SETTLE_FRAMES: int = 30
 
 var _failures: int = 0
@@ -91,6 +94,7 @@ func _run_character(character: String) -> void:
 		"the world builds a WaterVolume3D")
 	await _run_walk_in()
 	await _run_swim()
+	await _run_water_states()
 	await _run_deep_water_inputs()
 	await _run_exit()
 	await _run_land_baseline()
@@ -99,9 +103,10 @@ func _run_character(character: String) -> void:
 ## Puts the avatar on the bank and walks straight in, sampling every physics frame.
 func _run_walk_in() -> void:
 	_place(BANK_START)
-	# Budgeted for WALK 5.0 / WADE 3.0: 1.30 m of dry bank then 2.00 m of shelf before the
-	# floor reaches the swim line, well inside the window at this speed.
-	var samples: Array[Dictionary] = await _drive_and_sample(INWARD, 150, true)
+	# Budgeted for WALK 2.0 / WADE 1.3: 1.30 m of dry bank then 2.00 m of shelf before the
+	# floor reaches the swim line. The drive stops as soon as swimming starts, so 200 frames
+	# (3.3 s, up to 5.3 m at walk speed) is the safety cap, not the expected length.
+	var samples: Array[Dictionary] = await _drive_and_sample(INWARD, 200, true)
 	_check(not samples.is_empty(), "walk-in produced samples")
 	_check(_player.in_water(), "the avatar is in the water after walking in")
 	var shallow: Dictionary = {}
@@ -159,8 +164,8 @@ func _run_swim() -> void:
 		_place(Vector3(SITE.x, FLOAT_FEET, SITE.z))
 		await _frames(8)
 		var from: Vector3 = _player.global_position
-		# 30 frames at SWIM_SPEED 2.4 covers well past the half-metre the check wants.
-		var samples: Array[Dictionary] = await _drive_and_sample(directions[label], 30, false)
+		# 60 frames at SWIM_SPEED 1.1 covers well past the half-metre the check wants.
+		var samples: Array[Dictionary] = await _drive_and_sample(directions[label], 60, false)
 		var moved: Vector3 = _player.global_position - from
 		var planar: float = Vector2(moved.x, moved.z).length()
 		var peak: float = 0.0
@@ -173,6 +178,30 @@ func _run_swim() -> void:
 		_check(peak <= SWIM_SPEED + 0.35, "swimming %s stays at swim speed" % label)
 		_check(not _player.swimming() or _yaw_matches(moved, directions[label]),
 			"swimming %s faces the direction of travel" % label)
+
+
+## The water animation is driven by the command, not by leftover velocity: releasing the pad
+## leaves the crawl on the very next physics frame, and grabbing it again restarts the stroke.
+func _run_water_states() -> void:
+	_place(Vector3(SITE.x, FLOAT_FEET, SITE.z))
+	await _frames(12)
+	_check(_short(_player.current_clip()) == "SwimIdle",
+		"no command in deep water plays the floating idle (got %s)" % _player.current_clip())
+	_check(not _player.swim_input_active(), "no swim command is held while floating")
+	_drive = INWARD
+	await get_tree().physics_frame
+	_check(_short(_player.current_clip()) == "SwimForward",
+		"a swim command starts the stroke immediately (got %s)" % _player.current_clip())
+	await _frames(20)
+	_drive = null
+	await get_tree().physics_frame
+	_check(not _player.swim_input_active(), "released swim command is cleared")
+	_check(_short(_player.current_clip()) == "SwimIdle",
+		"releasing the command leaves the crawl at once (got %s)" % _player.current_clip())
+	# The body may still be coasting while drag catches up; the crawl must not run during it.
+	await _frames(20)
+	_check(_short(_player.current_clip()) == "SwimIdle",
+		"the float holds while the learner stays still (got %s)" % _player.current_clip())
 
 
 ## Jump and RUN while floating: neither may behave like the ground versions.
@@ -204,8 +233,9 @@ func _run_deep_water_inputs() -> void:
 func _run_exit() -> void:
 	_place(Vector3(SITE.x, FLOAT_FEET, SITE.z))
 	await _frames(8)
-	# Budgeted for SWIM 2.4 / WADE 3.0: the 4.30 m basin plus the bank.
-	var samples: Array[Dictionary] = await _drive_and_sample(OUTWARD, 260, false)
+	# Budgeted for SWIM 1.1 / WADE 1.3: the 4.30 m basin plus the bank is about 3.6 s of
+	# swimming and wading; 400 frames also leaves the proven-clear grass east of the spring.
+	var samples: Array[Dictionary] = await _drive_and_sample(OUTWARD, 400, false)
 	var worst_step: float = 0.0
 	var previous: float = float(samples[0]["feet"]) if not samples.is_empty() else 0.0
 	for sample: Dictionary in samples:
@@ -218,6 +248,9 @@ func _run_exit() -> void:
 	_check(_player.global_position.x > SITE.x + 3.6,
 		"back out past the bank (x %.2f)" % _player.global_position.x)
 	_check(worst_step < 0.30, "no teleport out of the water (largest single-frame step %.2f m)" % worst_step)
+	await _frames(20)
+	_check(not _short(_player.current_clip()) in ["SwimForward", "SwimIdle"],
+		"no water pose remains after the exit (clip %s)" % _player.current_clip())
 	print("  exit: y %.2f at x %.2f, largest step %.2f m" % [
 		_player.global_position.y, _player.global_position.x, worst_step,
 	])
@@ -228,12 +261,13 @@ func _run_land_baseline() -> void:
 	_place(Vector3(0.0, 0.30, 0.0))
 	await _frames(12)
 	var from: Vector3 = _player.global_position
-	await _drive_and_sample(Vector2(1.0, 0.0), 40, false)
+	# 90 frames at WALK 2.0 is ~2.9 m after the ramp, over the 1.5 m the check wants.
+	await _drive_and_sample(Vector2(1.0, 0.0), 90, false)
 	var moved: float = Vector2(
 		_player.global_position.x - from.x, _player.global_position.z - from.z
 	).length()
 	_check(not _player.in_water(), "the road is not water")
-	_check(moved > 1.5, "ordinary walking still works (%.2f m in 40 frames)" % moved)
+	_check(moved > 1.5, "ordinary walking still works (%.2f m in 90 frames)" % moved)
 	var jumps_before: int = _player.jump_count()
 	var base_y: float = _player.global_position.y
 	_player.request_jump()
@@ -305,12 +339,13 @@ func _yaw_matches(moved: Vector3, direction: Vector2) -> bool:
 	return absf(angle_difference(wanted, actual)) < 0.6
 
 
-func _is_run_clip(clip: String) -> bool:
-	var short: String = clip
+func _short(clip: String) -> String:
 	var separator: int = clip.rfind("|")
-	if separator >= 0:
-		short = clip.substr(separator + 1)
-	return short in ["Running_A", "Run", "Running_B", "Jog_Fwd"]
+	return clip if separator < 0 else clip.substr(separator + 1)
+
+
+func _is_run_clip(clip: String) -> bool:
+	return _short(clip) in ["Running_A", "Run", "Running_B", "Jog_Fwd"]
 
 
 func _frames(count: int) -> void:

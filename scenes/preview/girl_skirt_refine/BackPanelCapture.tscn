@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://bqskirtbackpanel"]
+
+[ext_resource type="Script" path="res://scripts/preview/girl_skirt_refine/back_panel_capture.gd" id="1_bp"]
+
+[node name="BackPanelCapture" type="Node3D"]
+script = ExtResource("1_bp")

@@ -41,7 +41,7 @@ const KNEE_RANGE_MIN: float = 25.0
 ## by a slowed clip cannot read low at all.
 const SLIP_P10_MAX: float = 0.35
 ## A broad guard on the middle of the distribution. It is deliberately looser than the p10 bound
-## because a 30 FPS window is only a third of this fast gait's stance and can straddle a contact.
+## because a 30 FPS window is a fraction of this gait's stance and can straddle a contact.
 const SLIP_MEDIAN_MAX: float = 1.00
 ## The upper tail catches a single window that straddles a contact as the foot leaves the ground.
 const SLIP_TAIL_MAX: float = 2.50
@@ -49,15 +49,15 @@ const SLIP_TAIL_MAX: float = 2.50
 const SPEED_TOLERANCE: float = 0.30
 const CONTACT_SPEED_TOLERANCE: float = 0.15
 ## The authored gait's stride, measured from the clip (metres per stance).
-const STRIDE_MIN: float = 0.45
-const STRIDE_MAX: float = 0.60
+const STRIDE_MIN: float = 0.55
+const STRIDE_MAX: float = 0.65
 ## Runtime stride is the body-relative travel of an ankle, which includes the body's own
 ## translation through stance. It must still be a real step.
 const RUNTIME_STRIDE_MIN: float = 0.35
-## Coarse teleport guard. A 10 steps/s gait sampled at 30 FPS legitimately moves the foot's local
-## rotation up to ~75 deg in one physics step, so this cannot be tight; the clip-space rate check
-## is what proves the animation itself is smooth, and the first-frame transition check above is
-## what proves the clip switches crossfade rather than cut.
+## Coarse teleport guard. The walk's fastest bone moves far less than this in one physics step, so
+## the bound cannot be tight; the clip-space rate check is what proves the animation itself is
+## smooth, and the first-frame transition check above is what proves the clip switches crossfade
+## rather than cut.
 const MAX_FRAME_STEP: float = 100.0
 ## Clip-space smoothness: peak rotation rate, in degrees per second. The repaired walk's fastest
 ## bone is the ankle counter-rotating to stay level, at ~1900 deg/s; a pop or a keyframe seam
@@ -74,9 +74,10 @@ const HIPS_BOB_MAX: float = 0.10
 const KNEE_AHEAD_MIN: float = 0.005
 ## Correlation bounds for swing coordination.
 const ARM_LEG_CORRELATION: float = 0.60
-## How many contacts each foot has to make in the 3 s window. At 10 steps/s a foot lands ~15
-## times; 8 leaves room for 30 FPS sampling while still proving the cycle repeats.
-const CONTACT_MIN: int = 8
+## How many contacts each foot has to make in the 3 s window. The authored walk cycles in 0.75 s,
+## so a foot lands 4 times in 3 s; 3 leaves room for sampling at either end of the window while
+## still proving the cycle repeats.
+const CONTACT_MIN: int = 3
 
 var _failures: int = 0
 var _checks: int = 0
@@ -269,7 +270,7 @@ func _run_character(entry: Dictionary) -> void:
 	# --- E: transitions -------------------------------------------------------------------
 	# A crossfade is proven by what happens on the *first* frame of the new clip: a 0.15 s blend
 	# has only moved a fraction of the way from the old pose, while a hard cut arrives at once.
-	# The walk is 10 steps/s, so per-frame rotation alone cannot tell those apart at 30 FPS.
+	# The walk cycles in 0.75 s, so per-frame rotation alone cannot tell those apart at 30 FPS.
 	var watch: Array[int] = _watched_bones(skeleton)
 	var walk_pose: Dictionary = _snapshot(player, skeleton, idle_bones)
 	var walk_span: float = _pose_difference(walk_pose, initial_pose)
@@ -667,7 +668,15 @@ func _worst_pose_bone(a: Dictionary, b: Dictionary) -> Dictionary:
 	for key: Variant in a:
 		if not b.has(key):
 			continue
-		var delta: float = rad_to_deg((a[key] as Quaternion).angle_to(b[key] as Quaternion))
+		var qa: Quaternion = a[key] as Quaternion
+		var qb: Quaternion = b[key] as Quaternion
+		# `Quaternion.angle_to` clamps its dot but does not divide by the two lengths. A bone
+		# pose read back from the AnimationPlayer can be a few ULPs under unit length, so two
+		# BIT-IDENTICAL poses then report a phantom ~0.06 deg seam. Divide by the actual lengths
+		# to get the true angle; the 0.05 deg budget below is unchanged.
+		var denom: float = qa.length() * qb.length()
+		var cosine: float = clampf(qa.dot(qb) / denom, -1.0, 1.0) if denom > 0.0 else 1.0
+		var delta: float = rad_to_deg(2.0 * acos(cosine))
 		if delta > worst:
 			worst = delta
 			worst_bone = int(key)

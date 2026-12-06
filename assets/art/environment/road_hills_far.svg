@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Distant rounded hills, soft atmospheric layers and a quiet barangay skyline. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <path d="M0 452 C 130 414, 240 428, 350 456 C 470 408, 610 418, 730 452 C 870 410, 1030 424, 1280 456 L1280 720 L0 720 Z" fill="#B7DFD2" opacity="0.62"/>
+  <path d="M0 492 C 160 448, 300 466, 440 500 C 590 452, 730 470, 870 508 C 1010 462, 1140 480, 1280 510 L1280 720 L0 720 Z" fill="#9BD2BC" opacity="0.72"/>
+  <path d="M0 536 C 180 494, 350 516, 510 548 C 680 500, 840 520, 990 556 C 1110 524, 1200 536, 1280 552 L1280 720 L0 720 Z" fill="#84C4A7" opacity="0.78"/>
+  <!-- distant houses and trees -->
+  <g opacity="0.62">
+    <g fill="#F3E4C6" stroke="#C9A978" stroke-width="2">
+      <rect x="164" y="462" width="44" height="32" rx="3"/>
+      <path d="M158 464 L186 442 L214 464 Z" fill="#D88B68"/>
+      <rect x="1040" y="482" width="40" height="30" rx="3"/>
+      <path d="M1034 484 L1060 464 L1086 484 Z" fill="#D8A066"/>
+    </g>
+    <g fill="#6EAF8B">
+      <circle cx="300" cy="492" r="18"/><circle cx="322" cy="496" r="14"/><circle cx="280" cy="498" r="12"/>
+      <circle cx="950" cy="508" r="20"/><circle cx="976" cy="512" r="15"/><circle cx="930" cy="514" r="13"/>
+      <circle cx="640" cy="500" r="15"/><circle cx="660" cy="504" r="11"/>
+    </g>
+  </g>
+</svg>

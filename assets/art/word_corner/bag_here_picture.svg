@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original WQ picture clue: the bag is here, shown beside a small room marker. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <g stroke="#5A3620" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="16" y="34" width="128" height="100" rx="12" fill="#FFF3D8"/>
+    <rect x="16" y="34" width="128" height="18" fill="#D9B279"/>
+    <rect x="28" y="64" width="38" height="70" fill="#8FC8E8"/>
+    <rect x="94" y="64" width="38" height="70" fill="#8FC8E8"/>
+    <path d="M47 64 V134 M113 64 V134 M28 100 H66 M94 100 H132" fill="none" stroke="#FFF3D8" stroke-width="5"/>
+    <path d="M60 116 Q76 104 92 116 L98 144 Q76 150 54 144 Z" fill="#3F78C4" stroke-width="4"/>
+    <path d="M66 114 Q68 98 76 98 Q84 98 86 114" fill="none" stroke="#2E5D9C" stroke-width="6"/>
+    <polygon points="76,116 81,126 92,127 84,135 87,145 76,140 65,145 68,135 60,127 71,126"
+             fill="#FFD34E" stroke="#C98B24" stroke-width="2"/>
+    <circle cx="76" cy="76" r="9" fill="#FF8B7A"/>
+    <path d="M76 67 V60" fill="none" stroke="#5A3620" stroke-width="3"/>
+  </g>
+</svg>

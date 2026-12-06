@@ -25,6 +25,9 @@ extends Control
 ## corners, hairline edges, soft shadows, dark ink, leaf-green primary actions and gold stars.
 ## No carved wood or parchment panels are built here.
 
+const WQStyles = preload("res://scripts/ui/word_quest_styles.gd")
+const StorybookBackdrop = preload("res://scripts/ui/components/road_storybook_backdrop.gd")
+
 const MAP_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 const PLAYER_HUB_SCENE: String = "res://scenes/ui/PlayerHub.tscn"
 const PROGRESS_SCENE: String = "res://scenes/ui/MyProgressScreen.tscn"
@@ -36,6 +39,28 @@ static var entry_location: String = ""
 static var entry_view: String = "hub"
 
 const STEP_ORDER: Array[String] = ["step1", "step2", "step3", "step4"]
+## Session 2 ROAD / Activity 1 LEARN has its own production word-trail screen. The shipped
+## in-screen step1 view remains intact for the existing tests and direct callers.
+const SAFE_ROAD_SCENE: String = "res://scenes/ui/SafeRoadWordTrail.tscn"
+const SAFE_ROAD_EXPLORE_SCENE: String = "res://scenes/ui/SafeRoadExplore.tscn"
+const SAFE_ROAD_SIMULATE_SCENE: String = "res://scenes/ui/SafeRoadSimulate.tscn"
+## Session 2 ROAD / Activity 4 PLAY has its own production word-trail screen.
+const SAFE_ROAD_PLAY_SCENE: String = "res://scenes/ui/SafeRoadPlay.tscn"
+## Session 3 CHURCH / Activity 1 LEARN has its own production Church Word Path screen.
+const CHURCH_WORD_PATH_SCENE: String = "res://scenes/ui/ChurchWordPath.tscn"
+## Session 3 CHURCH / Activity 2 EXPLORE has its own production Church Word Match screen.
+const CHURCH_WORD_MATCH_SCENE: String = "res://scenes/ui/ChurchWordMatch.tscn"
+## Session 3 CHURCH / Activity 3 SIMULATE has its own production Kindness Words screen.
+const CHURCH_KINDNESS_WORDS_SCENE: String = "res://scenes/ui/ChurchKindnessWords.tscn"
+const CHURCH_KINDNESS_PLAY_SCENE: String = "res://scenes/ui/ChurchKindnessPlay.tscn"
+## Session 4 SARI-SARI STORE / Activity 1 LEARN has its own production Store Word Cards screen.
+const SARI_SARI_WORD_CARDS_SCENE: String = "res://scenes/ui/SariSariWordCards.tscn"
+## Session 4 SARI-SARI STORE / Activity 3 SIMULATE has its own dialogue screen.
+const SARI_SARI_STORE_DIALOGUE_SCENE: String = "res://scenes/ui/SariSariStoreDialogue.tscn"
+## Session 4 SARI-SARI STORE / Activity 2 EXPLORE has its own production Complete the Store Messages screen.
+const SARI_SARI_STORE_MESSAGES_SCENE: String = "res://scenes/ui/SariSariStoreMessages.tscn"
+## Session 4 SARI-SARI STORE / Activity 4 PLAY has its own production Return-the-Purse Mission screen.
+const SARI_SARI_RETURN_PURSE_SCENE: String = "res://scenes/ui/SariSariReturnPurse.tscn"
 const STEP_ICONS: Dictionary = {
 	"step1": ArtLibrary.UI_ICON_CREDITS,
 	"step2": ArtLibrary.UI_ACTIVITY_SOUND,
@@ -211,7 +236,15 @@ func _render() -> void:
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	# The compact hub is authored to fit every supported landscape size without a scrollbar.
+	# AUTO is still the honest fallback: if a translation or a very short window does overflow,
+	# the rest of the page stays reachable instead of being clipped. Tests for the activity
+	# views keep their established landscape/portrait policy.
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+	scroll.vertical_scroll_mode = (
+		ScrollContainer.SCROLL_MODE_AUTO
+		if _view == "hub" or viewport_size.y > viewport_size.x or viewport_size.y < 600.0
+		else ScrollContainer.SCROLL_MODE_DISABLED)
 	_style_scroll(scroll)
 	column.add_child(scroll)
 
@@ -226,7 +259,6 @@ func _render() -> void:
 	match _view:
 		"hub":
 			_render_hub(content)
-			column.add_child(_hub_footer())
 		"daily":
 			_render_daily(content)
 		_:
@@ -249,7 +281,79 @@ func _match_page_height(scroll: ScrollContainer, content: Control) -> void:
 
 
 func _calm_backdrop() -> Control:
+	# ROAD uses a dedicated presentation-only 3D village view (never the live gameplay camera).
+	# This keeps the composition stable and scenic both in standalone runs and when hosted over
+	# the real VillageWorld through ActivityOverlay3D.
+	if _location_id == "road":
+		return _build_village_preview_backdrop()
 	return UIKit.calm_backdrop()
+
+
+func _build_village_preview_backdrop() -> Control:
+	var root: Control = Control.new()
+	root.name = "Village3DBackdrop"
+	UIKit.fill(root)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var container: SubViewportContainer = SubViewportContainer.new()
+	container.name = "VillageViewportContainer"
+	UIKit.fill(container)
+	container.stretch = true
+	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(container)
+
+	var viewport: SubViewport = SubViewport.new()
+	viewport.name = "VillagePreviewViewport"
+	viewport.handle_input_locally = false
+	viewport.size = Vector2i(1280, 720)
+	viewport.own_world_3d = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	container.add_child(viewport)
+
+	var world_scene: PackedScene = load(MAP_SCENE) as PackedScene
+	if world_scene == null:
+		push_warning("[WordTrailSession] Village 3D backdrop unavailable: %s" % MAP_SCENE)
+		return root
+	var village: Node = world_scene.instantiate()
+	var village_3d: Node3D = village as Node3D
+	if village_3d == null:
+		village.free()
+		return root
+	# Remove the default gameplay player before entering the tree, matching the
+	# established hub/backdrop pattern.
+	var default_player: Node = village_3d.get_node_or_null("Player")
+	if default_player != null:
+		default_player.free()
+	village_3d.set("hub_mode", true)
+	viewport.add_child(village_3d)
+
+	# Disable the world's own follow camera rig so our fixed scenic camera is the only active view.
+	var rig: Node = village_3d.get_node_or_null("CameraRig")
+	if rig != null:
+		rig.set_process(false)
+		rig.set_physics_process(false)
+		var rig_cam: Camera3D = rig.get_node_or_null("Camera3D") as Camera3D
+		if rig_cam != null:
+			rig_cam.current = false
+
+	var cam: Camera3D = Camera3D.new()
+	cam.name = "RoadHubCamera"
+	# Fixed elevated scenic overview of the actual village (no gameplay/follow camera).
+	# Coordinates chosen from production site layout (road x~0, z 4..-158; buildings on both sides).
+	cam.position = Vector3(42.0, 30.0, 14.0)
+	cam.fov = 50.0
+	cam.current = true
+	village_3d.add_child(cam)
+	cam.look_at(Vector3(2.0, 1.0, -58.0), Vector3.UP)
+
+	# Light readability scrim over the 3D view; UI cards remain opaque on top.
+	var scrim: ColorRect = ColorRect.new()
+	scrim.name = "VillageScrim"
+	UIKit.fill(scrim)
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scrim.color = Color(0.08, 0.12, 0.10, 0.10)
+	root.add_child(scrim)
+	return root
 
 
 func _header() -> PanelContainer:
@@ -312,22 +416,46 @@ func _star_chip() -> PanelContainer:
 	return chip
 
 
-func _hub_footer() -> HBoxContainer:
-	var bar: HBoxContainer = HBoxContainer.new()
-	bar.name = "TrailFooter"
-	bar.add_theme_constant_override("separation", int(UIKit.px(12.0)))
+func _daily_row() -> VBoxContainer:
+	var wrap: VBoxContainer = VBoxContainer.new()
+	wrap.name = "DailyRow"
+	wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wrap.add_theme_constant_override("separation", int(UIKit.px(8.0)))
 
-	var back: Button = _flat_button("BACK TO VILLAGE", false, 250.0, 16)
-	back.name = "BackToVillageButton"
-	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	back.pressed.connect(_back_to_village)
-	bar.add_child(back)
+	# The Daily Task unlock rule: Days 5-8 open their warm-up only after this destination's
+	# own main session (LEARN-EXPLORE-SIMULATE-PLAY) is complete. Review Mode never fakes
+	# that record, so it cannot open a Daily Task either.
+	var daily_locked: bool = GameState.daily_requires_main(_location_id) \
+		and not GameState.word_trail_completed(_location_id)
 
-	var hint: Label = _body_label("Choose a step, or warm up with the Daily Task.", 14, COLOR_INK, true)
-	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	bar.add_child(hint)
-	return bar
+	var center: HBoxContainer = HBoxContainer.new()
+	center.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wrap.add_child(center)
+
+	var compact: bool = get_viewport().get_visible_rect().size.y <= 620.0
+	var daily: Button = _flat_button("DAILY WORD WARM-UP", not daily_locked, 330.0 if compact else 360.0, 18 if compact else 20)
+	daily.name = "DailyLocked" if daily_locked else "OpenDaily"
+	daily.disabled = daily_locked
+	daily.tooltip_text = "Warm up with today's words"
+	if daily_locked:
+		daily.tooltip_text = "Finish the PLAY step to open the Daily Task"
+	daily.pressed.connect(_open_daily)
+	center.add_child(daily)
+
+	if daily_locked:
+		var note_row: HBoxContainer = HBoxContainer.new()
+		note_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		note_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wrap.add_child(note_row)
+		var lock_note: Label = _body_label(
+			"Finish the PLAY step of this mission to open the Daily Task.",
+			13, COLOR_INK_SOFT, true)
+		lock_note.name = "DailyLockNote"
+		lock_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lock_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		note_row.add_child(lock_note)
+	return wrap
 
 
 # =============================================================================
@@ -335,140 +463,170 @@ func _hub_footer() -> HBoxContainer:
 # =============================================================================
 
 func _render_hub(content_box: VBoxContainer) -> void:
-	content_box.add_child(_hero_panel())
+	var is_road: bool = _location_id == "road"
+	var compact: bool = get_viewport().get_visible_rect().size.y <= 620.0
+	if not is_road:
+		content_box.add_child(_hero_panel())
+
+	if is_road:
+		var top_spacer: Control = Control.new()
+		top_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		top_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		content_box.add_child(top_spacer)
 
 	var grid: GridContainer = GridContainer.new()
 	grid.name = "StepGrid"
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", int(UIKit.px(14.0)))
-	grid.add_theme_constant_override("v_separation", int(UIKit.px(14.0)))
+	grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	grid.add_theme_constant_override("h_separation", int(UIKit.px(18.0 if compact else 24.0)))
+	grid.add_theme_constant_override("v_separation", int(UIKit.px(14.0 if compact else 20.0)))
 	content_box.add_child(grid)
 
 	for step_id: String in STEP_ORDER:
-		grid.add_child(_step_card(step_id))
+		grid.add_child(_step_card(step_id, is_road))
 
-	var daily_row: HBoxContainer = HBoxContainer.new()
-	daily_row.name = "DailyRow"
-	daily_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	daily_row.add_theme_constant_override("separation", int(UIKit.px(10.0)))
-	content_box.add_child(daily_row)
+	if is_road:
+		var mid_spacer: Control = Control.new()
+		mid_spacer.custom_minimum_size = Vector2(0.0, UIKit.px(10.0 if compact else 18.0))
+		mid_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		content_box.add_child(mid_spacer)
 
-	# The Daily Task unlock rule: Days 5-8 open their warm-up only after this destination's
-	# own main session (LEARN-EXPLORE-SIMULATE-PLAY) is complete. Review Mode never fakes
-	# that record, so it cannot open a Daily Task either.
-	var daily_locked: bool = GameState.daily_requires_main(_location_id) \
-		and not GameState.word_trail_completed(_location_id)
-	var daily: Button = _flat_button("DAILY WORD WARM-UP", not daily_locked, 320.0, 17)
-	daily.name = "DailyLocked" if daily_locked else "OpenDaily"
-	daily.disabled = daily_locked
-	daily.pressed.connect(_open_daily)
-	daily_row.add_child(daily)
-	if daily_locked:
-		var lock_note: Label = _body_label(
-			"Finish the PLAY step of this mission to open the Daily Task.",
-			13, COLOR_INK_SOFT, true)
-		lock_note.name = "DailyLockNote"
-		lock_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lock_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lock_note.custom_minimum_size.x = 180.0
-		daily_row.add_child(lock_note)
+	content_box.add_child(_daily_row())
+
+	if is_road:
+		var bottom_spacer: Control = Control.new()
+		bottom_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		bottom_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		content_box.add_child(bottom_spacer)
+	else:
+		var bottom_pad: Control = Control.new()
+		bottom_pad.custom_minimum_size = Vector2(0.0, UIKit.px(10.0))
+		bottom_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		content_box.add_child(bottom_pad)
 
 
 func _hero_panel() -> PanelContainer:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.name = "TrailHero"
-	panel.add_theme_stylebox_override("panel", _panel_box(22.0, 16.0, 22.0))
+	# ROAD uses the real nine-patch wooden signboard artwork; the other destinations keep
+	# the cream panel. This is the global design system's StyleBoxTexture application.
+	var wood_hero: bool = _location_id == "road"
+	if wood_hero:
+		panel.add_theme_stylebox_override("panel", WQStyles.wooden_sign_compact())
+	else:
+		panel.add_theme_stylebox_override("panel", _panel_box(22.0, 16.0, 22.0))
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
+	var compact: bool = get_viewport().get_visible_rect().size.y <= 620.0
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", int(UIKit.px(16.0)))
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", int(UIKit.px(14.0 if compact else 18.0)))
 	panel.add_child(row)
 
 	var art: PanelContainer = UIKit.picture_frame()
 	art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	art.custom_minimum_size = Vector2(UIKit.px(132.0), UIKit.px(132.0))
+	var art_side: float = 88.0 if compact else 118.0
+	art.custom_minimum_size = Vector2(UIKit.px(art_side), UIKit.px(art_side))
 	row.add_child(art)
 	var picture: TextureRect = TextureRect.new()
 	picture.texture = ArtLibrary.location(_location_id)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	picture.custom_minimum_size = Vector2(UIKit.px(112.0), UIKit.px(112.0))
+	picture.custom_minimum_size = Vector2(UIKit.px(art_side - 18.0), UIKit.px(art_side - 18.0))
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.add_child(picture)
 
 	var column: VBoxContainer = VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", int(UIKit.px(4.0)))
+	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	column.add_theme_constant_override("separation", int(UIKit.px(6.0)))
 	row.add_child(column)
 
-	var eyebrow: String = "DAY %d  -  %s" % [_content.day_index, _entry.display_name.to_upper()]
-	var eyebrow_label: Label = _body_label(eyebrow, 13, COLOR_LEAF_DEEP, false)
-	column.add_child(eyebrow_label)
+	var hero_ink: Color = Color(1.0, 0.96, 0.86) if wood_hero else COLOR_LEAF_DEEP
+	var hero_soft: Color = Color(1.0, 0.96, 0.86, 0.92) if wood_hero else COLOR_INK_SOFT
+	var mission: Label = _display_label("MISSION GOAL", 16)
+	mission.name = "TrailMissionLabel"
+	mission.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52) if wood_hero else COLOR_LEAF_DEEP)
+	if wood_hero:
+		mission.add_theme_color_override("font_outline_color", Color(0.20, 0.10, 0.04))
+		mission.add_theme_constant_override("outline_size", 2)
+	column.add_child(mission)
 
-	var title: Label = _display_label(_content.title, 28)
-	title.name = "TrailTitle"
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(title)
-
-	var objective: String = "Identify at least 4 of 5 target words and use them in sentences."
+	var objective: String = "Identify at least 4 of 5 target words."
 	if not _content.learning_objectives.is_empty():
 		objective = _content.learning_objectives[0]
-	var objective_label: Label = _body_label(objective, 14, COLOR_INK_SOFT, true)
+	var objective_label: Label = _body_label(objective, 16, hero_ink, true)
+	objective_label.name = "TrailObjective"
 	objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(objective_label)
 
+	var words_label: Label = _body_label("Target words:", 13, hero_soft, false)
+	words_label.name = "TrailWordsLabel"
+	column.add_child(words_label)
+
 	var words: HFlowContainer = HFlowContainer.new()
-	words.add_theme_constant_override("h_separation", int(UIKit.px(6.0)))
-	words.add_theme_constant_override("v_separation", int(UIKit.px(4.0)))
+	words.name = "TargetWords"
+	words.add_theme_constant_override("h_separation", int(UIKit.px(8.0)))
+	words.add_theme_constant_override("v_separation", int(UIKit.px(6.0)))
 	column.add_child(words)
 	for word: String in _content.target_words:
 		words.add_child(_word_chip(word))
 	return panel
 
 
-func _step_card(step_id: String) -> PanelContainer:
+func _step_card(step_id: String, road_hub: bool = false) -> PanelContainer:
 	var step_data: Dictionary = _content.step(step_id)
+	var compact: bool = get_viewport().get_visible_rect().size.y <= 620.0
 	var card: PanelContainer = PanelContainer.new()
 	card.name = "StepCard_" + step_id
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(0.0, UIKit.px(176.0))
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size = Vector2(0.0, UIKit.px(168.0 if compact else 210.0) if road_hub else UIKit.px(138.0 if compact else 166.0))
 	card.add_theme_stylebox_override("panel", _card_box())
 
 	var body: MarginContainer = MarginContainer.new()
-	body.add_theme_constant_override("margin_left", int(UIKit.px(16.0)))
-	body.add_theme_constant_override("margin_right", int(UIKit.px(16.0)))
-	body.add_theme_constant_override("margin_top", int(UIKit.px(10.0)))
-	body.add_theme_constant_override("margin_bottom", int(UIKit.px(10.0)))
+	body.add_theme_constant_override("margin_left", int(UIKit.px(18.0)))
+	body.add_theme_constant_override("margin_right", int(UIKit.px(18.0)))
+	body.add_theme_constant_override("margin_top", int(UIKit.px(14.0 if road_hub else (8.0 if compact else 12.0))))
+	body.add_theme_constant_override("margin_bottom", int(UIKit.px(14.0 if road_hub else (8.0 if compact else 12.0))))
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(body)
 
 	var column: VBoxContainer = VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", int(UIKit.px(3.0)))
+	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", int(UIKit.px(12.0 if road_hub else (4.0 if compact else 6.0))))
 	body.add_child(column)
 
+	var icon_size: float = 72.0 if (road_hub and not compact) else 58.0 if road_hub else (44.0 if compact else 54.0)
 	var icon: TextureRect = ArtLibrary.sprite(
 		STEP_ICONS.get(step_id, ArtLibrary.UI_STAR) as Texture2D,
-		Vector2(UIKit.px(44.0), UIKit.px(44.0)))
+		Vector2(UIKit.px(icon_size), UIKit.px(icon_size)))
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(icon)
 
-	var label: Label = _display_label(str(step_data.get("label", step_id)), 21)
+	var label: Label = _display_label(str(step_data.get("label", step_id)), 28 if (road_hub and not compact) else 24 if road_hub else (20 if compact else 22))
+	label.name = "StepLabel_" + step_id
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(label)
 
-	var title: Label = _body_label(str(step_data.get("title", "")), 14, COLOR_INK_SOFT, true)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(title)
+	var status_text: String = _step_status(step_id)
+	if not status_text.is_empty():
+		var status: Label = _body_label(status_text, 13, COLOR_LEAF_DEEP, true)
+		status.name = "Status_" + step_id
+		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(status)
+	else:
+		# Keep the name available for tests/debugging without showing repetitive copy.
+		var status: Label = _body_label("", 1, COLOR_INK_SOFT, false)
+		status.name = "Status_" + step_id
+		status.visible = false
+		column.add_child(status)
 
-	var status: Label = _body_label(_step_status(step_id), 12, COLOR_INK_SOFT, false)
-	status.name = "Status_" + step_id
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(status)
-
-	column.add_child(_action_pill(str(step_data.get("label", step_id))))
+	if not road_hub:
+		column.add_child(_action_pill(str(step_data.get("label", step_id))))
 
 	var hit: Button = Button.new()
 	hit.name = "Open_" + step_id
@@ -477,9 +635,9 @@ func _step_card(step_id: String) -> PanelContainer:
 	hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	hit.tooltip_text = "%s - %s" % [str(step_data.get("label", "")), str(step_data.get("title", ""))]
 	hit.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-	hit.add_theme_stylebox_override("hover", _hit_box(0.06))
-	hit.add_theme_stylebox_override("pressed", _hit_box(0.13))
-	hit.add_theme_stylebox_override("hover_pressed", _hit_box(0.13))
+	hit.add_theme_stylebox_override("hover", _hit_box(0.08))
+	hit.add_theme_stylebox_override("pressed", _hit_box(0.16))
+	hit.add_theme_stylebox_override("hover_pressed", _hit_box(0.16))
 	hit.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	hit.pressed.connect(_open_step.bind(step_id))
 	card.add_child(hit)
@@ -492,21 +650,33 @@ func _step_status(step_id: String) -> String:
 	if bool(record.get("completed", false)):
 		var total: int = int(record.get("total", 0))
 		return "Completed - %d/%d" % [int(record.get("correct", 0)), total] if total > 0 else "Completed"
-	return "Ready to play"
+	# Incomplete cards show no repetitive status line.
+	return ""
 
 
 func _action_pill(text: String) -> PanelContainer:
 	var pill: PanelContainer = PanelContainer.new()
+	pill.name = "ActionPill_" + text
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	pill.custom_minimum_size = Vector2(UIKit.px(126.0), UIKit.px(34.0))
-	var box: StyleBoxFlat = _flat_box(COLOR_ACTION, 17.0)
-	box.content_margin_left = UIKit.px(12.0)
-	box.content_margin_right = UIKit.px(12.0)
-	box.content_margin_top = UIKit.px(3.0)
-	box.content_margin_bottom = UIKit.px(3.0)
+	pill.custom_minimum_size = Vector2(UIKit.px(148.0), UIKit.px(42.0))
+	var box: StyleBoxFlat = _flat_box(COLOR_ACTION, 14.0)
+	box.border_color = Color(0.72, 0.50, 0.24)
+	box.set_border_width_all(3)
+	box.border_width_bottom = 4
+	box.content_margin_left = UIKit.px(18.0)
+	box.content_margin_right = UIKit.px(18.0)
+	box.content_margin_top = UIKit.px(6.0)
+	box.content_margin_bottom = UIKit.px(6.0)
+	box.shadow_color = Color(0.10, 0.05, 0.02, 0.16)
+	box.shadow_size = int(UIKit.px(3.0))
+	box.shadow_offset = Vector2(0.0, UIKit.px(2.0))
 	pill.add_theme_stylebox_override("panel", box)
-	var label: Label = _display_label(text, 13)
+	var label: Label = _display_label(text, 18)
 	label.add_theme_color_override("font_color", Color.WHITE)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pill.add_child(label)
 	return pill
 
@@ -1722,17 +1892,18 @@ func _result_panel(title: String, lines: Array) -> PanelContainer:
 # =============================================================================
 
 func _flat_box(fill: Color, radius: float) -> StyleBoxFlat:
-	var box: StyleBoxFlat = StyleBoxFlat.new()
-	box.bg_color = fill
-	box.set_corner_radius_all(int(UIKit.px(radius)))
-	box.anti_aliasing = true
-	return box
+	return WQStyles.flat(fill, UIKit.px(radius))
 
 
 func _panel_box(pad_h: float, pad_v: float, radius: float) -> StyleBoxFlat:
-	var box: StyleBoxFlat = _flat_box(COLOR_PANEL, radius)
-	box.set_border_width_all(1)
+	# The hub keeps its hairline panel edge while sharing the activity's radii, padding
+	# and soft shadow through the reusable StyleBoxFlat helper.
+	var box: StyleBoxFlat = WQStyles.flat(COLOR_PANEL, UIKit.px(radius))
 	box.border_color = COLOR_PANEL_EDGE
+	box.border_width_left = 1
+	box.border_width_top = 1
+	box.border_width_right = 1
+	box.border_width_bottom = 1
 	box.content_margin_left = UIKit.px(pad_h)
 	box.content_margin_right = UIKit.px(pad_h)
 	box.content_margin_top = UIKit.px(pad_v)
@@ -1744,9 +1915,12 @@ func _panel_box(pad_h: float, pad_v: float, radius: float) -> StyleBoxFlat:
 
 
 func _card_box() -> StyleBoxFlat:
-	var box: StyleBoxFlat = _flat_box(COLOR_CARD, 18.0)
-	box.set_border_width_all(1)
+	var box: StyleBoxFlat = WQStyles.flat(COLOR_CARD, UIKit.px(18.0))
 	box.border_color = COLOR_CARD_EDGE
+	box.border_width_left = 1
+	box.border_width_top = 1
+	box.border_width_right = 1
+	box.border_width_bottom = 1
 	box.shadow_color = Color(COLOR_SCRIM.r, COLOR_SCRIM.g, COLOR_SCRIM.b, 0.11)
 	box.shadow_offset = Vector2(0.0, UIKit.px(3.0))
 	box.shadow_size = int(UIKit.px(5.0))
@@ -1955,9 +2129,163 @@ func _open_daily() -> void:
 	_enter_view("daily")
 
 
+## Opens the dedicated Session 2 ROAD Activity 1 LEARN screen. The overlay hosts it, and the
+## screen's own BACK TO ROAD control returns here with the road session active.
+func _open_safe_road_word_trail() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(SAFE_ROAD_SCENE):
+		push_warning("[WordTrailSession] Safe Road Word Trail could not be opened: %s"
+			% SAFE_ROAD_SCENE)
+
+
+## ROAD Activity 2 EXPLORE has its own production route.
+func _open_safe_road_explore() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(SAFE_ROAD_EXPLORE_SCENE):
+		push_warning("[WordTrailSession] Safe Road Explore could not be opened: %s"
+			% SAFE_ROAD_EXPLORE_SCENE)
+
+
+## ROAD Activity 3 SIMULATE has its own production route.
+func _open_safe_road_simulate() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(SAFE_ROAD_SIMULATE_SCENE):
+		push_warning("[WordTrailSession] Safe Road Simulate could not be opened: %s"
+			% SAFE_ROAD_SIMULATE_SCENE)
+
+
+## ROAD Activity 4 PLAY -- The Safe Road Word Trail -- has its own production route.
+func _open_safe_road_play() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(SAFE_ROAD_PLAY_SCENE):
+		push_warning("[WordTrailSession] Safe Road Play could not be opened: %s"
+			% SAFE_ROAD_PLAY_SCENE)
+
+
+## CHURCH Activity 1 LEARN -- Church Word Path -- has its own production route.
+func _open_church_word_path() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(CHURCH_WORD_PATH_SCENE):
+		push_warning("[WordTrailSession] Church Word Path could not be opened: %s"
+			% CHURCH_WORD_PATH_SCENE)
+
+
+## CHURCH Activity 2 EXPLORE -- Church Word Match -- has its own production route.
+func _open_church_word_match() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(CHURCH_WORD_MATCH_SCENE):
+		push_warning("[WordTrailSession] Church Word Match could not be opened: %s"
+			% CHURCH_WORD_MATCH_SCENE)
+
+
+## CHURCH Activity 3 SIMULATE -- The Kindness Words at Church -- production route.
+func _open_church_kindness_words() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(CHURCH_KINDNESS_WORDS_SCENE):
+		push_warning("[WordTrailSession] Church Kindness Words could not be opened: %s"
+			% CHURCH_KINDNESS_WORDS_SCENE)
+
+
+## CHURCH Activity 4 PLAY -- The Kindness Words at Church -- production route.
+func _open_church_kindness_play() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(CHURCH_KINDNESS_PLAY_SCENE):
+		push_warning("[WordTrailSession] Church Kindness Play could not be opened: %s"
+			% CHURCH_KINDNESS_PLAY_SCENE)
+
+
+## SARI-SARI STORE Activity 1 LEARN -- Store Word Cards -- production route.
+func _open_sari_sari_word_cards() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(SARI_SARI_WORD_CARDS_SCENE):
+		push_warning("[WordTrailSession] Store Word Cards could not be opened: %s"
+			% SARI_SARI_WORD_CARDS_SCENE)
+
+
+## SARI-SARI STORE Activity 2 EXPLORE -- Complete the Store Messages -- production route.
+func _open_sari_sari_store_messages() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(SARI_SARI_STORE_MESSAGES_SCENE):
+		push_warning("[WordTrailSession] Complete the Store Messages could not be opened: %s"
+			% SARI_SARI_STORE_MESSAGES_SCENE)
+
+
+## SARI-SARI STORE Activity 3 SIMULATE -- Customer and Storekeeper Dialogue.
+func _open_sari_sari_store_dialogue() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(SARI_SARI_STORE_DIALOGUE_SCENE):
+		push_warning("[WordTrailSession] Customer and Storekeeper Dialogue could not be opened: %s"
+			% SARI_SARI_STORE_DIALOGUE_SCENE)
+
+
+## SARI-SARI STORE Activity 4 PLAY -- Return-the-Purse Mission -- production route.
+func _open_sari_sari_return_purse() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(SARI_SARI_RETURN_PURSE_SCENE):
+		push_warning("[WordTrailSession] Return-the-Purse Mission could not be opened: %s"
+			% SARI_SARI_RETURN_PURSE_SCENE)
+
+
 func _open_step(step_id: String) -> void:
 	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
 	WordTrailAudio.stop()
+	# ROAD Activity 1 LEARN is the dedicated Safe Road Word Trail screen. The in-screen
+	# step1 view stays reachable through the documented entry_view hook and its tests.
+	if _location_id == "road" and step_id == "step1":
+		_open_safe_road_word_trail()
+		return
+	if _location_id == "road" and step_id == "step2":
+		_open_safe_road_explore()
+		return
+	if _location_id == "road" and step_id == "step3":
+		_open_safe_road_simulate()
+		return
+	if _location_id == "road" and step_id == "step4":
+		_open_safe_road_play()
+		return
+	# CHURCH Activity 1 LEARN is the dedicated Church Word Path screen. The in-screen
+	# step1 view stays reachable through the documented entry_view hook and its tests.
+	if _location_id == "church" and step_id == "step1":
+		_open_church_word_path()
+		return
+	# CHURCH Activity 2 EXPLORE is the dedicated Church Word Match screen.
+	if _location_id == "church" and step_id == "step2":
+		_open_church_word_match()
+		return
+	# CHURCH Activity 3 SIMULATE is the dedicated Kindness Words screen.
+	if _location_id == "church" and step_id == "step3":
+		_open_church_kindness_words()
+		return
+	# CHURCH Activity 4 PLAY is the dedicated Kindness Words Play screen.
+	if _location_id == "church" and step_id == "step4":
+		_open_church_kindness_play()
+	# SARI-SARI STORE Activity 1 LEARN is the dedicated Store Word Cards screen.
+	if _location_id == "sari_sari_store" and step_id == "step1":
+		_open_sari_sari_word_cards()
+	# SARI-SARI STORE Activity 3 SIMULATE is the Customer and Storekeeper Dialogue.
+	if _location_id == "sari_sari_store" and step_id == "step3":
+		_open_sari_sari_store_dialogue()
+		return
+	# SARI-SARI STORE Activity 2 EXPLORE is the dedicated Complete the Store Messages screen.
+	if _location_id == "sari_sari_store" and step_id == "step2":
+		_open_sari_sari_store_messages()
+		return
+	# SARI-SARI STORE Activity 4 PLAY is the dedicated Return-the-Purse Mission screen.
+	if _location_id == "sari_sari_store" and step_id == "step4":
+		_open_sari_sari_return_purse()
+		return
 	_view = step_id
 	_begin_step(step_id)
 	_render()

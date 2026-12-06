@@ -21,6 +21,14 @@ const SCREEN: String = "res://scenes/ui/HomeWordCorner.tscn"
 ## target. Daily Word Warm-Up and My Progress are Main Menu entries now, not activity cards.
 const CARDS: Array = ["step1", "step2", "step3", "step4"]
 
+## The four descriptions that used to sit under the card titles are removed from this hub.
+const REMOVED_DESCRIPTIONS: Array[String] = [
+	"Learn five high-frequency words.",
+	"Listen and find the matching word.",
+	"Find the target word in a sentence.",
+	"Find the correct word and earn points.",
+]
+
 ## Laptop, tablet landscape and the smallest landscape the design must survive.
 const SIZES: Array = [
 	Vector2(1280, 720),
@@ -51,6 +59,10 @@ func _ready() -> void:
 	print("")
 	print("== Activity navigation ==")
 	await _check_navigation()
+
+	print("")
+	print("== Home PLAY result in the progress view ==")
+	await _check_progress_reads_play_record()
 
 	print("")
 	if not _save.finish():
@@ -236,6 +248,9 @@ func _check_layout(size: Vector2) -> void:
 		"%s: Daily Word Warm-Up is not an activity card" % tag)
 	_check(not hub_copy.contains("My Progress"),
 		"%s: My Progress is not an activity card" % tag)
+	for removed: String in REMOVED_DESCRIPTIONS:
+		_check(not hub_copy.contains(removed),
+			"%s: the card description '%s' is removed" % [tag, removed])
 
 	# A scroll view is a legitimate fallback, but an allocated-and-undrawn scrollbar is not:
 	# if the page overflows, the bar must have real width to draw its thumb into.
@@ -283,6 +298,45 @@ func _check_navigation() -> void:
 			viewport.queue_free()
 			continue
 
+		# LEARN now opens the standalone Word Corner screen through SceneRouter. Pressing
+		# it here would replace the harness scene itself, so assert the wired callback and
+		# the destination scene instead; the new activity has its own navigation test.
+		if key == "step1" or key == "step2" or key == "step3" or key == "step4":
+			var expected_method: String = ""
+			var constant_name: String = ""
+			match key:
+				"step1":
+					expected_method = "_open_word_corner"
+					constant_name = "WORD_CORNER_SCENE"
+				"step2":
+					expected_method = "_open_word_corner_explore"
+					constant_name = "EXPLORE_SCENE"
+				"step3":
+					expected_method = "_open_word_corner_simulate"
+					constant_name = "SIMULATE_SCENE"
+				"step4":
+					expected_method = "_open_word_corner_play"
+					constant_name = "PLAY_SCENE"
+			var opens_activity: bool = false
+			for connection: Dictionary in hit.pressed.get_connections():
+				var callback: Callable = connection.get("callable", Callable()) as Callable
+				if callback.is_valid() and callback.get_method() == expected_method:
+					opens_activity = true
+			_check(opens_activity, "'%s' is wired to %s" % [key, expected_method])
+			var activity_path: String = str(screen.get_script().get_script_constant_map().get(
+				constant_name, ""))
+			_check(ResourceLoader.exists(activity_path),
+				"'%s' destination exists (%s)" % [key, activity_path.get_file()])
+			# All four standalone activities are hosted by ActivityOverlay3D in real
+			# gameplay. A missing HOSTED_SCREENS entry closes the overlay to the village.
+			var overlay_script: Script = load("res://scripts/gameplay/activity_overlay.gd") as Script
+			var hosted: Array = overlay_script.get_script_constant_map().get("HOSTED_SCREENS", []) as Array
+			_check(hosted.has(activity_path),
+				"%s is a hosted screen while the hub is open" % activity_path.get_file())
+			viewport.queue_free()
+			await get_tree().process_frame
+			continue
+
 		hit.pressed.emit()
 		await get_tree().process_frame
 
@@ -324,6 +378,40 @@ func _check_navigation() -> void:
 
 		viewport.queue_free()
 		await get_tree().process_frame
+	UIKit.forced_viewport_size = Vector2.ZERO
+
+
+## A finished Home PLAY must read as finished on the Home progress view. PLAY saves its
+## result to `home_word_corner["step4_play"]` while the older in-screen hunt wrote `step4`;
+## a view that only read `step4` showed a completed activity as "Not started" and invited
+## the learner to repeat it.
+func _check_progress_reads_play_record() -> void:
+	# Every Home activity finished, so a remaining "Not started" can only be the PLAY row
+	# ignoring the record that the production PLAY screen actually writes.
+	GameState.home_word_corner = {
+		"step1": {"explored": ["a", "b", "c", "d", "e"], "completed": true},
+		"step2": {"completed": true, "correct": 9, "total": 10, "missed": []},
+		"step3": {"completed": true, "correct": 18, "total": 20, "missed": []},
+		"step4_play": {"completed": true, "correct": 17, "total": 20, "missed": []},
+		"daily": {"completed": true, "correct": 8, "total": 10, "missed": []},
+	}
+	UIKit.forced_viewport_size = Vector2(1280, 720)
+	UIKit.begin(Vector2(1280, 720))
+	var viewport: SubViewport = SubViewport.new()
+	viewport.size = Vector2i(1280, 720)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(viewport)
+	var screen: Control = (load(SCREEN) as PackedScene).instantiate() as Control
+	screen.set("entry_view", "progress")
+	viewport.add_child(screen)
+	for frame: int in 3:
+		await get_tree().process_frame
+	var text: String = _collect_text(screen)
+	_check(text.contains("17 / 20"), "a finished PLAY shows its score in the progress view")
+	_check(not text.contains("Not started"),
+		"the progress view does not call the finished PLAY 'Not started'")
+	viewport.queue_free()
+	await get_tree().process_frame
 	UIKit.forced_viewport_size = Vector2.ZERO
 
 

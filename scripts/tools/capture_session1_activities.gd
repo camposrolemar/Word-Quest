@@ -19,6 +19,9 @@ extends Node
 ## captured pixel size and a tag, so no existing capture is overwritten.
 
 const SCREEN: String = "res://scenes/ui/HomeWordCorner.tscn"
+const WORD_CORNER_SCENE: String = "res://scenes/ui/WordCornerActivity.tscn"
+const EXPLORE_SCENE: String = "res://scenes/ui/WordCornerExplore.tscn"
+const SIMULATE_SCENE: String = "res://scenes/ui/WordCornerSimulate.tscn"
 
 ## Captions that belong to navigation or narration rather than to an answer. A wrong pick
 ## must never accidentally press one of these.
@@ -113,53 +116,96 @@ func _capture_daily() -> void:
 
 
 func _capture_step1() -> void:
-	await _open("step1")
-	await _shot("step1_01_words")
-	_press("THE")
-	await _shot("step1_02_selected")
-	if _core:
+	# LEARN opens its own scene now. Capture that real screen instead of the old in-hub
+	# step1 view, then restore the hub so the remaining activity scenarios still run.
+	if _screen != null and is_instance_valid(_screen):
+		_screen.queue_free()
+	_screen = (load(WORD_CORNER_SCENE) as PackedScene).instantiate() as Control
+	get_tree().root.add_child(_screen)
+	await _settle(10)
+	await _shot("word_corner_01_initial")
+	_tap_word("the")
+	await _shot("word_corner_02_selected_the")
+	if not _core:
+		for word: String in ["a", "to", "is", "it"]:
+			_tap_word(word)
+		await _shot("word_corner_03_all_explored")
+	_screen.queue_free()
+	_screen = (load(SCREEN) as PackedScene).instantiate() as Control
+	get_tree().root.add_child(_screen)
+	await _settle(4)
+
+
+func _tap_word(word: String) -> void:
+	var tap: Control = _screen.find_child("Tap_%s" % word, true, false) as Control
+	if tap == null:
+		push_warning("capture: word card '%s' missing" % word)
 		return
-	for word: String in ["A", "TO", "IS", "IT"]:
-		_press(word)
-	await _shot("step1_03_complete")
+	var event: InputEventMouseButton = InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	tap.gui_input.emit(event)
 
 
 func _capture_step2() -> void:
-	await _open("step2")
-	await _shot("step2_01_item")
-	_press_answer(str(_item(screen_const("STEP2"), 0)["answer"]))
-	await _shot("step2_02_correct")
-	if _core:
-		return
-	_press("NEXT")
-	_press_answer(_wrong_answer(_item(screen_const("STEP2"), 1)))
-	await _shot("step2_03_wrong")
-	_press("TRY AGAIN")
-	_press_answer(str(_item(screen_const("STEP2"), 1)["answer"]))
-	_press("NEXT")
-	for index: int in range(2, (screen_const("STEP2") as Array).size()):
-		_press_answer(str(_item(screen_const("STEP2"), index)["answer"]))
+	# EXPLORE opens its own scene from the hub now. Capture that production screen, then
+	# restore the hub so the remaining in-hub activities still run in this tool.
+	if _screen != null and is_instance_valid(_screen):
+		_screen.queue_free()
+	_screen = (load(EXPLORE_SCENE) as PackedScene).instantiate() as Control
+	get_tree().root.add_child(_screen)
+	await _settle(10)
+	await _shot("explore_01_item")
+	_tap_explore_choice("a")  # wrong for item 1 (the)
+	await _shot("explore_02_wrong")
+	_tap_explore_choice("the")
+	await _shot("explore_03_correct")
+	if not _core:
 		_press("NEXT")
-	await _shot("step2_04_complete")
+		for index: int in range(1, 10):
+			var row: Dictionary = _item(screen_const("STEP2"), index)
+			_tap_explore_choice(str(row["answer"]))
+			_press("NEXT")
+		await _shot("explore_04_complete")
+	_screen.queue_free()
+	_screen = (load(SCREEN) as PackedScene).instantiate() as Control
+	get_tree().root.add_child(_screen)
+	await _settle(4)
+
+
+func _tap_explore_choice(word: String) -> void:
+	var button: Button = _screen.find_child("Choice_%s" % word, true, false) as Button
+	if button == null:
+		push_warning("capture: explore choice '%s' missing" % word)
+		return
+	button.pressed.emit()
 
 
 func _capture_step3() -> void:
-	await _open("step3")
-	await _shot("step3_01_item")
-	_press_answer(str(_item(screen_const("STEP3"), 0)["answer"]))
-	await _shot("step3_02_correct")
-	if _core:
-		return
-	_press("NEXT")
-	_press_answer(_wrong_answer(_item(screen_const("STEP3"), 1)))
-	await _shot("step3_03_wrong")
-	_press("TRY AGAIN")
-	_press_answer(str(_item(screen_const("STEP3"), 1)["answer"]))
-	_press("NEXT")
-	for index: int in range(2, (screen_const("STEP3") as Array).size()):
-		_press_answer(str(_item(screen_const("STEP3"), index)["answer"]))
-		_press("NEXT")
-	await _shot("step3_04_complete")
+	# SIMULATE opens its own scene from the hub now. Capture that production screen, then
+	# restore the hub so the remaining in-hub activity still runs in this tool.
+	if _screen != null and is_instance_valid(_screen):
+		_screen.queue_free()
+	_screen = (load(SIMULATE_SCENE) as PackedScene).instantiate() as Control
+	get_tree().root.add_child(_screen)
+	await _settle(10)
+	await _shot("simulate_01_item")
+	_tap_simulate_word("a")  # wrong for item 1 (it)
+	await _shot("simulate_02_wrong")
+	_tap_simulate_word("it")
+	await _shot("simulate_03_correct")
+	_screen.queue_free()
+	_screen = (load(SCREEN) as PackedScene).instantiate() as Control
+	get_tree().root.add_child(_screen)
+	await _settle(4)
+
+
+func _tap_simulate_word(word: String) -> void:
+	for button: Button in _buttons(_screen):
+		if button.text == word:
+			button.pressed.emit()
+			return
+	push_warning("capture: simulate word '%s' missing" % word)
 
 
 ## Step 4 keeps its two item lists inside the screen rather than in a constant, so the

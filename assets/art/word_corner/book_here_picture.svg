@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original WQ picture clue: the book is here, shown on a small table. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <g stroke="#5A3620" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="18" y="104" width="124" height="14" rx="7" fill="#C78C55"/>
+    <rect x="28" y="118" width="12" height="32" fill="#A96F3E"/>
+    <rect x="120" y="118" width="12" height="32" fill="#A96F3E"/>
+    <path d="M40 98 Q60 84 80 98 Q100 84 120 98 L120 104 Q100 92 80 104 Q60 92 40 104 Z" fill="#F2A0A0"/>
+    <path d="M40 96 Q60 82 80 96 L80 102 Q60 90 40 102 Z" fill="#FFFFFF"/>
+    <path d="M80 96 Q100 82 120 96 L120 102 Q100 90 80 102 Z" fill="#FFF7E6"/>
+    <path d="M80 96 V102" fill="none" stroke="#C99B62" stroke-width="3"/>
+    <circle cx="80" cy="58" r="10" fill="#FF8B7A"/>
+    <path d="M80 48 V40" fill="none" stroke="#5A3620" stroke-width="3"/>
+  </g>
+</svg>

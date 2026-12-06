@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original WQ Word Corner guide: a friendly schoolgirl with a pink hair bow.
+     Transparent background, 320x520, chunky rounded storybook shapes and one consistent
+     dark-brown contour. She is an activity illustration only; she is not the player avatar. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="520" viewBox="0 0 320 520">
+  <defs>
+    <linearGradient id="hair" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#9B5B34"/><stop offset="1" stop-color="#6E3A1F"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFDFC0"/><stop offset="1" stop-color="#E9B892"/>
+    </linearGradient>
+    <linearGradient id="blouse" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E8EEF5"/>
+    </linearGradient>
+    <linearGradient id="skirt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF9EB6"/><stop offset="1" stop-color="#E76E96"/>
+    </linearGradient>
+    <linearGradient id="bow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF8FB1"/><stop offset="1" stop-color="#E45886"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#5A3620" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- back hair -->
+    <path d="M96 176 C88 96 130 58 162 58 C202 58 238 100 228 180
+             L236 300 C238 332 216 350 194 344 L128 344 C104 350 84 330 86 300 Z" fill="url(#hair)"/>
+    <!-- legs, socks and shoes -->
+    <path d="M132 416 L130 474 L150 474 L156 418 Z" fill="url(#skin)"/>
+    <path d="M176 418 L180 474 L200 474 L194 416 Z" fill="url(#skin)"/>
+    <path d="M128 448 L152 448 L150 484 L130 484 Z" fill="#FFFFFF"/>
+    <path d="M178 448 L201 448 L199 484 L180 484 Z" fill="#FFFFFF"/>
+    <path d="M122 480 Q124 468 140 468 L153 468 Q161 468 161 480 L161 490 Q161 496 151 496 L130 496 Q120 496 120 488 Z" fill="#33251E"/>
+    <path d="M176 480 Q178 468 192 468 L204 468 Q214 468 214 480 L214 488 Q214 496 204 496 L182 496 Q173 496 173 488 Z" fill="#33251E"/>
+    <!-- pleated pink skirt -->
+    <path d="M118 344 Q160 330 202 344 L236 420 Q160 440 84 420 Z" fill="url(#skirt)"/>
+    <path d="M126 348 L110 420 M150 342 L142 426 M178 342 L184 426 M202 348 L220 420" fill="none" stroke="#C9577F" stroke-width="4"/>
+    <path d="M84 420 Q160 442 236 420" fill="none" stroke="#5A3620" stroke-width="5"/>
+    <!-- blouse -->
+    <path d="M118 250 Q160 236 202 250 L210 352 Q160 366 110 352 Z" fill="url(#blouse)"/>
+    <!-- collar -->
+    <path d="M132 248 L160 282 L188 248 L172 240 L160 258 L148 240 Z" fill="#FFF7E8"/>
+    <!-- tiny tie -->
+    <path d="M156 282 L164 282 L170 316 L160 326 L150 316 Z" fill="#F2B441"/>
+    <!-- left arm at side -->
+    <path d="M120 266 Q96 292 102 334 Q104 352 118 352 Q130 350 128 334 Q126 304 142 286 Z" fill="url(#blouse)"/>
+    <path d="M106 336 Q100 352 110 366 Q120 376 128 364 L126 344 Z" fill="url(#skin)"/>
+    <!-- waving arm raised -->
+    <path d="M202 264 Q232 276 246 238 Q254 216 238 206 Q224 198 216 220 Q208 244 192 248 Z" fill="url(#blouse)"/>
+    <path d="M238 210 Q250 190 264 196 Q278 202 266 222 L248 236 Z" fill="url(#skin)"/>
+    <path d="M252 202 L262 178 M262 206 L276 188 M266 214 L284 202" fill="none" stroke="#5A3620" stroke-width="5"/>
+    <!-- face -->
+    <path d="M104 156 Q104 108 160 106 Q216 108 216 156 L214 206 Q208 252 160 256 Q112 252 106 206 Z" fill="url(#skin)"/>
+    <!-- front hair fringe -->
+    <path d="M98 166 Q92 106 150 92 Q206 82 222 130 Q226 148 218 172
+             Q204 140 178 138 Q160 158 140 138 Q116 140 104 172 Z" fill="url(#hair)"/>
+    <!-- eyes -->
+    <ellipse cx="136" cy="190" rx="7" ry="9" fill="#3B2B22" stroke="none"/>
+    <ellipse cx="184" cy="190" rx="7" ry="9" fill="#3B2B22" stroke="none"/>
+    <circle cx="138" cy="187" r="2.5" fill="#FFFFFF" stroke="none"/>
+    <circle cx="186" cy="187" r="2.5" fill="#FFFFFF" stroke="none"/>
+    <!-- brows, nose, smile, cheeks -->
+    <path d="M126 174 Q136 168 146 174 M174 174 Q184 168 194 174" fill="none" stroke="#6E3A1F" stroke-width="4"/>
+    <path d="M158 196 Q160 200 164 196" fill="none" stroke="#B97B5A" stroke-width="3"/>
+    <path d="M144 214 Q160 228 176 214" fill="none" stroke="#8A3B3B" stroke-width="4"/>
+    <ellipse cx="122" cy="208" rx="11" ry="6" fill="#F49A9F" stroke="none" opacity="0.65"/>
+    <ellipse cx="198" cy="208" rx="11" ry="6" fill="#F49A9F" stroke="none" opacity="0.65"/>
+    <!-- pink hair bow -->
+    <path d="M160 92 Q132 66 116 88 Q108 102 126 112 Q142 120 158 104 Z" fill="url(#bow)"/>
+    <path d="M160 92 Q188 66 204 88 Q212 102 194 112 Q178 120 162 104 Z" fill="url(#bow)"/>
+    <circle cx="160" cy="100" r="12" fill="#FFC1D2"/>
+    <path d="M126 92 L146 102 M194 92 L174 102" fill="none" stroke="#C9577F" stroke-width="3"/>
+  </g>
+</svg>
