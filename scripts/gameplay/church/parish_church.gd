@@ -532,15 +532,18 @@ static func _build_interior(root: Node3D, body: StaticBody3D) -> void:
 
 
 static func _pew(root: Node3D, body: StaticBody3D, tag: String, centre_x: float, centre_z: float) -> void:
+	# The altar is at -Z from the pews, so a seated learner faces -Z and the backrest
+	# belongs on the +Z side of the seat, behind them. (It was authored on the -Z side,
+	# which turned every pew to face away from the altar and cross.)
 	_box(root, "Pew%sSeat" % tag, Vector3(centre_x, 0.46, centre_z), Vector3(1.85, 0.10, 0.44), _flat(PEW_WOOD))
-	_box(root, "Pew%sBack" % tag, Vector3(centre_x, 0.82, centre_z - 0.19), Vector3(1.85, 0.72, 0.09), _flat(PEW_WOOD))
+	_box(root, "Pew%sBack" % tag, Vector3(centre_x, 0.82, centre_z + 0.19), Vector3(1.85, 0.72, 0.09), _flat(PEW_WOOD))
 	for side: float in [-1.0, 1.0]:
 		_box(
 			root, "Pew%sLeg%s" % [tag, "W" if side < 0.0 else "E"],
-			Vector3(centre_x + side * 0.78, 0.22, centre_z - 0.02),
+			Vector3(centre_x + side * 0.78, 0.22, centre_z + 0.02),
 			Vector3(0.10, 0.44, 0.38), _flat(PEW_WOOD)
 		)
-	_collide(body, "Pew%s" % tag, Vector3(centre_x, 0.47, centre_z - 0.06), Vector3(1.85, 0.95, 0.55))
+	_collide(body, "Pew%s" % tag, Vector3(centre_x, 0.47, centre_z + 0.06), Vector3(1.85, 0.95, 0.55))
 
 
 # --- Landscaping and sign -----------------------------------------------------------------

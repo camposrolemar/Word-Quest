@@ -120,19 +120,28 @@ func fresh_unlocked_ids() -> Array[String]:
 ## This is derived rather than incremented, so replaying a session, loading a stale
 ## save, or running the completion path twice can never unlock a second location.
 func derive_unlocked_ids(completed_ids: Array[String]) -> Array[String]:
-	var unlocked: Array[String] = []
+	var unlocked: Dictionary = {}
 	if _ordered.is_empty():
-		return unlocked
-	unlocked.append(_ordered[0].id)
-	var running: bool = true
-	for index: int in range(1, _ordered.size()):
-		if not running:
-			break
-		if completed_ids.has(_ordered[index - 1].id):
-			unlocked.append(_ordered[index].id)
-		else:
-			running = false
-	return unlocked
+		return []
+	# The entry point is always owned.
+	unlocked[_ordered[0].id] = true
+	for index: int in _ordered.size():
+		var entry: Location = _ordered[index]
+		if not completed_ids.has(entry.id):
+			continue
+		# A location that was actually completed is always reachable again, even
+		# when an earlier location is incomplete (review mode or a legacy save can
+		# produce that order). Dropping it made earned progress look reset.
+		unlocked[entry.id] = true
+		# Completion still opens the next location, exactly as in the sequential path.
+		if index + 1 < _ordered.size():
+			unlocked[_ordered[index + 1].id] = true
+	# Return in journey order so the stored list stays canonical.
+	var result: Array[String] = []
+	for entry: Location in _ordered:
+		if unlocked.has(entry.id):
+			result.append(entry.id)
+	return result
 
 
 ## Highest day_index whose own session is complete.

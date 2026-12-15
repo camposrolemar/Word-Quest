@@ -285,6 +285,21 @@ func _check_collision(church: Node3D, body: StaticBody3D) -> void:
 		if shape.position.y - box.size.y * 0.5 >= -0.02:
 			grounded += 1
 	_check(pews == 8, "eight pew benches collide (%d)" % pews)
+	# Pew orientation: the altar stands at local -Z, so every backrest must sit behind
+	# its seat on the +Z side — seat facing the altar and cross, never away from it.
+	var facing_bad: int = 0
+	var church_root: Node3D = body.get_parent() as Node3D
+	if church_root != null:
+		for child: Node in church_root.get_children():
+			var mesh: MeshInstance3D = child as MeshInstance3D
+			if mesh == null or not String(mesh.name).ends_with("Back"):
+				continue
+			var seat_name: String = String(mesh.name).trim_suffix("Back") + "Seat"
+			var seat: MeshInstance3D = church_root.get_node_or_null(seat_name) as MeshInstance3D
+			if seat == null or mesh.position.z <= seat.position.z:
+				facing_bad += 1
+	_check(facing_bad == 0,
+		"every pew backrest sits behind its seat, facing the altar (%d bad)" % facing_bad)
 	_check(plinth == 5, "the foundation course is solid in five bands (%d)" % plinth)
 	_check(grounded == shapes.size(),
 		"every collider stands on the plate (%d of %d)" % [grounded, shapes.size()])

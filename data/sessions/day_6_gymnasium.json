@@ -451,217 +451,237 @@
     {
       "id": "step3",
       "label": "SIMULATE",
-      "title": "Gym Word Hunt",
+      "title": "Kind Words Challenge",
       "content_status": "source_verified",
       "status_notes": [
-        "The source uses the same 20 Gym Word Hunt items and answer key from EXPLORE for SIMULATE; the identical approved item set is repeated here on purpose, not by oversight. The sim screen presents the activity as a simulated Gym Word Hunt."
+        "The 20 fill-in-the-blank sentences, the three choices for each item, and the answer key are the client-supplied Kind Words content, preserved exactly and in order. The girl's speech-bubble clue is a short conversational lead-in that never states the answer."
       ],
-      "instructions": "Welcome to the simulated Gym Word Hunt! The same approved word hunt activity is played here so you can keep practicing. Listen carefully to the word spoken by the app. Read the three word choices displayed on the screen. Tap the word that matches the spoken word. If your answer is incorrect, review the choices and try again. Continue until you complete all 20 items.",
-      "remember": "Look at each word carefully before choosing your answer.",
+      "instructions": "Welcome to the Kind Words Challenge! Read the conversation in the speech bubbles. Listen to the sentence with the missing word, then choose the correct word from the three choices. Tap the speaker to hear the sentence again. After you answer, read the completed sentence aloud. Complete all 20 items.",
+      "remember": "Read carefully and choose the word that makes the sentence complete and meaningful.",
       "parts": [
         {
-          "title": "Gym Word Hunt",
-          "instructions": "Listen, then tap the word that matches what you heard.",
+          "title": "Kind Words Challenge",
+          "instructions": "Choose the word that completes the sentence.",
           "items": [
             {
-              "kind": "listen_choice",
-              "spoken": "her",
+              "kind": "fill_blank",
+              "sentence": "Give the basketball to ___.",
               "choices": [
                 "she",
                 "her",
                 "you"
               ],
-              "answer": "her"
+              "answer": "her",
+              "girl_line": "Mia is waving for the ball."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "she",
+              "kind": "fill_blank",
+              "sentence": "___ is my teammate.",
               "choices": [
                 "said",
                 "she",
                 "thank"
               ],
-              "answer": "she"
+              "answer": "she",
+              "girl_line": "Who is your partner today?"
             },
             {
-              "kind": "listen_choice",
-              "spoken": "said",
+              "kind": "fill_blank",
+              "sentence": "He ___, \"Good job!\"",
               "choices": [
                 "you",
                 "her",
                 "said"
               ],
-              "answer": "said"
+              "answer": "said",
+              "girl_line": "Coach saw your shot."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "thank",
+              "kind": "fill_blank",
+              "sentence": "I want to ___ you for helping.",
               "choices": [
                 "thank",
                 "she",
                 "her"
               ],
-              "answer": "thank"
+              "answer": "thank",
+              "girl_line": "I can carry the balls."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "you",
+              "kind": "fill_blank",
+              "sentence": "Can ___ pass the ball?",
               "choices": [
                 "said",
                 "you",
                 "thank"
               ],
-              "answer": "you"
+              "answer": "you",
+              "girl_line": "Let us start the game."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "she",
+              "kind": "fill_blank",
+              "sentence": "___ is running fast.",
               "choices": [
                 "her",
                 "you",
                 "she"
               ],
-              "answer": "she"
+              "answer": "she",
+              "girl_line": "Joy is ahead of everyone!"
             },
             {
-              "kind": "listen_choice",
-              "spoken": "her",
+              "kind": "fill_blank",
+              "sentence": "The coach gave ___ a medal.",
               "choices": [
                 "thank",
                 "her",
                 "said"
               ],
-              "answer": "her"
+              "answer": "her",
+              "girl_line": "Joy ran the fastest today."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "you",
+              "kind": "fill_blank",
+              "sentence": "Are ___ ready to play?",
               "choices": [
                 "you",
                 "she",
                 "her"
               ],
-              "answer": "you"
+              "answer": "you",
+              "girl_line": "The game starts in a minute."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "said",
+              "kind": "fill_blank",
+              "sentence": "Mia ___, \"Let's practice!\"",
               "choices": [
                 "she",
                 "thank",
                 "said"
               ],
-              "answer": "said"
+              "answer": "said",
+              "girl_line": "Mia is calling everyone over."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "thank",
+              "kind": "fill_blank",
+              "sentence": "I ___ you for sharing.",
               "choices": [
                 "her",
                 "thank",
                 "you"
               ],
-              "answer": "thank"
+              "answer": "thank",
+              "girl_line": "Here is an extra ball."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "her",
+              "kind": "fill_blank",
+              "sentence": "Please give the ball to ___.",
               "choices": [
                 "said",
                 "she",
                 "her"
               ],
-              "answer": "her"
+              "answer": "her",
+              "girl_line": "Ana is waiting by the hoop."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "she",
+              "kind": "fill_blank",
+              "sentence": "___ is kind to her friends.",
               "choices": [
                 "she",
                 "thank",
                 "you"
               ],
-              "answer": "she"
+              "answer": "she",
+              "girl_line": "Our captain shares snacks with us."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "you",
+              "kind": "fill_blank",
+              "sentence": "May ___ join our team?",
               "choices": [
                 "her",
                 "said",
                 "you"
               ],
-              "answer": "you"
+              "answer": "you",
+              "girl_line": "I want to join a team."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "thank",
+              "kind": "fill_blank",
+              "sentence": "We should ___ the coach.",
               "choices": [
                 "you",
                 "she",
                 "thank"
               ],
-              "answer": "thank"
+              "answer": "thank",
+              "girl_line": "Coach taught us all day."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "said",
+              "kind": "fill_blank",
+              "sentence": "Ana ___, \"I can do it!\"",
               "choices": [
                 "said",
                 "her",
                 "thank"
               ],
-              "answer": "said"
+              "answer": "said",
+              "girl_line": "Ana looks ready for the jump."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "she",
+              "kind": "fill_blank",
+              "sentence": "___ is helping her friend.",
               "choices": [
                 "you",
                 "she",
                 "said"
               ],
-              "answer": "she"
+              "answer": "she",
+              "girl_line": "Liza is tying a shoelace for Ben."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "her",
+              "kind": "fill_blank",
+              "sentence": "The teacher called ___.",
               "choices": [
                 "her",
                 "thank",
                 "she"
               ],
-              "answer": "her"
+              "answer": "her",
+              "girl_line": "Mia is standing by the door."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "you",
+              "kind": "fill_blank",
+              "sentence": "Did ___ hear the whistle?",
               "choices": [
                 "said",
                 "you",
                 "her"
               ],
-              "answer": "you"
+              "answer": "you",
+              "girl_line": "The whistle was very loud."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "thank",
+              "kind": "fill_blank",
+              "sentence": "I want to ___ my teammate.",
               "choices": [
                 "thank",
                 "said",
                 "she"
               ],
-              "answer": "thank"
+              "answer": "thank",
+              "girl_line": "Ben passed the ball to me."
             },
             {
-              "kind": "listen_choice",
-              "spoken": "said",
+              "kind": "fill_blank",
+              "sentence": "Ben ___, \"We won!\"",
               "choices": [
                 "her",
                 "said",
                 "you"
               ],
-              "answer": "said"
+              "answer": "said",
+              "girl_line": "The game is over now!"
             }
           ]
         }
@@ -851,7 +871,7 @@
             },
             {
               "kind": "fill_blank",
-              "sentence": "She said, \"_____ you!\"",
+              "sentence": "She said, “_____ you!”",
               "choices": [
                 "her",
                 "thank",
@@ -871,7 +891,7 @@
             },
             {
               "kind": "fill_blank",
-              "sentence": "\"Thank _____ for your help,\" she said.",
+              "sentence": "“Thank _____ for your help,” she said.",
               "choices": [
                 "you",
                 "her",

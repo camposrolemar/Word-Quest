@@ -3,7 +3,7 @@ extends Node
 ##
 ## WHAT THIS PROVES
 ##   * The village HUD carries a visible HOME control that meets the touch floor and does not
-##     overlap the title, movement pad, RUN or ENTER at 1280x720, 854x480 or 20:9.
+##     overlap the title, movement pad, RUN or the interact prompt at 1280x720, 854x480 or 20:9.
 ##   * Tapping HOME with a real touch event returns to the production Player Hub through
 ##     SceneRouter, and a held direction does not survive the transition.
 ##   * Android Back (the window notification path) returns to the hub.
@@ -32,7 +32,7 @@ const HOME_SELECT_SCENE: String = "res://scenes/ui/HomeActivitySelect.tscn"
 const HOME_PATH: String = "HUD/HUDRoot/HomeButton"
 const PAD_PATH: String = "HUD/HUDRoot/TouchPad"
 const RUN_PATH: String = "HUD/HUDRoot/RunButton"
-const ENTER_PATH: String = "HUD/HUDRoot/EnterButton"
+const PROMPT_PATH: String = "HUD/HUDRoot/InteractPrompt"
 const ACTIVITY_PATH: String = "ActivityOverlay"
 
 const POSITION_EPSILON: float = 0.05
@@ -86,11 +86,11 @@ func _test_home_control() -> void:
 	var home: Button = world.get_node_or_null(HOME_PATH) as Button
 	var pad: TouchDirectionPad = world.get_node_or_null(PAD_PATH) as TouchDirectionPad
 	var run: Button = world.get_node_or_null(RUN_PATH) as Button
-	var enter: Button = world.get_node_or_null(ENTER_PATH) as Button
+	var prompt: PanelContainer = world.get_node_or_null(PROMPT_PATH) as PanelContainer
 	var hud: Control = world.get_node_or_null("HUD/HUDRoot") as Control
 	_check(home != null, "the HUD carries a HomeButton at %s" % HOME_PATH)
-	_check(pad != null and run != null and enter != null, "the existing HUD controls are present")
-	if home == null or pad == null or run == null or enter == null or hud == null:
+	_check(pad != null and run != null and prompt != null, "the existing HUD controls are present")
+	if home == null or pad == null or run == null or prompt == null or hud == null:
 		return
 
 	_check(home.is_visible_in_tree(), "HOME is visible on arrival")
@@ -113,7 +113,7 @@ func _test_home_control() -> void:
 			% [home_rect.end.x, canvas.x - UIKit.safe_inset(canvas.x)])
 	_check(not home_rect.intersects(pad.get_global_rect()), "HOME does not cover the movement pad")
 	_check(not home_rect.intersects(run.get_global_rect()), "HOME does not cover RUN")
-	_check(not home_rect.intersects(enter.get_global_rect()), "HOME does not cover ENTER")
+	_check(not home_rect.intersects(prompt.get_global_rect()), "HOME does not cover the interact prompt")
 	for child: Node in hud.get_children():
 		var label: Label = child as Label
 		if label == null or not label.visible:
@@ -213,11 +213,11 @@ func _test_overlay_back() -> void:
 	var player: Player3D = world.get_node_or_null("Player") as Player3D
 	var pad: TouchDirectionPad = world.get_node_or_null(PAD_PATH) as TouchDirectionPad
 	var home: Button = world.get_node_or_null(HOME_PATH) as Button
-	var enter: Button = world.get_node_or_null(ENTER_PATH) as Button
+	var prompt: PanelContainer = world.get_node_or_null(PROMPT_PATH) as PanelContainer
 	var overlay: ActivityOverlay3D = world.get_node_or_null(ACTIVITY_PATH) as ActivityOverlay3D
-	_check(player != null and pad != null and home != null and enter != null and overlay != null,
+	_check(player != null and pad != null and home != null and prompt != null and overlay != null,
 		"the avatar, HUD controls and activity overlay exist")
-	if player == null or pad == null or home == null or enter == null or overlay == null:
+	if player == null or pad == null or home == null or prompt == null or overlay == null:
 		return
 
 	var anchor: Vector3 = world.marker_anchor("home")
@@ -234,12 +234,13 @@ func _test_overlay_back() -> void:
 	_check(world.active_marker_id() == "home",
 		"the learner is parked inside the Home interaction ring (got '%s')"
 			% world.active_marker_id())
-	_check(enter.visible, "ENTER is available at the Home signpost")
-	if not enter.visible:
+	_check(prompt.visible, "the interact prompt is available at the Home signpost")
+	if not prompt.visible:
 		return
 
 	var position_before: Vector3 = player.global_position
-	enter.pressed.emit()
+	_touch_control(prompt, 1, true)
+	_touch_control(prompt, 1, false)
 	var opened: bool = false
 	for _frame: int in 120:
 		await _frames(1)
@@ -314,11 +315,14 @@ func _test_layout_sizes() -> void:
 	for entry: Dictionary in cases:
 		var label: String = str(entry["label"])
 		var canvas: Vector2 = entry["canvas"] as Vector2
-		var target: float = UIKit.touch_size_for_window_height(float(entry["window_height"]))
 		var scale: float = clampf(
 			minf(canvas.x / UIKit.DESIGN_SIZE.x, canvas.y / UIKit.DESIGN_SIZE.y),
 			UIKit.MIN_SCALE,
 			UIKit.MAX_SCALE
+		)
+		var target: float = maxf(
+			UIKit.touch_size_for_window_height(float(entry["window_height"])),
+			96.0 * scale
 		)
 		var rects: Dictionary = _hud_rects(canvas, target, scale)
 		var home: Rect2 = rects["home"] as Rect2
@@ -327,7 +331,7 @@ func _test_layout_sizes() -> void:
 		_check(home.position.x >= 0.0 and home.position.y >= 0.0
 				and home.end.x <= canvas.x and home.end.y <= canvas.y,
 			"HOME is inside the canvas at %s" % label)
-		for key: String in ["title", "pad", "run", "enter"]:
+		for key: String in ["title", "pad", "run", "enter", "jump", "prompt"]:
 			var other: Rect2 = rects[key] as Rect2
 			_check(not home.intersects(other),
 				"HOME does not overlap %s at %s" % [key, label])
@@ -340,7 +344,12 @@ func _hud_rects(canvas: Vector2, target: float, scale: float) -> Dictionary:
 	)
 	var margin_x: float = UIKit.safe_inset(canvas.x, true)
 	var margin_y: float = UIKit.safe_inset(canvas.y, false)
-	var pad_edge: float = target * 3.0 + gap * 2.0
+	var pad_edge: float = target * 2.0
+	# Conservative dynamic ENTER width (longest label "ENTER LIBUACAN COLD SPRING"
+	# at the action font size, plus stylebox margins); production measures the
+	# real control at native size in section A.
+	var enter_font_size: float = float(maxi(20, int(round(target * 0.26))))
+	var enter_width: float = maxf(target, 26.0 * enter_font_size * 0.55 + 60.0)
 	var controls_top: float = VillageWorld.HUD_TOP_CONTROLS_TOP * scale
 	# The real button can be wider than its target because "HOME" needs room at the minimum
 	# font. Use the observed ratio as a conservative width; the 1280x720 section measures the
@@ -361,10 +370,22 @@ func _hud_rects(canvas: Vector2, target: float, scale: float) -> Dictionary:
 			target
 		),
 		"enter": Rect2(
-			canvas.x - margin_x - target * 2.0 - gap,
+			canvas.x - margin_x - target - gap - enter_width,
+			canvas.y - margin_y - target,
+			enter_width,
+			target
+		),
+		"jump": Rect2(
+			canvas.x - margin_x - target - gap - enter_width - gap - target,
 			canvas.y - margin_y - target,
 			target,
 			target
+		),
+		"prompt": Rect2(
+			canvas.x * 0.5 - 280.0 * scale,
+			canvas.y * 0.66 - 48.0 * scale,
+			560.0 * scale,
+			96.0 * scale
 		),
 		"home": Rect2(
 			canvas.x - margin_x - home_width,

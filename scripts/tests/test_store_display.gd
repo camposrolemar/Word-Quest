@@ -70,7 +70,49 @@ func _scenario(character: String) -> void:
 	var produce_x: float = (await _walk(Vector3(6.5, 1.0, -52.2), "move_right", 700)).x
 	_check(produce_x <= 7.40 and produce_x >= 6.90,
 		"%s: the produce table blocks the learner (x=%.2f)" % [character, produce_x])
-	var shelf_x: float = (await _walk(Vector3(9.0, 1.0, -56.0), "move_right", 700)).x
+	# Movement is camera-relative to the ACTIVE camera basis (Store framing skews it via
+	# look_offset), so a keyboard-right drive now travels along the skewed screen-right
+	# and slides around the shelf corner. Drive the real pad with the inverse-basis
+	# vector for pure world +X instead, straight into the shelf's west face. Stand at
+	# the approach first so the framing's smoothed look offset has converged.
+	_player.global_position = Vector3(9.0, 1.0, -56.0)
+	_player.velocity = Vector3.ZERO
+	for _i in 150:
+		await get_tree().process_frame
+	var cam: Camera3D = _world.get_viewport().get_camera_3d()
+	var cam_right: Vector3 = Vector3.RIGHT
+	var cam_fwd: Vector3 = Vector3(0.0, 0.0, -1.0)
+	if cam != null:
+		cam_right = cam.global_transform.basis.x
+		cam_right.y = 0.0
+		cam_right = cam_right.normalized()
+		cam_fwd = -cam.global_transform.basis.z
+		cam_fwd.y = 0.0
+		cam_fwd = cam_fwd.normalized()
+	var pad_dir: Vector2 = Vector2(cam_right.x, -cam_fwd.x)
+	var pad: Control = _world.get_node_or_null("HUD/HUDRoot/TouchPad") as Control
+	var shelf_x: float = 0.0
+	if pad != null:
+		var pad_centre: Vector2 = pad.get_global_rect().get_center()
+		var pad_radius: float = float(pad.get("radius"))
+		var press_pos: Vector2 = pad_centre + pad_dir * pad_radius * 0.5
+		var press: InputEventScreenTouch = InputEventScreenTouch.new()
+		press.index = 3
+		press.position = press_pos
+		press.pressed = true
+		get_viewport().push_input(press, true)
+		for _i in 300:
+			await get_tree().process_frame
+		var release: InputEventScreenTouch = InputEventScreenTouch.new()
+		release.index = 3
+		release.position = press_pos
+		release.pressed = false
+		get_viewport().push_input(release, true)
+		for _i in 8:
+			await get_tree().process_frame
+		shelf_x = _player.global_position.x
+	else:
+		shelf_x = -1.0
 	_check(shelf_x <= 9.70 and shelf_x >= 9.20,
 		"%s: the wooden display shelf blocks the learner (x=%.2f)" % [character, shelf_x])
 	var stool_x: float = (await _walk(Vector3(7.8, 1.0, -53.1), "move_right", 700)).x

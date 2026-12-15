@@ -663,3 +663,378 @@ unchanged.
 **Not verified:** the missing-crown-surface fallback was not exercised by deliberately breaking the
 asset, and **no physical Android device was tested — no FPS claim is supported**. 370,617 triangles is
 measured geometry, not a runtime measurement.
+
+---
+
+## 12. Phase 2.7 — Philippine farm free-asset integration (2026-12-08)
+
+Asset-first pass for the farm's coconut row, banana clusters and bamboo clumps. Candidates were
+downloaded to the staging area outside the repository (`C:\dev\wordquest-assets\` for the previously
+staged Quaternius archive; the Vinish GLBs to the session temp dir), measured in-engine (Godot 4.7.2,
+`gl_compatibility`: bounds, triangle counts, surface/material inspection), photographed in a preview
+scene, and only then integrated. Only the files listed as **integrated** were copied into
+`assets/models/nature/`.
+
+| Asset | Creator | Source | Licence | Format / size | Triangles | Farm use |
+|---|---|---|---|---|---|---|
+| Coconut Palm (`CoconutPalm_Vinish.glb`) | vinish.dev | https://vinish.dev/free-3d-models/jungle | CC BY 4.0 | GLB, 506 KB | 6,884 (6 surfaces, 1 mesh) | **Integrated** — replaces the procedural coconut crown/trunk at the five existing coconut positions; scaled to 4.9–5.6 m total height. Ringed trunk, 18 pinnate fronds + 2 dry, nut cluster. |
+| Banana Plant (`BananaPlant_Vinish.glb`) | vinish.dev | same | CC BY 4.0 | GLB, 363 KB | 6,825 (5 surfaces, 1 mesh) | **Integrated** — replaces procedural banana plants in the three clusters (mother + pups by scale), 3.1–3.5 m. Torn paddle leaves, 2 suckers, hanging bunch + purple bud modelled in. |
+| Bamboo Clump (`BambooClump_Vinish.glb`) | vinish.dev | same | CC BY 4.0 | GLB, 670 KB | 15,534 (4 surfaces, 1 mesh) | **Integrated** — two clumps (behind the nipa shelter; scenery outside the west fence), 5.6–6.6 m, each with one trunk capsule collider. |
+
+Attribution (CC BY 4.0 condition): the three lines in `scripts/ui/credits_screen.gd` (`CLOSING_NOTES`)
+carry the required credit. No model was recoloured or otherwise modified; only uniform in-game
+scaling/rotation is applied.
+
+**Audited and rejected** (previewed in the same harness, not integrated):
+
+| Candidate | Source / licence | Why rejected |
+|---|---|---|
+| Quaternius `Plant_7`, `Plant_7_Big` (from the already-staged Standard zip, §2 #7) | quaternius.itch.io/stylized-nature-megakit, CC0 | 1.0–1.3 m flat card rosettes (48–112 tris); read as ornamental groundcover, not any farm crop. |
+| Quaternius `Plant_1_Big` | same | 1.8 m yellow-green bromeliad-like rosette; not a recognizable listed crop. |
+| Quaternius `CommonTree_2/4/5`, `Grass_Wispy_Tall` | same | Generic round-canopy trees in the existing village family; using them for named species (mango, lanzones…) would erase the species silhouettes Phase 2.5 built. Filler vegetation is already covered by the integrated subset (§5). |
+| Kenney Nature Kit (330 assets) | kenney.nl/assets/nature-kit, CC0 | Download is served through the site's JS modal; no direct file link is exposed (direct media URL returns 403), and the Kenney itch slug does not exist. Not retrieved; background filler need is already met by the Quaternius subset above. |
+| Mint vegetable/crop models (68 GLBs) | mint.gg, CC0 stated by source | Harvested produce items (single eggplant/tomato/pepper…) at 13,790–19,984 triangles each in a realistic style. Unsuitable as growing plants by the brief's own rule, and a style/performance mismatch (one realistic pepper ≈ 60× a whole procedural chili plant). None integrated; the Phase 2.5 procedural crops remain. |
+
+**Rendering/performance notes.** All three integrated models use alpha cut-out (MASK → Godot
+ALPHA_SCISSOR, transp=2) leaf surfaces with embedded textures; they render correctly under
+`gl_compatibility` (verified in windowed captures). Because the batcher skips instances with any
+non-opaque surface, these trees draw unbatched (coconut 5 instances × 6 surfaces, banana 9 × 5,
+bamboo 2 × 4); every other farm surface still batches. Whole-village headless ready time and batch
+surface counts are recorded in the Phase 2.7 report; no leaf colliders were added — each tree keeps
+the single trunk/cluster capsule it had procedurally.
+
+---
+
+## 13. Phase 2.7C — botanical replacement pass (2026-12-08)
+
+Stage 12 prototype comparison (procedural vs candidate vs custom v2, one light, consistent scale;
+screenshots retained outside the repo under `crop_prototype_27c/`) drove these integrations. Blender
+was not available in the development environment and was not installed (project rule: ask first), so
+"refined" models below are either used as published or replaced by in-engine custom geometry built
+from the same shared meshes/materials as the rest of the farm.
+
+| Asset | Creator | Source | Licence | Format / size | Triangles | Farm use |
+|---|---|---|---|---|---|---|
+| Taro Plant (`TaroPlant_Polyfork.glb`) | Polyfork | https://polyfork.dev/asset/taro-plant-8c0493 | CC BY 4.0 for the mesh files (commercial use otherwise attribution-free) | GLB, 154 KB, vertex colours, 1 material | 738 | **Integrated** — replaces the procedural gabi plant (same 6 positions, wet patch, tags). Faceted heart leaves with veins on long stalks. |
+| Pineapple (`Pineapple_Polyfork.glb`) | Polyfork | https://polyfork.dev/asset/pineapple-bb287a | CC BY 4.0 for the mesh files | GLB, 18 KB, vertex colours, 1 material | 140 | **Integrated as fruit only** — crosshatched body + crown on the new custom rosette plant (36 positions, same tags). |
+
+Attribution: both credit lines are in `scripts/ui/credits_screen.gd` (`CLOSING_NOTES`), per each
+licence's file-sharing condition. Polyfork vertex-coloured GLBs import white in Godot unless
+`vertex_color_use_as_albedo` is enabled; `PhilippineFarm._place_imported` now enables it on
+per-instance material duplicates wherever the mesh carries a colour array (no-op for textured models).
+
+**Audited and rejected in the prototype:**
+
+| Candidate | Source / licence | Why rejected |
+|---|---|---|
+| Polyfork Banana Plant (779 tris, 3.8 × 5.9 × 3.65 m) | polyfork.dev, CC BY 4.0 (files) | Dry-season look: brown scraggly strips, sparse crown — less recognizable than the integrated Vinish banana. Vinish retained (Phase 2.7B scale fixes kept). |
+| Mint Pumpkin Vine Plant (19,124 tris, 1.6 MB, realistic) | mint.gg, CC0 | Growing plant with lobed leaves/blossom, but ~19k realistic triangles per plant at 9 patch positions, and a style clash with the flat storybook crops. Custom v2 squash retained. |
+| Polyfork Pumpkin Vine (773 tris) | polyfork.dev, CC BY 4.0 (files) | Correct flat style, but dark teal foliage off-palette and small fruit; custom v2 (veined lobed leaves, blossoms, ribbed fruit) matched the palette better. |
+| Small Cassava Plant — free3d.com/3d-model/1552 | free3d.com (page bot-blocked, licence unverifiable) | Rejected on licence-verification grounds alone: the brief requires the exact licence verified before integration, and the listing could not be read. Custom v2 cassava built instead. |
+| Kenney Nature Kit | kenney.nl, CC0 | Still not retrievable (JS-gated download; see §12). Polyfork catalogue searched instead: no cassava or papaya exists there (coverage "none"), so both are custom v2 builds. |
+
+**Custom v2 generators integrated** (in-engine geometry, shared meshes/materials):
+pineapple rosette (three arching rings with leaf roll), cassava (ringed woody forks, seven
+curved palmate leaflets per hand), papaya (single tapered ringed trunk, layered lobed crown,
+fruit half-embedded in the trunk), squash (veined lobed leaves, blossoms, ribbed fruit),
+pechay (stalk-to-blade two-tone curved leaves), kamote (petiole-connected heart leaves on
+trailing vines), and leaf-canopy orchard trees (curved-leaf canopies over small cores;
+rambutan fruit gains low-poly spine cones). All keep their Phase 2.5 positions, tags, and
+colliders; no new colliders were added.
+
+---
+
+## 14. Phase 2.7D — final botanical polish: asset-source investigation (2026-12-08)
+
+Sources checked before any new modelling (brief §2):
+
+| Source | Finding | Outcome |
+|---|---|---|
+| Poly Haven (CC0) — `api.polyhaven.com/assets?type=models` | 522 models; plant-adjacent entries are photogrammetry scans (nettle_plant, weed_plant_02, potted_plant_*, island_tree_*, bananas fruit scan). No stylized growing papaya/pineapple/crop plants exist there. | **Rejected** — scanned realism incompatible with the storybook direction. |
+| Sketchfab downloadable models | Search pages are JS-rendered and the public search API requires an account token; no candidate could be license-verified or downloaded without credentials (project policy: no accounts). | **Not used** — unverifiable licence/download fails the brief's verify-first rule. |
+| ambientCG (CC0) | PBR surfaces/HDRIs library with a small scanned 3D section; no stylized growing-plant models. | **Not used** — wrong asset class. |
+| Polyfork catalogue (API `q=` search) | `cassava` and `papaya` return **0 results (coverage: none)**; pumpkin/banana/taro already audited in §13. | Confirms §13 choices; papaya and cassava remain custom procedural (v2 in §13, refined in 2.7D). |
+
+No new files were integrated in Phase 2.7D. Refinements were in-engine geometry only (palmate
+papaya lobes, three-segment tapered pineapple leaves with fold roll, species canopy tuning,
+petiole-visible kamote, muddy segmented gabi puddles at higher roughness). Blender remains
+unavailable in this environment and was not installed.
+
+---
+
+---
+
+## 15. Phase 2.8D — papaya/cassava/mango prototype investigation (2026-12-08, NOT integrated)
+
+Prototype-first pass per brief: existing production builds were compared side by side with downloaded
+candidates and improved custom builds (in-engine geometry; Blender unavailable and not installed) in
+`scripts/preview/botany_prototype_27d.gd` (temporary harness, removed after capture; screenshots
+retained outside the repo under `botany_prototype_27d/`). **No production generator was changed.**
+
+| Candidate | Source / licence (verified) | Measured | Verdict |
+|---|---|---|---|
+| JellyLion Low Poly Papaya (`PapayaTree_JellyLion.glb`, staged for the prototype only) | jellylion.itch.io/low-poly-papaya-tree, CC0 | 6,648 tris, 9 mesh instances, bounds 6.44 × 5.69 × 6.27 m | Authentic palmate leaf cards, but chartreuse tint off-palette, washed-pale trunk, one oversized fruit. **Not recommended** over the custom build. |
+| Stephen Andrew Malcolm — Papaya Trees 01 | sketchfab.com (CC BY 4.0 verified via public API metadata: 5,540 verts, downloadable) | — | **Excluded**: file download requires a Sketchfab account token (401 without one); project policy forbids accounts. Licence itself is fine if the author/user supplies the file later. |
+| Improved custom papaya (prototype) | project-authored | ~450 instances (batched), ≈2.3k tris equiv. | **Recommended winner** — seven-lobe palmate blades on petioles, layered young/old leaves, ringed tapered trunk, trunk-attached fruit; matches palette exactly. Awaiting approval to integrate (would replace `_papaya_v2` crown in `philippine_farm.gd`). |
+| Improved custom cassava (prototype) | project-authored | ~95 instances | **Recommended winner** — palmate hands of seven tapered lobes on reddish petioles at woody fork tips. Free3D's Small Cassava remains licence-unverifiable (bot-blocked page) and Polyfork has no cassava (catalogue coverage "none"). |
+| Improved custom mango (prototype, two iterations) | project-authored | ~225 instances | **Rejected by its own prototype**: seg-box leaf sprays read as crossed sticks at close range in both iterations. Current production mango retained. Mint's CC0 mango (dome canopy) and Sketchfab's high-poly tropical mango were not imported per brief guidance. |
+
+Attribution note: no 2.8D candidate is integrated, so no credits change was made. If the JellyLion or
+Sketchfab papaya is later approved, JellyLion (CC0) needs no credit; the Sketchfab model (CC BY 4.0)
+would need a Credits-screen line like the Vinish/Polyfork entries.
+
+---
+
+## 16. Phase 2.8E — asset-first investigation (2026-12-08, nothing integrated)
+
+Free-asset search across Sketchfab, Polyfork, Mint, Vinish, Poly Haven, OpenGameArt, itch.io, CGTrader
+and Free3D for papaya, whole-plant cassava and mango. Method per candidate: licence verified from the
+source page/API metadata, actual download attempted only where access is account-free, in-engine
+audit (bounds/triangles/materials) and side-by-side prototype capture against the current production
+build. Production farm code was not modified in this phase.
+
+| Candidate | Source / licence (verified) | Download | Verdict |
+|---|---|---|---|
+| JellyLion Papaya Tree | jellylion.itch.io/low-poly-papaya-tree, CC0 (publisher-stated; no licence file inside the archive) | Yes (3.2 MB GLB measured 6,648 tris, 9 instances, 1 textured + alpha materials) | Prototyped raw and adapted (Godot-side material tints on trunk/foliage, fruit nodes scaled 0.55). Adaptation fixes the washed trunk and oversized fruit, but the current production papaya still matches the palette better and reads more palmate. **Retained as documented fallback, not integrated.** |
+| Papaya Trees 01 — Stephen Andrew Malcolm | sketchfab.com, CC BY 4.0 (verified via public API: 5,540 verts) | **No** — API download returns 401 without an account token; project policy forbids accounts | Excluded on access grounds despite a compatible licence. |
+| "Papaya" scan (Sketchfab) | sketchfab.com uid 621b70cd…, **CC BY-NC** | Account-walled | Rejected: non-commercial licence + photogrammetry scan. |
+| Mint mango tree | mint.gg, CC0 stated | Yes (19,430 tris, 1 textured surface, 3.18 MB GLB) | **Rejected visually**: single smooth dome canopy with bump fruit dots — exactly the generic-ball failure the brief excludes. Photographed in prototype for the record. |
+| Sketchfab mango results (130k–4.3M faces, photogrammetry scans) | sketchfab.com, various CC BY | Account-walled | Rejected: scan realism + polygon counts unsuitable for Android storybook farm. |
+| Cassava whole-plant searches (Sketchfab "Singkong/Cassava" 121k faces CC BY; "My Cassava" booth model; Free3D Small Cassava page bot-blocked) | sketchfab.com / free3d.com | Sketchfab account-walled; Free3D page unreachable (403) | **No verified free whole-plant cassava asset exists in reach.** The 121k-face scan is also far too heavy. Current production cassava retained per brief §Cassava. |
+| Poly Haven models (522), ambientCG, Vinish trees/farm packs, Kenney Nature Kit, OpenGameArt, CGTrader, itch.io search | polyhaven.com / ambientcg.com / vinish.dev / kenney.nl / opengameart.org / cgtrader.com / itch.io | — | No stylized papaya/cassava/mango plants: Poly Haven is photogrammetry scans, ambientCG is PBR surfaces, Vinish trees are generic species (oak/pine/apple/fan palm…), Kenney/OGA/CGTrader downloads are account- or bot-gated, and itch.io's only papaya tree asset is the JellyLion one above. |
+
+Bottom line: no verified free downloadable asset beats the current production papaya, cassava or mango
+at this time. The JellyLion papaya is the only viable off-the-shelf fallback (CC0, adaptable in-engine)
+if a future phase prefers an imported model over the custom build.
+
+---
+
+## 17. Phase 2.8G — refined papaya crown integrated (2026-12-08)
+
+The user approved the Phase 2.8F custom papaya prototype (`botany_prototype_28f/` screenshots) for
+production integration. **Papaya only** — cassava and mango keep their Phase 2.8 builds unchanged.
+
+- **Change (one file):** `scripts/gameplay/philippine_farm.gd` — the crown block inside `_papaya_v2`
+  plus two new papaya-only helpers, `_lobe_cone` (flattened pointed cone lobe) and `_palmate_blade`
+  (seven-lobe palmate fan from one petiole junction). Three age layers: drooping mature ring on long
+  petioles, mid ring, small upright young centre leaves. Trunk, ring bands, half-embedded fruit,
+  mulch disc, collider, `crop_id` tag, positions and scale are untouched. No external asset, no
+  licence/credit change.
+- **Placements:** 3 papaya trees (orchard offsets +5.4/−4.0, −4.9/−3.0, +4.4/+1.1), all tagged
+  `papaya` with unchanged metadata.
+- **Measured counts (production, tagged tree):** 301 → 141 mesh instances per tree (−160/tree;
+  farm authored total 7,420 → 6,940, −480). Triangles by the shared primitive-mesh formula:
+  ~4,648 → 5,128 per tree (+480/tree, +1,440 farm) — the Phase 2.8F table compared the old specimen
+  *including* its unchanged 4-instance mulch disc (305) against the refined tree alone (141), which
+  overstated the saving as −164/tree; the production-consistent figure is −160/tree. Batch surfaces
+  stay 70. Isolated first-build profile in a fresh process: 156.4 ms (method differs from the 89 ms
+  warm Phase 2.8 baseline, so no build-time improvement is claimed); whole-world ready time in the
+  current working tree measured 2.53–2.95 s across repeated headless runs (it includes the unrelated
+  school build, so it is not papaya-attributable; Phase 2.8 baseline was 1,374 ms). Android FPS
+  remains unverified on a physical device.
+- **Verification:** production captures in `farm28g_after/` (28 `capture_location` farm views plus
+  papaya overhead and gameplay-with-Tonyo poses): palmate crown reads from front, side,
+  three-quarter and overhead; fruit stays attached to the trunk; cassava and mango visually
+  unchanged. `test_philippine_farm` PASS, `test_3d_fence_layout` PASS, `test_3d_navigation` PASS,
+  `test_3d_nature_collision` same 4 pre-existing `NatureShape005`/`NatureShape029` failures; full
+  suite 52/57 passed with the same five pre-existing failure groups as the Phase 2.8 baseline
+  (theme, sessions, provenance, word-trail content, nature shapes). No new regressions.
+
+---
+
+## 18. Phase 2.9B — mango botanical redesign integrated (2026-12-08)
+
+The user approved the Phase 2.9A prototype (`botany_prototype_29a/` screenshots). **Mango only** —
+papaya (2.8G), cassava, and all other trees are unchanged.
+
+- **Change (one file):** `scripts/gameplay/philippine_farm.gd` — `_mango_v2` replaced (branch
+  hierarchy + leaf sprays + fruit from tertiary points), plus `_build_mango_leaf_mesh`,
+  `_mango_spray_xf`, `_mango_leaf_clumps`, a shared `_mango_leaf_mesh` created in `_ensure_meshes`,
+  and three two-sided `mango_leaf_*` palette materials (flat blades must not vanish from below;
+  closed-geometry trees keep the single-sided materials). Positions, scale parameter `s`, trunk
+  collider, `crop_id` tag, and fruit count/size (4 clusters × 3) are preserved.
+- **Custom geometry:** one shared lanceolate blade (unit length, widest past the middle, pointed
+  both ends, raised midrib ridge, arch-to-droop centreline, tip twist; 20 tris). Trunk with root
+  flare and bark bands → 5 secondary limbs → 4 tertiary branches each → continuation twigs;
+  terminal sprays of 5–9 blades along every branch (deep/mid/light greens). Agreed refinements:
+  spray/branch elevation caps remove the prototype's crown fountain, inner filler sprays improve
+  centre density, leaf elevation clamp (≤0.95 rad) trims upright edge leaves.
+- **Optimization:** instead of ~740 leaf nodes/tree (prototype), leaf transforms are merged per
+  tone into **3 ArrayMesh clumps** via `SurfaceTool.append_from` — identical leaf geometry, one
+  MeshInstance3D per tone per tree.
+- **Measurements (production):** mango tagged tree 37 → 68 instances (farm authored total
+  6,940 → **7,002**, +62 across 2 trees); triangles/tree 3,952 → **17,136** (prototype candidate
+  was 16,636 at a slightly lower leaf count; the increase is more/larger leaves, accepted for
+  recognizability); batch surfaces 70 → **73** (the three new mango-leaf materials); isolated
+  specimen build 7.7 ms incl. mulch disc (old mango 1.0 ms; prototype unmerged 5.3 ms — merging
+  trades a little build CPU for 10× fewer nodes). Whole-world ready measured 1,471 ms in the
+  probe run (this working tree shows large run-to-run variance; no improvement claimed). Android
+  FPS remains unverified on a physical device.
+- **Verification:** captures in `farm29b_after/` (28 production farm views + 7 mango poses:
+  front/side/three-quarter/overhead/leaf and branch close-ups/gameplay with Tonyo) — broad leafy
+  canopy, visible branching, fruit attached, no crown fountain; papaya and cassava captures
+  unchanged. `test_philippine_farm` PASS, `test_3d_fence_layout` PASS, `test_3d_navigation` PASS,
+  `test_3d_nature_collision` same 4 pre-existing failures; full suite 51/57 with the same five
+  baseline failure groups plus the intermittent `production_save_integrity` flake (passed in the
+  2.8G run; a suite child wrote the production file during this run — no save code was touched).
+
+---
+
+## 19. Phase 2.9D — mango trunk/bark/branch integration (2026-12-08)
+
+The user approved the Phase 2.9C trunk prototype (`botany_prototype_29c/`). **Trunk and branches
+only** — the 2.9B foliage (leaf mesh, sprays, clumps, tones), fruit arrangement, papaya, cassava,
+positions, scale, collider, and tags are unchanged.
+
+- **Change (one file):** `scripts/gameplay/philippine_farm.gd` — the trunk/branch rendering inside
+  `_mango_v2` replaced with the approved woody build, plus helpers `_mango_bark_color`,
+  `_mango_add_tube`, `_mango_add_branch` and a vertex-coloured `mango_bark` palette material
+  (`_mat_vertex_bark`). Spray-point collection, `_mango_spray_xf` calls, `_mango_leaf_clumps`, and
+  the fruit loop are byte-identical to 2.9B (same rng draw order, so foliage transforms are
+  unchanged).
+- **Geometry:** one merged vertex-coloured bark mesh per tree — trunk tube on a wandering spine
+  (radius 0.68 m buried → 0.62 m at ground → 0.16 m at the 2.58 m crown junction) with the root
+  flare integrated into the profile and groove lobes at the base; curved tapered branch tubes
+  (bézier, collar flares, bases embedded in parent wood) at the exact production endpoints.
+  Longitudinal groove/ridge vertex-colour modulation in warm browns; no bands, no gray pole, no
+  separate fin cones (rejected in prototyping as spikes).
+- **Measurements (production, tagged mango tree):** 68 → **20 instances** (one woody mesh + 3 leaf
+  clumps + 4 fruit stems + 12 fruit); triangles 17,136 → **18,368** per tree (leaf geometry
+  identical; tubes cost slightly more than rods); farm authored total 7,002 → **6,906** (−96
+  across 2 trees); batch surfaces 73 → **74** (the new `mango_bark` material). Specimen build:
+  30.4 ms first build / 25.8 ms steady-state in-process (2.9B mango was 7.7 ms — bark tube
+  generation in GDScript is the added CPU cost, ~18 ms/tree at build time only); whole-world ready
+  shows large run-to-run variance in this tree and no improvement is claimed. Android FPS
+  unverified on device.
+- **Verification:** captures in `farm29d_after/` (28 production views + 8 trunk poses: front, side,
+  three-quarter, trunk/root/junction/leaf close-ups, gameplay with Tonyo) — warm tapered trunk,
+  integrated flare, organic limb emergence, identical foliage/fruit; papaya and cassava captures
+  unchanged. Regression results recorded in the Phase 2.9D report (farm/fence/navigation PASS;
+  nature same 4 pre-existing failures; full suite compared against the established baseline).
+
+---
+
+## 20. Phase 2.9E — mango junction/trunk polish (2026-12-08)
+
+User-requested direct production refinement of the 2.9D woody structure (no prototype cycle).
+Foliage, fruit, positions, collider, and tags untouched; rng draw order unchanged.
+
+- **Junctions:** limb tubes now start on the trunk axis deep inside the wood (1.50 m) and exit
+  once gradually — previously their bases sat outside the trunk wall, so open tube ends pierced
+  the surface as angular star/rosette knots. Collars softened and lengthened (limb 0.15→0.08 with
+  `exp(-3t)` decay, tertiary 0.30→0.12, twig 0.25→0.10), groove noise scaled down near exits
+  (limbs 0.55, tertiary 0.7, twigs 0.8 of full), and branch spines sampled with more rings
+  (limbs 9, tertiary 7) for smooth taper (`pow(t, 0.85)` profile). Tertiary embedding deepened
+  0.16 → 0.22 m.
+- **Trunk/root:** ten-ring spine with a gentler flare shoulder (0.66 buried → 0.60 ground →
+  0.48 at 0.30 m → smooth taper to 0.16 m), removing the slightly pedestal-like bulge while
+  keeping the integrated flare and wandering spine. No bands, no fins.
+- **Measurements (production):** mango tagged tree still **20 instances**; triangles/tree
+  18,368 → **19,348** (+980 from extra smoothing rings); farm authored total unchanged at
+  **6,906**; batch surfaces unchanged at **74**. Specimen build 35.8 ms first / 32.1 ms
+  steady-state (2.9D was 25.8 ms steady — the extra rings cost ~6 ms/tree at build time only).
+- **Verification:** captures in `farm29e_after/` (28 production views + front/side/three-quarter/
+  trunk/root/junction/leaf close-ups and gameplay with Tonyo) — smooth organic limb emergence, no
+  star knots, balanced base, identical foliage/fruit. `test_philippine_farm` 63/63,
+  `test_3d_fence_layout` 35/35, `test_3d_navigation` PASS, `test_3d_nature_collision` same 4
+  pre-existing failures; import clean, smoke exit 0, `git diff --check` clean. Full-suite baseline
+  unchanged (the independent `test_title_navigation` issue and intermittent
+  `production_save_integrity` flake are documented in the 2.9D report and are not caused by this
+  change).
+
+---
+
+## 21. Phase 2.9F — mango junction/branching correction (2026-12-08)
+
+Direct production correction of the remaining angular junction wedges (user screenshots after
+2.9E). Foliage, fruit, endpoints, rng draw order, collider, and tags untouched.
+
+- **Root cause:** limb tube bases started *outside* the trunk wall, so open tube ends pierced the
+  surface at an angle; the exp collar bulge plus full groove-noise lobes at the exit rings formed
+  the triangular wedges, and all five limbs converged at one height (mechanical V/X cluster).
+- **Fixes in `_mango_add_branch` / `_mango_add_tube` / `_mango_v2`:**
+  - Radius **ramps in** from 22% at the buried base to full working diameter by t=0.55
+    (smoothstep) — the collar multiplier is removed entirely; taper after emergence unchanged
+    (`pow(t, 0.85)`).
+  - Groove noise **fades in** over the same zone (15% at base → full by t=0.45 via new
+    `noise_ramp`), so emergence rings are round, not lobed; trunk noise scaled to 0.8.
+  - Limb spines start on the trunk axis at **staggered heights** (1.90/1.38/1.52/1.72/1.62 m) so
+    branches emerge at distributed heights around the trunk; tertiary embedding deepened to
+    0.22 m with the same ramp.
+- **Measurements (production):** mango tagged tree unchanged at **20 instances**; triangles/tree
+  unchanged at **19,348** (same ring counts — radius profile only); farm authored total unchanged
+  at **6,906**; batch surfaces unchanged at **74**. Specimen build 40.5 ms first / 38.4 ms
+  steady-state this run (2.9E measured 32.1 ms steady; this tree shows large run-to-run variance,
+  world ready 1.4–3.4 s across phases — no ready-time claim made).
+- **Verification:** captures in `farm29f_after/` (28 production views + central/left/right/upper
+  junction close-ups, trunk/root close-ups, front/side/three-quarter, gameplay with Tonyo) — no
+  triangular wedges or star knots at any junction, continuous trunk silhouette, identical foliage
+  and fruit. `test_philippine_farm` 63/63, `test_3d_fence_layout` 35/35, `test_3d_navigation`
+  PASS, `test_3d_nature_collision` same 4 pre-existing failures; import clean, smoke exit 0,
+  `git diff --check` clean. The independent `test_title_navigation` issue and intermittent
+  `production_save_integrity` flake (2.9D report) are unaffected by this change.
+
+---
+
+## 22. Phase 2.9G — mango branch density pruning (2026-12-08)
+
+Direct production pruning of redundant woody branches (user-requested after reviewing the 2.9F
+screenshot). Foliage transforms, fruit anchors, rng draw order, collider, and tags untouched.
+
+- **Pruned:** the k=2 tertiary on every limb (the near-parallel inner branch crowding its
+  neighbours) — 5 tertiary tubes removed; continuation twigs removed on k=0 tertiaries as well —
+  10 twig tubes removed (15 tertiaries and 10 twigs remain, all five limbs retained). The two
+  near-vertical central leaders (limbs 0 and 3) run slimmer (0.175 → 0.155 m base radius) so the
+  trunk stays dominant; all other diameters unchanged.
+- **Spray preservation:** rng draws and spray entries are identical to 2.9F. Removed branches'
+  sprays are redirected to the nearest remaining support (limb endpoint for pruned tertiaries,
+  tertiary tip for removed twigs) with identical leaf directions/lengths/counts; fruit anchors
+  (k=1 tertiaries, retained) and fruit transforms are exactly as before.
+- **Measurements (production):** mango tagged tree still **20 instances** (merged woody mesh);
+  triangles/tree 19,348 → **18,368** (−980 = 5 tertiary tubes × 84 tris + 10 twigs × 56 tris);
+  farm authored total unchanged at **6,906**; batch surfaces unchanged at **74**. Specimen build
+  15.3 ms first / 13.6 ms steady-state this run (2.9F measured 38.4 ms steady under heavier
+  machine load — this tree's timings vary widely run-to-run; fewer tubes also reduce generation
+  work). No ready-time claim made.
+- **Verification:** captures in `farm29g_after/` (28 production views + front/side/three-quarter/
+  overhead/central-junction/trunk-close/gameplay-with-Tonyo) — dominant trunk, staggered limbs
+  with clear gaps, no crowded V/X bundle, full canopy and fruit intact.
+  `test_philippine_farm` 63/63, `test_3d_fence_layout` 35/35, `test_3d_navigation` PASS,
+  `test_3d_nature_collision` same 4 pre-existing failures; import clean, smoke exit 0,
+  `git diff --check` clean. The independent `test_title_navigation` issue and intermittent
+  `production_save_integrity` flake (2.9D report) are unaffected.
+
+## 14. Poly Pizza "Purse" by jeremy (CC BY 3.0) — evaluated, NOT adopted (2026-12-10)
+
+- **Source evaluated:** https://poly.pizza/m/2dTPEuZyLyJ ("Purse" by jeremy),
+  GLB 24,448 bytes, 520 triangles, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+- **Outcome:** downloaded and test-framed in the Libuacan SIMULATE purse slot, then
+  rejected on proportions alone (long shoulder strap renders small or cropped in the
+  ~150px story frame at every framing) and removed from the repo. No attribution is
+  owed for an unshipped asset. The shipped story object is the procedural low-poly
+  purse in `scripts/ui/libuacan_lost_purse.gd` (Sari-Sari diorama pattern), which
+  fills the frame by design. Revisit if a short-handled purse asset appears.
+
+
+## 15. Story-object models for Libuacan PLAY answer cards (2026-12-10)
+
+Small stylized 3D models rendered once into cached snapshot textures by the
+PLAY screen's shared story renderer (`scripts/ui/libuacan_word_quest.gd`).
+All files live in `assets/models/story_props/` with generated `.import` files:
+
+| File | Source | Licence | Use |
+|---|---|---|---|
+| `purse_bag_quaternius.glb` | Quaternius "Bag" via Poly Pizza (poly.pizza/m/Wq1JPPqHZS) | CC0 (QAL terms, no redistribution as standalone pack) | Pink handbag (recoloured Brown/DarkBrown surfaces to storybook pink; code-added torus handle) |
+| `beach_ball_normalgamer.glb` | the_normalgamer via Poly Pizza (poly.pizza/m/4IwPTeOmq6c) | CC BY 3.0 - ATTRIBUTION REQUIRED (see credits screen) | Item 16 beach ball |
+| `book2_open_quaternius.glb` | Quaternius "Book2_Open" via Poly Pizza (poly.pizza/m/FsCIGEfTEs) | CC0 (QAL) | Item 16 open book; metallic overridden to 0 for GL Compatibility |
+| `cottage_creativetrio.glb` | CreativeTrio "Cottage" via Poly Pizza (poly.pizza/m/YDGLLT0emC) | CC0 | Item 17 closed cottages (plank X-braces added in code) |
+| `farmer_quaternius.glb` | Quaternius Farmer via Poly Pizza (poly.pizza/m/7pn3R6hPvE) | CC0 (QAL) | Item 18 farmer (+ code hoe/basket) |
+| `worker_quaternius.glb` | Quaternius Worker via Poly Pizza (poly.pizza/m/Yg2bQZO6Hj) | CC0 (QAL) | Item 18 caretaker (+ code key ring/key) |
+| `casual2_quaternius.glb` | Quaternius Casual2 via Poly Pizza (poly.pizza/m/kZ3DmIoGip) | CC0 (QAL) | Item 18 shopkeeper (+ code apron/counter) and action scenes |
+| `key_quaternius.glb` | Quaternius Key via Poly Pizza (poly.pizza/m/bg6e1lfNsO) | CC0 (QAL) | Caretaker key prop |
+| `hoe_creativetrio.glb` | CreativeTrio Hoe via Poly Pizza (poly.pizza/m/qSLKS3hk81) | CC0 | Farmer hoe prop |
+
+No textures or external dependencies in any file (flat PBR factors only);
+all imported cleanly under GL Compatibility and were visually verified in the
+running activity captures. The rejected jeremy long-strap purse (section 14)
+remains unshipped.

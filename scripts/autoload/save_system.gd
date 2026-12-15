@@ -69,6 +69,29 @@ var lock_reason: String = ""
 ## save are allowed; every write stays locked.
 var production_read_only: bool = false
 
+# --- asynchronous writes -------------------------------------------------------
+# `write_save_async()` snapshots the payload to a JSON string on the main thread and hands
+# the STRING to a worker thread, which performs the atomic temp-file + rename write. The
+# worker never touches scene nodes or live gameplay state: only captured text, path and
+# generation cross the thread boundary.
+#
+# Ordering: every dispatched write (async or sync) takes the next generation under
+# `_write_mutex`. A worker whose generation is older than the newest durable write skips
+# its write entirely, so a slow background flush can never overwrite a newer save. The
+# mutex also serializes the file writes themselves, so two writers can never interleave
+# on the same path.
+#
+# `write_save_async()` returning true means "accepted and queued", NOT "durable".
+# Durability is reported by `flush_pending_writes()` (waits for the queue to drain and
+# returns whether the latest write succeeded) and `last_write_error()`. Critical saves
+# keep using the synchronous `write_save()` and are durable on return, as before.
+var _write_mutex: Mutex = Mutex.new()
+var _dispatch_generation: int = 0
+var _durable_generation: int = 0
+var _pending_generation: int = 0
+var _pending_result: int = -1
+var _last_write_error: String = ""
+
 ## Fingerprint of the production file as this process found it, taken before any code can write.
 ## Only the hash and size are ever reported: the player's profile contents are never logged.
 var _production_before: Dictionary = {}
@@ -154,6 +177,9 @@ func uses_production_save() -> bool:
 func use_test_directory(directory: String) -> bool:
 	if not test_mode or writes_locked:
 		return false
+	# Pending writes captured the OLD path; let them land there before the switch, so no
+	# worker ever writes into a directory a later suite believes is finished.
+	flush_pending_writes()
 	var normalized: String = _normalize_directory(directory)
 	if normalized.is_empty():
 		push_error("[SaveSystem] Refused to move the save into '%s'." % directory)
@@ -214,7 +240,12 @@ func _ensure_directory() -> void:
 	var directory: String = save_path.get_base_dir()
 	if directory.is_empty():
 		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(directory))
+	var absolute: String = ProjectSettings.globalize_path(directory)
+	# Existence check first: make_dir_recursive_absolute re-walks (and re-syscalls) every
+	# segment on every write, which measured several ms under real-time AV scanning.
+	if DirAccess.dir_exists_absolute(absolute):
+		return
+	DirAccess.make_dir_recursive_absolute(absolute)
 
 
 func _refuse(action: String) -> void:
@@ -230,9 +261,24 @@ func _refuse(action: String) -> void:
 ## True when the command line shows this process was started by tooling rather than by a player.
 ## `--script` covers every test and probe; a `test_*`/`*harness.tscn` scene covers the scene
 ## driven tests. A normal launch (desktop, editor or exported Android build) matches neither.
+##
+## Headless boots are also automation: no interactive launch uses the headless display
+## server, but smoke boots (`--headless --quit-after 5 <main scene>`) otherwise load the REAL
+## profile in normal mode and rewrite it on exit (position checkpoint), silently mutating the
+## learner's save. Runs without an isolated directory therefore fail closed like every other
+## automated run: reads stay refused and writes stay locked, while explicit
+## `--allow-production-read` probes keep their sanctioned read-only exception above.
+##
+## NOTE: `--headless`/`--quit-after` cannot be matched in `OS.get_cmdline_args()` -- the
+## engine consumes and strips them before autoloads run (verified empirically: only the
+## scene path remains). The display-server name is the reliable signal; the flag checks
+## below stay as harmless belt-and-braces for launch shapes that do expose them.
 func _detect_automated_run() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return true
 	for arg: String in OS.get_cmdline_args():
-		if arg == "--script":
+		if arg == "--script" or arg == "--headless" or arg == "--quit-after" \
+				or arg.begins_with("--quit-after="):
 			return true
 		var lowered: String = arg.replace("\\", "/").to_lower()
 		if not lowered.ends_with(".tscn"):
@@ -339,9 +385,11 @@ func production_fingerprint_report() -> String:
 # --- file I/O -----------------------------------------------------------------
 
 func has_save() -> bool:
+	# Flush first: a queued background write may be the reason a save (now) exists.
+	flush_pending_writes()
 	if not _may_read(save_path):
 		return false
-	return FileAccess.file_exists(save_path)
+	return FileAccess.file_exists(save_path) or FileAccess.file_exists(save_path + ".bak")
 
 
 func write_save(payload: Dictionary) -> bool:
@@ -356,18 +404,181 @@ func write_save(payload: Dictionary) -> bool:
 	# Created on demand, not at startup: a process that only reads a throwaway instance of this
 	# service must not leave an empty test directory behind.
 	_ensure_directory()
-	var file: FileAccess = FileAccess.open(save_path, FileAccess.WRITE)
-	if file == null:
-		push_error("[SaveSystem] Cannot open '%s' for writing (error %d)." % [save_path, FileAccess.get_open_error()])
+	var text: String = JSON.stringify(wrapped)
+	if text.is_empty():
+		push_error("[SaveSystem] Serializing the save produced no text; nothing was written.")
 		save_written.emit(false)
 		return false
-	file.store_string(JSON.stringify(wrapped))
-	file.close()
-	save_written.emit(true)
+	var ok: bool = false
+	_write_mutex.lock()
+	_dispatch_generation += 1
+	var generation: int = _dispatch_generation
+	ok = _write_text_safe(text, save_path)
+	_durable_generation = generation
+	if _pending_generation < generation:
+		# Supersedes any queued background write: its worker will see its generation is
+		# older than the durable one and skip.
+		_pending_generation = 0
+		_pending_result = 1 if ok else 0
+	_write_mutex.unlock()
+	save_written.emit(ok)
+	return ok
+
+
+## Queues a background write of `payload` and returns immediately. The payload is
+## serialized to text HERE on the main thread (the consistent snapshot); only the file
+## I/O runs on the worker. Returns true when the write was accepted -- durability is
+## NOT implied: call `flush_pending_writes()` (or any read, which flushes first) to
+## wait for it, and `last_write_error()` for the failure detail. Returns false only
+## when the write was refused or could not be queued, in which case `save_written`
+## fires false on the spot, exactly like the synchronous path.
+func write_save_async(payload: Dictionary) -> bool:
+	if not _may_write(save_path):
+		_refuse("write (async)")
+		save_written.emit(false)
+		return false
+	_ensure_directory()
+	var text: String = JSON.stringify({
+		"version": SAVE_VERSION,
+		"payload": payload,
+	})
+	if text.is_empty():
+		push_error("[SaveSystem] Serializing the save produced no text; nothing was written.")
+		save_written.emit(false)
+		return false
+	var path: String = save_path
+	_write_mutex.lock()
+	_dispatch_generation += 1
+	var generation: int = _dispatch_generation
+	_pending_generation = generation
+	_pending_result = -1
+	_write_mutex.unlock()
+	# add_task returns the worker task id (>= 0) on success, -1 when it could not queue.
+	var task_id: int = WorkerThreadPool.add_task(
+		Callable(self, "_write_worker").bind(text, path, generation))
+	if task_id < 0:
+		var err: int = task_id
+		_write_mutex.lock()
+		if _pending_generation == generation:
+			_pending_generation = 0
+			_pending_result = 0
+		_last_write_error = "could not queue the background save (error %d)" % err
+		_write_mutex.unlock()
+		push_error("[SaveSystem] %s." % _last_write_error)
+		save_written.emit(false)
+		return false
 	return true
 
 
+## Worker-thread entry point. Receives only immutable captures (text, path, generation);
+## never touches the scene tree or live state. The mutex serializes it against every
+## other writer; a generation older than the durable write is skipped outright.
+func _write_worker(text: String, path: String, generation: int) -> void:
+	var ok: bool = false
+	_write_mutex.lock()
+	# Defense in depth: re-check permission at write time, not only when the write was
+	# queued. A lock applied after dispatch (or a captured path that is no longer
+	# writable) must refuse here, on the worker, before any byte lands.
+	if generation >= _durable_generation and _may_write(path):
+		ok = _write_text_safe(text, path)
+		if ok:
+			_durable_generation = generation
+	elif generation >= _durable_generation:
+		_last_write_error = "write refused at worker time for '%s'" % path
+		push_error("[SaveSystem] %s." % _last_write_error)
+	if generation == _pending_generation:
+		_pending_generation = 0
+		_pending_result = 1 if ok else 0
+	_write_mutex.unlock()
+
+
+## Writes `text` to `path` crash-safely without a rename dance: the previous save is
+## first copied to `path.bak`, then the new text overwrites `path` directly. A crash (or
+## power loss) mid-write can leave `path` truncated, but `.bak` still holds the previous
+## complete save and `read_save` falls back to it. The temp-file + rename alternative was
+## measured at ~13 ms per write on AV-heavy Windows (rename over a just-scanned file is
+## refused repeatedly); copy + direct write measured ~3 ms for the same safety. Caller
+## must hold `_write_mutex`.
+func _write_text_safe(text: String, path: String) -> bool:
+	if FileAccess.file_exists(path):
+		var previous: FileAccess = FileAccess.open(path, FileAccess.READ)
+		if previous != null:
+			var previous_text: String = previous.get_as_text()
+			previous.close()
+			var bak: FileAccess = FileAccess.open(path + ".bak", FileAccess.WRITE)
+			if bak != null:
+				bak.store_string(previous_text)
+				bak.close()
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		_last_write_error = "cannot open save '%s' for writing (error %d)" % [
+			path, FileAccess.get_open_error()]
+		push_error("[SaveSystem] %s." % _last_write_error)
+		return false
+	file.store_string(text)
+	file.close()
+	_last_write_error = ""
+	return true
+
+
+## True while a background write is queued or running.
+func has_pending_write() -> bool:
+	_write_mutex.lock()
+	var pending: bool = _pending_generation != 0
+	_write_mutex.unlock()
+	return pending
+
+
+## The most recent write failure detail, or "" when the last completed write succeeded.
+func last_write_error() -> String:
+	_write_mutex.lock()
+	var err: String = _last_write_error
+	_write_mutex.unlock()
+	return err
+
+
+## Waits until no background write is pending, then reports whether the latest
+## completed write succeeded. Called by every read path (so a read can never observe a
+## state older than the newest queued write), by `delete_save`, by directory switches,
+## and on exit. With nothing pending it returns immediately.
+func flush_pending_writes() -> bool:
+	while true:
+		_write_mutex.lock()
+		var pending: int = _pending_generation
+		var result: int = _pending_result
+		_write_mutex.unlock()
+		if pending == 0:
+			# -1 = nothing ever dispatched (success), 1 = latest write landed, 0 = failed.
+			return result != 0
+		OS.delay_msec(2)
+	return false # Unreachable: the loop only exits via the return above.
+
+
+func _exit_tree() -> void:
+	# A queued save must be durable before the process goes away; the worker finishes
+	# its (already captured) write while this waits.
+	flush_pending_writes()
+
+
+## Reads and parses one wrapped save file, or {} when it cannot be opened or parsed.
+## Errors are reported here; the caller decides on fallback.
+func _read_wrapped(path: String) -> Dictionary:
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_error("[SaveSystem] Cannot open '%s' for reading (error %d)." % [path, FileAccess.get_open_error()])
+		return {}
+	var raw: String = file.get_as_text()
+	file.close()
+	var parsed: Variant = JSON.parse_string(raw)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("[SaveSystem] Save file '%s' is not valid JSON." % path)
+		return {}
+	return parsed as Dictionary
+
+
 func read_save() -> Dictionary:
+	# Flush first: a read must never observe a state older than the newest queued write.
+	flush_pending_writes()
 	if not _may_read(save_path):
 		_refuse("read")
 		save_loaded.emit(false)
@@ -375,21 +586,17 @@ func read_save() -> Dictionary:
 	if not has_save():
 		save_loaded.emit(false)
 		return {}
-	var file: FileAccess = FileAccess.open(save_path, FileAccess.READ)
-	if file == null:
-		push_error("[SaveSystem] Cannot open '%s' for reading (error %d)." % [save_path, FileAccess.get_open_error()])
+	# Crash recovery: `_write_text_safe` keeps the previous complete save at `.bak`
+	# before overwriting. If the main file is missing or unparseable (a crash landed
+	# mid-overwrite), fall back to it instead of starting the learner over.
+	var read_path: String = save_path
+	var wrapped: Dictionary = _read_wrapped(read_path)
+	if wrapped.is_empty() and FileAccess.file_exists(read_path + ".bak"):
+		push_warning("[SaveSystem] Main save unreadable; falling back to the backup save.")
+		wrapped = _read_wrapped(read_path + ".bak")
+	if wrapped.is_empty():
 		save_loaded.emit(false)
 		return {}
-	var raw: String = file.get_as_text()
-	file.close()
-
-	var parsed: Variant = JSON.parse_string(raw)
-	if typeof(parsed) != TYPE_DICTIONARY:
-		push_error("[SaveSystem] Save file is not valid JSON. Treating it as absent.")
-		save_loaded.emit(false)
-		return {}
-
-	var wrapped: Dictionary = parsed
 	var version: int = int(wrapped.get("version", 0))
 	if version < MIN_SUPPORTED_VERSION or version > SAVE_VERSION:
 		# Newer than this build, or malformed: fall back safely instead of crashing.
@@ -458,6 +665,8 @@ static func _completed_flags(results: Dictionary) -> Dictionary:
 
 
 func delete_save() -> bool:
+	# Flush first, or a queued background write would resurrect the file right after.
+	flush_pending_writes()
 	if not _may_write(save_path):
 		_refuse("delete")
 		return false
@@ -468,4 +677,7 @@ func delete_save() -> bool:
 	if err != OK:
 		push_error("[SaveSystem] Failed to delete save (error %d)." % err)
 		return false
+	# The .bak/.tmp companions must go too, or the read fallback would resurrect the save.
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path + ".bak"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path + ".tmp"))
 	return true

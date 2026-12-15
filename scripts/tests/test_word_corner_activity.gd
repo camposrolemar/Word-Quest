@@ -5,14 +5,15 @@ extends Node
 ##   Godot --headless --path C:\Maglambing-Word-Quest --quit-after 1800 \
 ##       scenes/ui/test_word_corner_activity_harness.tscn
 ##
-## Verifies the full six-step learning flow: card selection, pronunciation request,
-## picture clues, speaker replay, 0/5-5/5 exploration progress, sentence stage after
-## all words are explored, sentence word selection feedback, completion save, and
-## HOME/BACK navigation.
+## Verifies the tap-only learning flow over the live 3D HOME: card selection,
+## pronunciation request, picture clues, speaker replay, 0/5-5/5 exploration
+## progress (cards always stay visible, no sentence stage, no scoring),
+## honest completion save, and HOME navigation. The dedicated spec test is
+## test_home_word_corner_learn.gd.
 
 const SCREEN: String = "res://scenes/ui/WordCornerActivity.tscn"
 const WORDS: Array[String] = ["the", "a", "to", "is", "it"]
-const WELCOME: String = "Hello, young learner! Tap a word to hear it. Look at the picture and say the word."
+const WELCOME_FMT: String = "Hello, %s! Tap a word to hear it. Look at the picture and say the word."
 const INSTRUCTIONS: Array[String] = [
 	"Tap each word card.",
 	"Listen to the word.",
@@ -21,8 +22,9 @@ const INSTRUCTIONS: Array[String] = [
 	"Tap the speaker if you want to hear it again.",
 	"When you are ready, find the words in a simple sentence.",
 ]
-const SIZES: Array = [Vector2(1280, 720), Vector2(1024, 600), Vector2(800, 600)]
-const MIN_TOUCH: float = 52.0
+## Logical canvas sizes under canvas_items+expand (approved D8).
+const SIZES: Array = [Vector2(1280, 720), Vector2(1229, 720), Vector2(960, 720)]
+const MIN_TOUCH: float = 88.0
 
 var _failures: int = 0
 var _save: TestSaveGuard = null
@@ -96,7 +98,9 @@ func _check_dynamic_name(expected: String) -> void:
 	_check(sign != null and sign.text == "DESTINATION: HOME", "destination sign reads DESTINATION: HOME")
 
 	var welcome: Label = screen.find_child("WelcomeText", true, false) as Label
-	_check(welcome != null and welcome.text == WELCOME, "welcome bubble carries the exact message")
+	_check(welcome != null and welcome.text == WELCOME_FMT % expected,
+		"welcome bubble greets the saved learner by name (got '%s')" % (
+			"null" if welcome == null else welcome.text))
 
 	var numbers: int = 0
 	for index: int in INSTRUCTIONS.size():
@@ -107,8 +111,19 @@ func _check_dynamic_name(expected: String) -> void:
 		if instruction != null:
 			numbers += 1
 	_check(numbers == 6, "all six instructions are present (%d)" % numbers)
-	_check(screen.find_child("RoomBackdrop", true, false) != null, "illustrated home interior is drawn")
-	_check(screen.find_child("GuideFigure", true, false) != null, "child guide figure is present")
+	_check(screen.find_child("RoomBackdrop", true, false) is SubViewportContainer,
+		"live 3D HOME backdrop container is present")
+	var guide: Node = screen.find_child("WordCornerGuide", true, false)
+	_check(guide != null,
+		"3D guide avatar for selected character '%s' is present" % GameState.character_id)
+	if guide != null:
+		var appearance: Dictionary = CharacterProfiles.appearance(GameState.character_id)
+		_check(str(guide.get("character_key")) == str(appearance["model"]),
+			"guide model matches selected character '%s'" % GameState.character_id)
+		_check(bool(guide.get("wear_skirt")) == bool(appearance.get("wear_skirt", false)),
+			"guide skirt matches selected character '%s'" % GameState.character_id)
+	_check(screen.find_child("GuideFigure", true, false) == null,
+		"no 2D guide figure substitutes for the 3D guide")
 
 	await _release(viewport)
 
@@ -222,7 +237,10 @@ func _check_cards_and_speakers() -> void:
 		_check(status != null and not status.text.is_empty(),
 			"card '%s' gives visible feedback" % word)
 
-	# The speaker button is independent and can be pressed again for the same word.
+	# The speaker button is independent and audio-only (approved D6): replaying
+	# never selects a different card or changes exploration state.
+	var selected_before_speakers: String = str(screen.get("selected_word"))
+	var explored_before_speakers: Array = (screen.get("explored_words") as Array).duplicate()
 	for word: String in WORDS:
 		var speaker: Button = screen.find_child("Speak_%s" % word, true, false) as Button
 		if speaker == null:
@@ -233,6 +251,10 @@ func _check_cards_and_speakers() -> void:
 		await get_tree().process_frame
 		_check(screen.get("last_spoken_word") == word,
 			"speaker on '%s' replays its own word" % word)
+		_check(str(screen.get("selected_word")) == selected_before_speakers,
+			"speaker on '%s' leaves selection unchanged" % word)
+	_check((screen.get("explored_words") as Array) == explored_before_speakers,
+		"speaker presses leave exploration unchanged")
 
 	await _release(viewport)
 
@@ -266,67 +288,23 @@ func _check_progress_and_sentence() -> void:
 			"re-tapping '%s' does not duplicate progress (got %d)" % [word, explored_again.size()])
 
 	_check(int((screen.get("explored_words") as Array).size()) == 5, "all five words explored")
-	_check(bool(screen.get("sentence_stage")), "sentence stage appears after 5/5 explored")
+	_check(bool(screen.get("activity_completed")), "exploration completion recorded after 5/5 tapped")
 
-	var sentence_panel: Control = screen.find_child("SentencePanel", true, false) as Control
-	_check(sentence_panel != null and sentence_panel.visible,
-		"sentence panel is visible after exploring all words")
+	# Tap-only contract: the cards NEVER advance away to a sentence task.
 	var cards_row: Control = screen.find_child("WordCards", true, false) as Control
-	_check(cards_row == null or not cards_row.visible,
-		"word cards are hidden during sentence stage")
+	_check(cards_row != null and cards_row.visible and cards_row.is_visible_in_tree(),
+		"word cards stay visible after exploring all five (no advancement)")
+	_check(screen.find_child("SentencePanel", true, false) == null,
+		"no sentence panel exists on the LEARN screen")
+	for word: String in WORDS:
+		var card: Control = screen.find_child("Card_%s" % word, true, false) as Control
+		_check(card != null and card.visible, "card '%s' still visible at 5/5" % word)
 
 	var status: Label = screen.find_child("StatusLine", true, false) as Label
-	_check(status != null and status.text.find("Great job! You have explored all five words") != -1,
-		"transition message shown after 5/5 (got '%s')" % ("null" if status == null else status.text))
-
-	# Sentence buttons should be present and individually clickable.
-	var sentence_buttons: Array = _sentence_buttons(screen)
-	_check(sentence_buttons.size() > 0, "sentence has clickable word buttons (%d)" % sentence_buttons.size())
-
-	# Tap a non-target word - gentle feedback, no found progress.
-	var non_target: Button = _find_sentence_button(screen, "cat")
-	if non_target != null:
-		non_target.pressed.emit()
-		await get_tree().process_frame
-		await get_tree().create_timer(0.05).timeout
-		var feedback: Label = screen.find_child("SentenceFeedback", true, false) as Label
-		_check(feedback != null and feedback.text.to_lower().find("try again") != -1,
-			"non-target word gives gentle corrective feedback")
-		var found: Array = screen.get("sentence_targets_found") as Array
-		_check(found.is_empty(), "non-target tap does not count as found")
-
-	# Find target words in sentence. "The cat is a pet." -> the, is, a
-	for target_word: String in ["The", "is", "a"]:
-		var btn: Button = _find_sentence_button(screen, target_word)
-		if btn == null:
-			_fail("sentence target button '%s' missing" % target_word)
-			continue
-		btn.pressed.emit()
-		await get_tree().process_frame
-		var found_after: Array = screen.get("sentence_targets_found") as Array
-		_check(found_after.has(target_word.to_lower()),
-			"target '%s' recorded as found" % target_word.to_lower())
-		_check(btn.disabled, "found target '%s' becomes disabled" % target_word.to_lower())
-		# Tapping again should not duplicate.
-		var count_before: int = found_after.size()
-		btn.pressed.emit()
-		await get_tree().process_frame
-		var count_after: int = (screen.get("sentence_targets_found") as Array).size()
-		_check(count_after == count_before,
-			"re-tapping found '%s' does not duplicate" % target_word.to_lower())
-
-	_check(bool(screen.get("sentence_completed")), "sentence stage completes after finding targets")
-	_check(bool(screen.get("activity_completed")), "activity marked completed")
-	var done_feedback: Label = screen.find_child("SentenceFeedback", true, false) as Label
-	_check(done_feedback != null and done_feedback.text.find("found all the target words") != -1,
-		"completion feedback shown in sentence area")
-
-	var continue_btn: Button = screen.find_child("SentenceContinue", true, false) as Button
-	_check(continue_btn != null and continue_btn.visible,
-		"continue/back button visible after completion")
+	_check(status != null and status.text.find("Great job! You explored all five words") != -1,
+		"completion encouragement shown after 5/5 (got '%s')" % ("null" if status == null else status.text))
 
 	await _release(viewport)
-
 
 func _check_completion_and_replay() -> void:
 	GameState.reset_progress()
@@ -337,12 +315,9 @@ func _check_completion_and_replay() -> void:
 	for word: String in WORDS:
 		await _tap_card(screen, word)
 		await get_tree().process_frame
-	for target_word: String in ["The", "is", "a"]:
-		var btn: Button = _find_sentence_button(screen, target_word)
-		if btn != null:
-			btn.pressed.emit()
-			await get_tree().process_frame
-	_check(bool(screen.get("activity_completed")), "activity completed after full flow")
+	_check(bool(screen.get("activity_completed")), "activity completed after tapping all five cards")
+	_check(not GameState.session_results.has("home"),
+		"tapping cards never records a scored session attempt")
 	var step1: Dictionary = GameState.home_word_corner.get("step1", {}) as Dictionary
 	_check(bool(step1.get("completed", false)), "step1 completion recorded in GameState.home_word_corner")
 	var explored_saved: Array = step1.get("explored", []) as Array

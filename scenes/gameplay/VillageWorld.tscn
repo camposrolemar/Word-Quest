@@ -45,9 +45,17 @@ script = ExtResource("2_player")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
 shape = SubResource("CapsuleShape")
 
+[node name="HeadPivot" type="Node3D" parent="Player"]
+
+[node name="FirstPersonCamera" type="Camera3D" parent="Player/HeadPivot"]
+current = false
+fov = 62.0
+near = 0.05
+
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("3_camera")
 target_path = NodePath("../Player")
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
+current = true
 fov = 62.0

@@ -86,6 +86,23 @@ const NATURE: Dictionary = {
 	"pebble_round_1": preload("res://assets/models/nature/Pebble_Round_1.gltf"),
 }
 
+## Vinish jungle pack (CC BY 4.0, see docs/ASSET_INVENTORY.md section 12): the
+## farm's coconut row, banana clusters and bamboo clumps. Kept OUT of `NATURE`
+## on purpose: the village scatter picks from `NATURE.keys()` by seeded index,
+## so adding keys there would reshuffle every scattered prop in the world.
+## Leaf surfaces use alpha cut-outs, so these instances stay unbatched by design.
+const FARM_IMPORTED: Dictionary = {
+	"coconut_palm": preload("res://assets/models/nature/CoconutPalm_Vinish.glb"),
+	"banana_plant": preload("res://assets/models/nature/BananaPlant_Vinish.glb"),
+	"bamboo_clump": preload("res://assets/models/nature/BambooClump_Vinish.glb"),
+	## Phase 2.7C integrations (Polyfork, CC BY 4.0 for the mesh files): the
+	## taro plant and the crosshatched pineapple fruit. The Polyfork banana
+	## and both pumpkin-vine candidates were prototyped and rejected in
+	## favour of the Vinish banana and the custom squash build (inventory §13).
+	"taro_plant": preload("res://assets/models/nature/TaroPlant_Polyfork.glb"),
+	"pineapple": preload("res://assets/models/nature/Pineapple_Polyfork.glb"),
+}
+
 ## Sprite-free nameplates for the review lineup.
 const DISPLAY_NAMES: Dictionary = {
 	"kaykit_ranger": "KayKit Adventurers\n(Ranger, CC0)",
@@ -184,6 +201,15 @@ static func nature(key: String) -> PackedScene:
 		push_error("ModelLibrary: unknown nature key '%s'" % key)
 		return null
 	return NATURE[key] as PackedScene
+
+
+## Farm-only imported models (see FARM_IMPORTED): deliberately not part of the
+## scatter pool in `nature()`.
+static func farm_imported(key: String) -> PackedScene:
+	if not FARM_IMPORTED.has(key):
+		push_error("ModelLibrary: unknown farm-imported key '%s'" % key)
+		return null
+	return FARM_IMPORTED[key] as PackedScene
 
 
 static func piece_any(key: String) -> PackedScene:

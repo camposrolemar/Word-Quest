@@ -29,6 +29,7 @@ const SaveSystemScript := preload("res://scripts/autoload/save_system.gd")
 ## Headless tests: instantiated in-process.
 const SCENE_TREE_TESTS: Array = [
 	"res://scripts/tests/test_save_isolation.gd",
+	"res://scripts/tests/test_save_write_protection.gd",
 	"res://scripts/tests/validate_word_data.gd",
 	"res://scripts/tests/test_theme_components.gd",
 	"res://scripts/tests/test_progression_chain.gd",
@@ -37,6 +38,8 @@ const SCENE_TREE_TESTS: Array = [
 	"res://scripts/tests/test_replay_best_score.gd",
 	"res://scripts/tests/test_save_migration.gd",
 	"res://scripts/tests/test_player_position.gd",
+	"res://scripts/tests/test_async_save.gd",
+	"res://scripts/tests/test_road_gate_save_isolation.gd",
 	"res://scripts/tests/test_progression_persistence.gd",
 	"res://scripts/tests/test_all_sessions_playable.gd",
 	"res://scripts/tests/test_content_provenance.gd",
@@ -44,6 +47,8 @@ const SCENE_TREE_TESTS: Array = [
 	"res://scripts/tests/test_word_trail_progression.gd",
 	"res://scripts/tests/test_days_5_8_content.gd",
 	"res://scripts/tests/test_days_5_8_progression.gd",
+	"res://scripts/tests/test_progress_persistence_navigation.gd",
+	"res://scripts/tests/test_electrical_infrastructure.gd",
 ]
 
 ## Scene-driven tests: run as separate processes because they quit the live tree.
@@ -51,13 +56,19 @@ const SCENE_TESTS: Array = [
 	{"name": "test_title_navigation", "scene": "res://scenes/ui/test_navigation_harness.tscn", "frames": 900},
 	{"name": "test_title_input", "scene": "res://scenes/ui/test_title_input_harness.tscn", "frames": 900},
 	{"name": "test_character_selection", "scene": "res://scenes/ui/test_character_harness.tscn", "frames": 6000},
+	{"name": "test_character_journey_start", "scene": "res://scenes/ui/test_character_journey_harness.tscn", "frames": 6000},
+	{"name": "test_performance_lifecycle", "scene": "res://scenes/ui/test_performance_lifecycle_harness.tscn", "frames": 60000},
+	{"name": "test_joystick_magnitude", "scene": "res://scenes/ui/test_joystick_magnitude_harness.tscn", "frames": 60000},
+	{"name": "test_joystick_direction", "scene": "res://scenes/ui/test_joystick_direction_harness.tscn", "frames": 60000},
 	{"name": "test_3d_navigation", "scene": "res://scenes/ui/test_3d_navigation_harness.tscn", "frames": 3000},
 	{"name": "test_3d_touch_controls", "scene": "res://scenes/ui/test_3d_touch_harness.tscn", "frames": 3000},
-	{"name": "test_3d_camera", "scene": "res://scenes/ui/test_3d_camera_harness.tscn", "frames": 3000},
+	{"name": "test_3d_camera", "scene": "res://scenes/ui/test_3d_camera_harness.tscn", "frames": 9000},
 	{"name": "test_3d_nature_collision", "scene": "res://scenes/ui/test_3d_nature_collision_harness.tscn", "frames": 3000},
-	{"name": "test_road_block_gate", "scene": "res://scenes/gameplay/test_road_block_harness.tscn", "frames": 20000},
+	{"name": "test_road_block_gate", "scene": "res://scenes/gameplay/test_road_block_harness.tscn", "frames": 60000},
 	{"name": "test_3d_cold_spring_water", "scene": "res://scenes/ui/test_3d_cold_spring_water_harness.tscn", "frames": 6000},
 	{"name": "test_3d_fence_layout", "scene": "res://scenes/ui/test_3d_fence_harness.tscn", "frames": 1800},
+	{"name": "test_stair_landing_traversal", "scene": "res://scenes/ui/test_stair_landing_harness.tscn", "frames": 20000},
+	{"name": "test_philippine_farm", "scene": "res://scenes/tests/test_philippine_farm_harness.tscn", "frames": 3000},
 	{"name": "test_store_display", "scene": "res://scenes/tests/test_store_display_harness.tscn", "frames": 14000},
 	{"name": "test_gym_interior", "scene": "res://scenes/tests/test_gym_interior_harness.tscn", "frames": 14000},
 	{"name": "test_church", "scene": "res://scenes/tests/test_church_harness.tscn", "frames": 16000},
@@ -68,15 +79,33 @@ const SCENE_TESTS: Array = [
 	{"name": "test_session1_audio", "scene": "res://scenes/ui/test_session1_audio_harness.tscn", "frames": 2400},
 	{"name": "test_home_word_corner", "scene": "res://scenes/ui/test_home_word_corner_harness.tscn", "frames": 1200},
 	{"name": "test_word_corner_activity", "scene": "res://scenes/ui/test_word_corner_activity_harness.tscn", "frames": 1800},
+	{"name": "test_home_word_corner_learn", "scene": "res://scenes/ui/test_home_word_corner_learn_harness.tscn", "frames": 3600},
 	{"name": "test_learn_routing", "scene": "res://scenes/ui/test_learn_routing_harness.tscn", "frames": 1800},
 	{"name": "test_word_corner_explore", "scene": "res://scenes/ui/test_word_corner_explore_harness.tscn", "frames": 2400},
-	{"name": "test_word_corner_simulate", "scene": "res://scenes/ui/test_word_corner_simulate_harness.tscn", "frames": 3600},
+	{"name": "test_word_corner_simulate", "scene": "res://scenes/ui/test_word_corner_simulate_harness.tscn", "frames": 7200},
 	{"name": "test_word_corner_play", "scene": "res://scenes/ui/test_word_corner_play_harness.tscn", "frames": 4200},
 	{"name": "test_church_kindness_words", "scene": "res://scenes/tests/test_church_kindness_words_harness.tscn", "frames": 7200},
-	{"name": "test_safe_road_word_trail", "scene": "res://scenes/ui/test_safe_road_word_trail_harness.tscn", "frames": 4800},
+	{"name": "test_safe_road_word_trail", "scene": "res://scenes/ui/test_safe_road_word_trail_harness.tscn", "frames": 24000},
 	{"name": "test_safe_road_explore", "scene": "res://scenes/ui/test_safe_road_explore_harness.tscn", "frames": 4800},
+	{"name": "test_live_entry_road_fresh", "scene": "res://scenes/ui/test_live_entry_road_harness.tscn", "frames": 9000},
 	{"name": "test_safe_road_play", "scene": "res://scenes/ui/test_safe_road_play_harness.tscn", "frames": 7200},
 	{"name": "test_church_kindness_play", "scene": "res://scenes/ui/test_church_kindness_play_harness.tscn", "frames": 7200},
+	{"name": "test_farm_explore_signboards", "scene": "res://scenes/ui/test_farm_explore_signboards_harness.tscn", "frames": 4800},
+	{"name": "test_farm_simulate_mission", "scene": "res://scenes/ui/test_farm_simulate_mission_harness.tscn", "frames": 4800},
+	{"name": "test_farm_helper_challenge", "scene": "res://scenes/ui/test_farm_helper_challenge_harness.tscn", "frames": 7200},
+	{"name": "test_gym_word_badges", "scene": "res://scenes/ui/test_gym_word_badges_harness.tscn", "frames": 4800},
+	{"name": "test_gym_word_hunt", "scene": "res://scenes/ui/test_gym_word_hunt_harness.tscn", "frames": 7200},
+	{"name": "test_gym_kind_words", "scene": "res://scenes/ui/test_gym_kind_words_harness.tscn", "frames": 9000},
+	{"name": "test_gym_sentence_builder", "scene": "res://scenes/ui/test_gym_sentence_builder_harness.tscn", "frames": 7200},
+	{"name": "test_libuacan_word_cards", "scene": "res://scenes/ui/test_libuacan_word_cards_harness.tscn", "frames": 30000},
+	{"name": "test_school_word_cards", "scene": "res://scenes/ui/test_school_word_cards_harness.tscn", "frames": 30000},
+	{"name": "test_school_word_explore", "scene": "res://scenes/ui/test_school_word_explore_harness.tscn", "frames": 60000},
+	{"name": "test_school_word_simulate", "scene": "res://scenes/ui/test_school_word_simulate_harness.tscn", "frames": 60000},
+	{"name": "test_school_word_play", "scene": "res://scenes/ui/test_school_word_play_harness.tscn", "frames": 60000},
+	{"name": "test_libuacan_story_hunt", "scene": "res://scenes/ui/test_libuacan_story_hunt_harness.tscn", "frames": 9000},
+	{"name": "test_libuacan_lost_purse", "scene": "res://scenes/ui/test_libuacan_lost_purse_harness.tscn", "frames": 16000},
+	{"name": "test_libuacan_word_quest", "scene": "res://scenes/ui/test_libuacan_word_quest_harness.tscn", "frames": 16000},
+	{"name": "test_libuacan_story_hunt_explore", "scene": "res://scenes/ui/test_libuacan_story_hunt_explore_harness.tscn", "frames": 12000},
 	{"name": "test_safe_road_simulate", "scene": "res://scenes/ui/test_safe_road_simulate_harness.tscn", "frames": 7200},
 	{"name": "test_day1_activity", "scene": "res://scenes/ui/test_day1_harness.tscn", "frames": 900},
 	{"name": "test_word_trail_playthrough", "scene": "res://scenes/tests/WordTrailHarness.tscn", "frames": 12000},
@@ -86,6 +115,8 @@ const SCENE_TESTS: Array = [
 	{"name": "test_character_walk_states", "scene": "res://scenes/ui/test_character_walk_states_harness.tscn", "frames": 5000},
 	{"name": "test_character_jog", "scene": "res://scenes/ui/test_character_jog_harness.tscn", "frames": 6000},
 	{"name": "test_foot_alignment", "scene": "res://scenes/ui/test_foot_alignment_harness.tscn", "frames": 6000},
+	{"name": "test_camera_toggle", "scene": "res://scenes/ui/test_camera_toggle_harness.tscn", "frames": 3600},
+	{"name": "h1a_preview_cleanup", "scene": "res://scenes/ui/test_h1a_preview_cleanup_harness.tscn", "frames": 12000},
 ]
 
 var _results: Array[Dictionary] = []
@@ -95,6 +126,17 @@ var _run_dir: String = ""
 ## passes through: a guard here means a test that forgets its own still writes into this
 ## directory instead of anywhere else. Tests that open their own guard nest inside this one.
 var _save_guard: TestSaveGuard = null
+## Per-test production fingerprinting (approved hardening): snapshot before each test and
+## compare after, so a production-save change bisects to the exact label that caused it
+## instead of only surfacing in the final whole-suite integrity record.
+var _production_before_test: Dictionary = {}
+var _production_changed_during: String = ""
+## Selective batch (--test-range=<from>-<to>, 1-based over SCENE_TESTS). Empty
+## selection = full official suite, unchanged. Skipped tests are never recorded
+## as passed; _report() labels a selective outcome a batch result, not a suite.
+var _selective: bool = false
+var _scene_from: int = 1
+var _scene_to: int = 0
 
 
 func _initialize() -> void:
@@ -110,6 +152,38 @@ func _initialize() -> void:
 			+ "production save. Nothing was run and nothing was written."
 		)
 		return
+	# Optional selective batch: --test-range=<from>-<to> (1-based, inclusive)
+	# over SCENE_TESTS only, e.g. --test-range=45-62 resumes the scene tests an
+	# interrupted full run never reached. Without it the full suite runs as
+	# before. Malformed or out-of-bounds ranges abort before anything runs.
+	_selective = false
+	_scene_from = 1
+	_scene_to = SCENE_TESTS.size()
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--test-range="):
+			var range_text: String = arg.trim_prefix("--test-range=")
+			var parts: PackedStringArray = range_text.split("-")
+			if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
+				_abort("malformed --test-range='%s' (expected e.g. 45-62)." % range_text)
+				return
+			_scene_from = int(parts[0])
+			_scene_to = int(parts[1])
+			_selective = true
+	if _selective:
+		if _scene_from < 1 or _scene_to > SCENE_TESTS.size() or _scene_from > _scene_to:
+			_abort("--test-range=%d-%d is out of bounds (scene tests are 1..%d)." % [
+				_scene_from, _scene_to, SCENE_TESTS.size()])
+			return
+		var selected: Array[String] = []
+		for idx: int in range(_scene_from - 1, _scene_to):
+			selected.append(str(SCENE_TESTS[idx].get("name", "?")))
+		if selected.size() != _scene_to - _scene_from + 1:
+			_abort("internal selection mismatch (%d names for range %d-%d)." % [
+				selected.size(), _scene_from, _scene_to])
+			return
+		print("SELECTIVE MODE: running scene tests #%d-%d of %d only (%d selected): %s" % [
+			_scene_from, _scene_to, SCENE_TESTS.size(), selected.size(), ", ".join(selected)])
+		print("Headless tests and out-of-range scene tests are NOT RUN by this process and are not credited in its report.")
 	_run_dir = str(save_system.get("test_dir"))
 	print("save isolation: every write goes to '%s'" % _run_dir)
 	_save_guard = TestSaveGuard.new("suite")
@@ -118,14 +192,17 @@ func _initialize() -> void:
 		return
 	print("")
 
-	print("==================== HEADLESS TESTS ====================")
-	for path: String in SCENE_TREE_TESTS:
-		_run_scene_tree_test(path)
+	if _selective:
+		print("==================== HEADLESS TESTS (SKIPPED BY SELECTION) ====================")
+	else:
+		print("==================== HEADLESS TESTS ====================")
+		for path: String in SCENE_TREE_TESTS:
+			_run_scene_tree_test(path)
 	print("")
 
 	print("==================== SCENE TESTS ====================")
-	for entry: Dictionary in SCENE_TESTS:
-		_run_scene_test(entry)
+	for idx: int in range(_scene_from - 1, _scene_to):
+		_run_scene_test(SCENE_TESTS[idx])
 
 	_report()
 
@@ -175,6 +252,7 @@ func _run_scene_tree_test(path: String) -> void:
 		# treated as a failure rather than silently counted as a pass.
 		_record(label, false, "test script did not compile (no _failures counter)")
 		return
+	_note_production_before()
 	instance._initialize()
 	var failures: int = int(instance.get("_failures"))
 	_record(label, failures == 0, "%d failed assertion(s)" % failures)
@@ -182,6 +260,7 @@ func _run_scene_tree_test(path: String) -> void:
 	# leaks its root Window, two worlds, multiplayer interfaces and resource cache at exit.
 	# Free it explicitly so the runner's own shutdown is clean.
 	instance.free()
+	_check_production_during(label)
 
 
 func _run_scene_test(entry: Dictionary) -> void:
@@ -203,6 +282,7 @@ func _run_scene_test(entry: Dictionary) -> void:
 		"--",
 		"--test-save-dir=%s" % child_dir,
 	])
+	_note_production_before()
 	var output: Array = []
 	var code: int = OS.execute(GODOT_EXE, args, output, true)
 	# Godot exits 0 even when a script failed to compile, so the exit code alone is not
@@ -227,6 +307,7 @@ func _run_scene_test(entry: Dictionary) -> void:
 		print(combined)
 		print("    --- end child output ---")
 
+	_check_production_during(label)
 	if code != 0:
 		_record(label, false, "exit code %d" % code)
 		return
@@ -234,6 +315,29 @@ func _run_scene_test(entry: Dictionary) -> void:
 		_record(label, false, "%d engine error(s) during the run" % script_errors)
 		return
 	_record(label, true, "clean")
+
+
+func _production_snapshot() -> Dictionary:
+	return SaveSystemScript.fingerprint_file("user://word_quest_save.json")
+
+
+func _note_production_before() -> void:
+	_production_before_test = _production_snapshot()
+
+
+func _check_production_during(label: String) -> void:
+	var after: Dictionary = _production_snapshot()
+	if str(after) == str(_production_before_test):
+		return
+	if _production_changed_during.is_empty():
+		_production_changed_during = label
+	var ss: Node = root.get_node_or_null("SaveSystem")
+	var before_desc: String = "?"
+	var after_desc: String = "?"
+	if ss != null:
+		before_desc = str(ss.call("describe_fingerprint", _production_before_test))
+		after_desc = str(ss.call("describe_fingerprint", after))
+	print("    PRODUCTION SAVE CHANGED during %s (%s -> %s)" % [label, before_desc, after_desc])
 
 
 func _record(label: String, passed: bool, detail: String) -> void:
@@ -254,11 +358,16 @@ func _report() -> void:
 		# PHASE 7: the production file is re-measured after every test and must be identical.
 		var production_ok: bool = bool(save_system.call("production_untouched"))
 		print("   %s" % str(save_system.call("production_fingerprint_report")))
+		if not _production_changed_during.is_empty():
+			print("   production save first changed during: %s" % _production_changed_during)
 		_record(
 			"production_save_integrity",
 			production_ok,
 			"clean" if production_ok else "the player's production save changed during this run"
 		)
+	if _selective:
+		print("   selective batch: scene tests #%d-%d of %d; headless tests and earlier scene tests were not re-run and are not credited above." % [
+			_scene_from, _scene_to, SCENE_TESTS.size()])
 	var passed: int = 0
 	var failed: int = 0
 	print("")
@@ -273,11 +382,11 @@ func _report() -> void:
 	print("")
 	if failed == 0:
 		_remove_run_directory()
-		print("SUITE RESULT: PASS")
+		print("BATCH RESULT: PASS" if _selective else "SUITE RESULT: PASS")
 		quit(0)
 		return
 	print("   isolated test data kept for debugging: %s" % _run_dir)
-	print("SUITE RESULT: FAIL")
+	print("BATCH RESULT: FAIL" if _selective else "SUITE RESULT: FAIL")
 	quit(1)
 
 

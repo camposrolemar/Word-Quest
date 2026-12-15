@@ -1,8 +1,8 @@
 {
   ".opencode/opencode.json": {
-    "mtime": 1796551364.7128606,
-    "seen": 1796563665.311264,
-    "ast_hash": "d484728d05804940adb8578867b1e96f",
+    "mtime": 1797147933.473963,
+    "seen": 1797152108.845273,
+    "ast_hash": "0ec61c7972aa136ea55150e8fe7a8cef",
     "semantic_hash": ""
   },
   "data/challenges/session_1_home.json": {
@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1796490647.3038616,
-    "seen": 1796539281.5829513,
-    "ast_hash": "fb942d9c9b216d332400c1fcd5e3cbc6",
+    "mtime": 1796988623.481361,
+    "seen": 1796989535.560547,
+    "ast_hash": "2b745f905b59ce48b8017919994efc80",
     "semantic_hash": ""
   },
   "assets/fonts/OFL-Fredoka.txt": {
@@ -72,9 +72,9 @@
     "semantic_hash": ""
   },
   "docs/ASSET_INVENTORY.md": {
-    "mtime": 1793175683.1430159,
-    "seen": 1793204201.7005088,
-    "ast_hash": "e797da3b9e6ee7cd863aac0ab3bf3b65",
+    "mtime": 1796903040.5057106,
+    "seen": 1796907252.104705,
+    "ast_hash": "0af476242e3a4000c8e65307a1a1ddf8",
     "semantic_hash": ""
   },
   "docs/DECISION_RUN_ONLY_LOCOMOTION.md": {
@@ -123,12 +123,6 @@
     "mtime": 1791909760.7472925,
     "seen": 1793092427.4679391,
     "ast_hash": "2af33a7ffc02abe2350dc85c91d21340",
-    "semantic_hash": ""
-  },
-  "assets/art/backgrounds/char_select_bg.png": {
-    "mtime": 1791910118.8440406,
-    "seen": 1793092427.46794,
-    "ast_hash": "f789bf5aa92e7b4bb38695893229c392",
     "semantic_hash": ""
   },
   "assets/art/backgrounds/char_select_bg.svg": {
@@ -713,18 +707,6 @@
     "ast_hash": "2633ee7c7eb13d6abe9cfe9b36ae5552",
     "semantic_hash": ""
   },
-  "assets/models/nature/Bark_DeadTree.png": {
-    "mtime": 1721984286.0,
-    "seen": 1793092427.468054,
-    "ast_hash": "465cb57590fe9fdccdd122368bc2ea17",
-    "semantic_hash": ""
-  },
-  "assets/models/nature/Bark_DeadTree_Normal.png": {
-    "mtime": 1721984302.0,
-    "seen": 1793092427.468055,
-    "ast_hash": "a40bc2c9d62774a7a7c481d4f84f9961",
-    "semantic_hash": ""
-  },
   "assets/models/nature/Bark_NormalTree.png": {
     "mtime": 1721984316.0,
     "seen": 1793092427.4680562,
@@ -996,9 +978,9 @@
     "semantic_hash": ""
   },
   "assets/audio/session1/LICENSE.txt": {
-    "mtime": 1793329121.9776907,
-    "seen": 1793340457.0609448,
-    "ast_hash": "9311daba2335c3aff265264ba29850d0",
+    "mtime": 1796966854.5607958,
+    "seen": 1796966972.5479708,
+    "ast_hash": "19082ee24a75980baf74b670613b58e2",
     "semantic_hash": ""
   },
   "assets/audio/session1/sfx/activity_complete.ogg": {
@@ -1104,9 +1086,9 @@
     "semantic_hash": ""
   },
   "data/sessions/day_2_road.json": {
-    "mtime": 1794105119.6884584,
-    "seen": 1794123204.472214,
-    "ast_hash": "c30da1b21480ec0632967f24b86a31a6",
+    "mtime": 1797057315.2750654,
+    "seen": 1797059538.2788298,
+    "ast_hash": "7e098f31b939191e4e71893f035c203f",
     "semantic_hash": ""
   },
   "data/sessions/day_3_church.json": {
@@ -1122,15 +1104,15 @@
     "semantic_hash": ""
   },
   "data/sessions/day_7_libuacan_cold_spring.json": {
-    "mtime": 1794122442.1766248,
-    "seen": 1794123204.4722211,
-    "ast_hash": "64fd701d19202a5c0b33a6101eb321ce",
+    "mtime": 1796897956.5170722,
+    "seen": 1796899033.8295748,
+    "ast_hash": "39886455487ccdbc1350185cfce8ce66",
     "semantic_hash": ""
   },
   "data/sessions/day_8_school.json": {
-    "mtime": 1794122487.2459085,
-    "seen": 1794123204.4722226,
-    "ast_hash": "103528ed91ad08d5ac51087740d06636",
+    "mtime": 1796948072.8962686,
+    "seen": 1796951142.872995,
+    "ast_hash": "98f4c5bd85e605687ca522916e88b6e6",
     "semantic_hash": ""
   },
   "data/challenges/session_5_farm.json": {
@@ -1146,15 +1128,15 @@
     "semantic_hash": ""
   },
   "data/sessions/day_5_farm.json": {
-    "mtime": 1794124591.908394,
-    "seen": 1794231025.747101,
-    "ast_hash": "87f531e6c941eba7cce83ba0253c5a4e",
+    "mtime": 1796735709.3779151,
+    "seen": 1796742978.1533475,
+    "ast_hash": "7037b540e73f440360bac53a2bf74082",
     "semantic_hash": ""
   },
   "data/sessions/day_6_gymnasium.json": {
-    "mtime": 1794124591.903694,
-    "seen": 1794231025.7471042,
-    "ast_hash": "4e45bfe728ace4c1cfb8da4f5e1e66ea",
+    "mtime": 1796833168.5495498,
+    "seen": 1796834634.587481,
+    "ast_hash": "54f9de7059aa76b2b2551731cf0be49e",
     "semantic_hash": ""
   },
   "assets/art/ui/maglambing_app_icon.png": {
@@ -1307,306 +1289,6 @@
     "ast_hash": "222abfc78f78cb409e3c88fedd9fedb8",
     "semantic_hash": ""
   },
-  "--out/boy_run_front_three_quarter_00.png": {
-    "mtime": 1796400883.3897686,
-    "seen": 1796481911.1798983,
-    "ast_hash": "92b38bd82dddec3535004a2f4234ae26",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_front_three_quarter_01.png": {
-    "mtime": 1796400883.7042441,
-    "seen": 1796481911.179901,
-    "ast_hash": "e6da9f7270c2e1312d252605832374d4",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_front_three_quarter_02.png": {
-    "mtime": 1796400883.979839,
-    "seen": 1796481911.1799026,
-    "ast_hash": "e539de45d407701f70e4845a443d92ac",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_front_three_quarter_03.png": {
-    "mtime": 1796400884.29839,
-    "seen": 1796481911.179904,
-    "ast_hash": "b49dbae1abfe015dfc9a4e4ed6b875f7",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_front_three_quarter_04.png": {
-    "mtime": 1796400884.6115842,
-    "seen": 1796481911.1799061,
-    "ast_hash": "d9ef97679968884814a7e73fd9286343",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_front_three_quarter_05.png": {
-    "mtime": 1796400884.940279,
-    "seen": 1796481911.1799076,
-    "ast_hash": "67bb8a6dee16aa114f60cabebe13ef79",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_front_three_quarter_06.png": {
-    "mtime": 1796400885.2709525,
-    "seen": 1796481911.1799092,
-    "ast_hash": "f15f95de28303f5eba6c815a837f2d9d",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_front_three_quarter_07.png": {
-    "mtime": 1796400885.5781524,
-    "seen": 1796481911.1799104,
-    "ast_hash": "a52e3825f542abcd4480f21218813463",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_rear_three_quarter_00.png": {
-    "mtime": 1796400880.6967027,
-    "seen": 1796481911.1799119,
-    "ast_hash": "c3d86a6b69465e4b439eda28f5bf60fd",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_rear_three_quarter_01.png": {
-    "mtime": 1796400881.059021,
-    "seen": 1796481911.1799135,
-    "ast_hash": "0a8aea95aee91e9acc09232f8f9657b9",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_rear_three_quarter_02.png": {
-    "mtime": 1796400881.4038994,
-    "seen": 1796481911.1799147,
-    "ast_hash": "83d957622eb5fd7def01ac5f5efbde19",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_rear_three_quarter_03.png": {
-    "mtime": 1796400881.748455,
-    "seen": 1796481911.1799161,
-    "ast_hash": "64c36532af16a17f96c282a47fa004d4",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_rear_three_quarter_04.png": {
-    "mtime": 1796400882.078704,
-    "seen": 1796481911.1799176,
-    "ast_hash": "ef4ee8c138bf201d609309e4a31be824",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_rear_three_quarter_05.png": {
-    "mtime": 1796400882.4139364,
-    "seen": 1796481911.179919,
-    "ast_hash": "9a7d0d6ebfc4907efcb42859a473ad74",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_rear_three_quarter_06.png": {
-    "mtime": 1796400882.7375102,
-    "seen": 1796481911.179921,
-    "ast_hash": "1ea00eaf80b3195fbe200e21295dc7fb",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_rear_three_quarter_07.png": {
-    "mtime": 1796400883.087526,
-    "seen": 1796481911.179922,
-    "ast_hash": "b3818dd9570f15401bf2c16dbae4f62f",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_side_00.png": {
-    "mtime": 1796400878.174205,
-    "seen": 1796481911.1799238,
-    "ast_hash": "3264583cccea3dbc26867217d3a239cb",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_side_01.png": {
-    "mtime": 1796400878.4848428,
-    "seen": 1796481911.179925,
-    "ast_hash": "d8ed3039dbd574b7ddf9aa04e0322b63",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_side_02.png": {
-    "mtime": 1796400878.8187838,
-    "seen": 1796481911.1799262,
-    "ast_hash": "0f850895c03aa76a06d196ce6e18c224",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_side_03.png": {
-    "mtime": 1796400879.1294656,
-    "seen": 1796481911.1799273,
-    "ast_hash": "26b4369860aec829ec3cc09c7439fea8",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_side_04.png": {
-    "mtime": 1796400879.4480805,
-    "seen": 1796481911.1799285,
-    "ast_hash": "79569be2a620cbcad93c248178dd7d8c",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_side_05.png": {
-    "mtime": 1796400879.7392924,
-    "seen": 1796481911.1799302,
-    "ast_hash": "650b5fcca3bd50697d307f626c2ee117",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_side_06.png": {
-    "mtime": 1796400880.0511265,
-    "seen": 1796481911.1799316,
-    "ast_hash": "20182d4420f16cf63e9f2ecc280c668f",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_side_07.png": {
-    "mtime": 1796400880.3793006,
-    "seen": 1796481911.1799328,
-    "ast_hash": "2570ed5bd25e050cf68a45b9093b3648",
-    "semantic_hash": ""
-  },
-  "--out/boy_run_stopped_side_00.png": {
-    "mtime": 1796400887.5249517,
-    "seen": 1796481911.1799345,
-    "ast_hash": "d4ed6bf094ed4dd33117486da11a86ea",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_front_three_quarter_00.png": {
-    "mtime": 1796400899.8407822,
-    "seen": 1796481911.1799357,
-    "ast_hash": "0c6a63b83bf75df7286b00dad3ff86ad",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_front_three_quarter_01.png": {
-    "mtime": 1796400900.145456,
-    "seen": 1796481911.1799376,
-    "ast_hash": "9257a2a4c1c1dac0d89acdd30bdc4832",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_front_three_quarter_02.png": {
-    "mtime": 1796400900.4922361,
-    "seen": 1796481911.179939,
-    "ast_hash": "2c501e4598fe8680829a2df835f8bca1",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_front_three_quarter_03.png": {
-    "mtime": 1796400900.791872,
-    "seen": 1796481911.1799405,
-    "ast_hash": "30575d7bb30b797ca1c0415e94223586",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_front_three_quarter_04.png": {
-    "mtime": 1796400901.1104524,
-    "seen": 1796481911.1799417,
-    "ast_hash": "f543d0b3a8724f93d94d4577a9c7d8fc",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_front_three_quarter_05.png": {
-    "mtime": 1796400901.4136467,
-    "seen": 1796481911.179943,
-    "ast_hash": "5449d31812e64815689eb1fd9439bf8f",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_front_three_quarter_06.png": {
-    "mtime": 1796400901.7367609,
-    "seen": 1796481911.1799445,
-    "ast_hash": "d1f7cc3679644061f921e19b093fdeae",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_front_three_quarter_07.png": {
-    "mtime": 1796400902.0525832,
-    "seen": 1796481911.1799457,
-    "ast_hash": "53d615401d59b1c50056f4181d432004",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_rear_three_quarter_00.png": {
-    "mtime": 1796400897.1449103,
-    "seen": 1796481911.179947,
-    "ast_hash": "23325183870e179728f311369fc57273",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_rear_three_quarter_01.png": {
-    "mtime": 1796400897.50819,
-    "seen": 1796481911.1799483,
-    "ast_hash": "f276cadba1f2870193602531a1f9ded0",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_rear_three_quarter_02.png": {
-    "mtime": 1796400897.8688416,
-    "seen": 1796481911.1799495,
-    "ast_hash": "608c9140c605ba281267dcde5aa64aaa",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_rear_three_quarter_03.png": {
-    "mtime": 1796400898.2083662,
-    "seen": 1796481911.179951,
-    "ast_hash": "6425db115f237cd83fc3436dd64c1862",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_rear_three_quarter_04.png": {
-    "mtime": 1796400898.548278,
-    "seen": 1796481911.1799524,
-    "ast_hash": "63c6ba251f719eb5ac749e5c7cfc16e3",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_rear_three_quarter_05.png": {
-    "mtime": 1796400898.878677,
-    "seen": 1796481911.1799538,
-    "ast_hash": "7450c008b50090796e435145f65b5626",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_rear_three_quarter_06.png": {
-    "mtime": 1796400899.1914344,
-    "seen": 1796481911.1799552,
-    "ast_hash": "6ebd91530e306e975aa4748428eb5689",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_rear_three_quarter_07.png": {
-    "mtime": 1796400899.5221682,
-    "seen": 1796481911.1799564,
-    "ast_hash": "1f89e87c0dbd27d5590bc39cbd90440a",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_side_00.png": {
-    "mtime": 1796400894.5943103,
-    "seen": 1796481911.179958,
-    "ast_hash": "bc1904d195d9b41cd7ed00d5c5c269ba",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_side_01.png": {
-    "mtime": 1796400894.9138546,
-    "seen": 1796481911.1799593,
-    "ast_hash": "86d8daf7519e50a3888ecea8e33060e2",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_side_02.png": {
-    "mtime": 1796400895.2143357,
-    "seen": 1796481911.1799607,
-    "ast_hash": "14164d00ea7a07926be779e611e45f93",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_side_03.png": {
-    "mtime": 1796400895.521144,
-    "seen": 1796481911.1799622,
-    "ast_hash": "b0a702cd13b12198fcaf659efabc7c71",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_side_04.png": {
-    "mtime": 1796400895.810686,
-    "seen": 1796481911.1799636,
-    "ast_hash": "65cc99fc482f0bed365570bc30599d7a",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_side_05.png": {
-    "mtime": 1796400896.1403544,
-    "seen": 1796481911.1799653,
-    "ast_hash": "78930d33a82eae9a43d3b542cc3eae1e",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_side_06.png": {
-    "mtime": 1796400896.4811988,
-    "seen": 1796481911.1799667,
-    "ast_hash": "a27603008e4062ef0773c205f1f76824",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_side_07.png": {
-    "mtime": 1796400896.797316,
-    "seen": 1796481911.1799684,
-    "ast_hash": "e12cfc4901f5736344f1bef91e0b1637",
-    "semantic_hash": ""
-  },
-  "--out/girl_run_stopped_side_00.png": {
-    "mtime": 1796400904.017487,
-    "seen": 1796481911.1799698,
-    "ast_hash": "b47656684bc8400a2dec882c04b11ba7",
-    "semantic_hash": ""
-  },
   "addons/beckett/templates/platformer-2d/template.json": {
     "mtime": 1796551092.349244,
     "seen": 1796563665.311275,
@@ -1635,6 +1317,1536 @@
     "mtime": 1796551527.0263321,
     "seen": 1796563665.3184462,
     "ast_hash": "21016b60588367bdbe9c81da75486d1a",
+    "semantic_hash": ""
+  },
+  "assets/models/nature/BambooClump_Vinish_bamboo.jpg": {
+    "mtime": 1796659574.2289183,
+    "seen": 1796659629.6973279,
+    "ast_hash": "13b4f709b10a5f550ba0320f9ff6d982",
+    "semantic_hash": ""
+  },
+  "assets/models/nature/BambooClump_Vinish_bamboo_normal.jpg": {
+    "mtime": 1796659574.3078005,
+    "seen": 1796659629.6973324,
+    "ast_hash": "030a15a118246a72e5bb571853052c3c",
+    "semantic_hash": ""
+  },
+  "assets/models/nature/BambooClump_Vinish_bleaves.png": {
+    "mtime": 1796659574.3856442,
+    "seen": 1796659629.6973345,
+    "ast_hash": "5cfccbdaec5d5be426c07750ac208f52",
+    "semantic_hash": ""
+  },
+  "assets/models/nature/BambooClump_Vinish_soil.jpg": {
+    "mtime": 1796659574.521494,
+    "seen": 1796659629.6973364,
+    "ast_hash": "06baad57354fd7956e87c9f8756d6666",
+    "semantic_hash": ""
+  },
+  "assets/models/nature/BambooClump_Vinish_soil_normal.jpg": {
+    "mtime": 1796659574.5957613,
+    "seen": 1796659629.6973388,
+    "ast_hash": "9888ea235459b71bcde2f06fbdc0b542",
+    "semantic_hash": ""
+  },
+  "assets/models/nature/BananaPlant_Vinish_bleaf.png": {
+    "mtime": 1796659574.8622289,
+    "seen": 1796659629.6973414,
+    "ast_hash": "a70306ad0da1e1772eb0dc49348e2833",
+    "semantic_hash": ""
+  },
+  "assets/models/nature/BananaPlant_Vinish_bstem.jpg": {
+    "mtime": 1796659574.731385,
+    "seen": 1796659629.6973438,
+    "ast_hash": "f164ec90e49333158d0993273e7a1fd4",
+    "semantic_hash": ""
+  },
+  "assets/models/nature/BananaPlant_Vinish_bstem_normal.jpg": {
+    "mtime": 1796659574.7978587,
+    "seen": 1796659629.6973462,
+    "ast_hash": "b5b30b3bc372cbbd12b3af9845c445ec",
+    "semantic_hash": ""
+  },
+  "assets/models/nature/CoconutPalm_Vinish_crown.jpg": {
+    "mtime": 1796659575.3614228,
+    "seen": 1796659629.6980278,
+    "ast_hash": "673a4c6ddbc6a010dc192f419572b060",
+    "semantic_hash": ""
+  },
+  "assets/models/nature/CoconutPalm_Vinish_crown_normal.jpg": {
+    "mtime": 1796659575.5036974,
+    "seen": 1796659629.69803,
+    "ast_hash": "e194bc3686bfd83b424350eeba3a66db",
+    "semantic_hash": ""
+  },
+  "assets/models/nature/CoconutPalm_Vinish_frond.png": {
+    "mtime": 1796659575.6567597,
+    "seen": 1796659629.6980317,
+    "ast_hash": "312c833fa9fef2f12d76234d16ddcdbc",
+    "semantic_hash": ""
+  },
+  "assets/models/nature/CoconutPalm_Vinish_frondDry.png": {
+    "mtime": 1796659575.8050091,
+    "seen": 1796659629.6980329,
+    "ast_hash": "40c5ee949b3a6740e0859c02e53744f5",
+    "semantic_hash": ""
+  },
+  "assets/models/nature/CoconutPalm_Vinish_husk.jpg": {
+    "mtime": 1796659575.9542792,
+    "seen": 1796659629.698035,
+    "ast_hash": "3d8de1e5ccaf0d799d51f44c4598f812",
+    "semantic_hash": ""
+  },
+  "assets/models/nature/CoconutPalm_Vinish_husk_normal.jpg": {
+    "mtime": 1796659576.0268216,
+    "seen": 1796659629.6980367,
+    "ast_hash": "e50a461d1666c5bae382221328b5e2c6",
+    "semantic_hash": ""
+  },
+  "assets/models/nature/CoconutPalm_Vinish_palmBark.jpg": {
+    "mtime": 1796659575.0597105,
+    "seen": 1796659629.6980388,
+    "ast_hash": "1b7b1e03afd07e43e5936bd5b35a60e4",
+    "semantic_hash": ""
+  },
+  "assets/models/nature/CoconutPalm_Vinish_palmBark_normal.jpg": {
+    "mtime": 1796659575.210431,
+    "seen": 1796659629.6980405,
+    "ast_hash": "80a4a3fd70ee679e2d70a942be916f92",
+    "semantic_hash": ""
+  },
+  "docs/PHASE3_PERFORMANCE_REPORT.md": {
+    "mtime": 1796716240.0722723,
+    "seen": 1796720536.5165315,
+    "ast_hash": "8daebdd9c8b04d8747bf070d9757a336",
+    "semantic_hash": ""
+  },
+  "docs/PHASE3_1_PERFORMANCE_REPORT.md": {
+    "mtime": 1796720582.6877067,
+    "seen": 1796724298.9785845,
+    "ast_hash": "6c87e32ad0b28235b2e7a858a432105b",
+    "semantic_hash": ""
+  },
+  "docs/PHASE3_2_PERFORMANCE_REPORT.md": {
+    "mtime": 1796724330.108323,
+    "seen": 1796729881.1042984,
+    "ast_hash": "4af8554e1910ab4df39f62986b1ddd9b",
+    "semantic_hash": ""
+  },
+  "docs/PHASE3_3_ANDROID_VALIDATION_REPORT.md": {
+    "mtime": 1796729905.8427534,
+    "seen": 1796730258.4295328,
+    "ast_hash": "3f3c8c850821a15675b36842a138cd1e",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_a.wav": {
+    "mtime": 1796966892.3723588,
+    "seen": 1796966972.6690292,
+    "ast_hash": "556cc48113dd8b390ed57fc48280ef27",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_bag.wav": {
+    "mtime": 1796966892.3891146,
+    "seen": 1796966972.6690373,
+    "ast_hash": "a3166b53515d4eb61dd9c96f372954d5",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_book.wav": {
+    "mtime": 1796966892.3971958,
+    "seen": 1796966972.6690404,
+    "ast_hash": "b41beef71e7523520e3462d2ad492625",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_door.wav": {
+    "mtime": 1796966892.4140673,
+    "seen": 1796966972.6690483,
+    "ast_hash": "ea04cf36e09422ed4e063a2e97028e7f",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_go.wav": {
+    "mtime": 1796966892.423315,
+    "seen": 1796966972.669052,
+    "ast_hash": "138a718513d2dcf8be389547570bfa38",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_here.wav": {
+    "mtime": 1796966892.4396436,
+    "seen": 1796966972.6690593,
+    "ast_hash": "617db9f3d71f0d0c68189ebf57839d45",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_i.wav": {
+    "mtime": 1796966892.4476442,
+    "seen": 1796966972.6690633,
+    "ast_hash": "eb6cb97add310100d95725fced8780be",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_is.wav": {
+    "mtime": 1796966892.454945,
+    "seen": 1796966972.6690683,
+    "ast_hash": "50c31999a976199a783ae8f1472913fb",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_it.wav": {
+    "mtime": 1796966892.462585,
+    "seen": 1796966972.6690714,
+    "ast_hash": "628f394cadb1f33bd7072b1a25282b3e",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_red.wav": {
+    "mtime": 1796966892.4696145,
+    "seen": 1796966972.6690748,
+    "ast_hash": "7ef4d64d10911807cc315549c36b55c5",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_room.wav": {
+    "mtime": 1796966892.4781756,
+    "seen": 1796966972.6690774,
+    "ast_hash": "ce05ed4eaa34911812af1f6b50a24075",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_the.wav": {
+    "mtime": 1796966892.494861,
+    "seen": 1796966972.6690848,
+    "ast_hash": "f1bb8ae87fbf44b2fc00cd67e01072c0",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_to.wav": {
+    "mtime": 1796966892.5101051,
+    "seen": 1796966972.6690931,
+    "ast_hash": "cad2c5f3342750f14d332c73b6177d5f",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_toy.wav": {
+    "mtime": 1796966892.516659,
+    "seen": 1796966972.669097,
+    "ast_hash": "b0ef7e57151c832d7c047c9bd1c1d760",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/sentence_i_go_to_the_door.wav": {
+    "mtime": 1796883413.6081126,
+    "seen": 1796884205.8795218,
+    "ast_hash": "15de6dd5d7fd2ca4fd0db540f556905f",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/sentence_i_go_to_the_room.wav": {
+    "mtime": 1796883413.6371663,
+    "seen": 1796884205.8795247,
+    "ast_hash": "6f01ca6aafda054ca3b98a08e727e24d",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/sentence_it_is_a_bag.wav": {
+    "mtime": 1796883413.6596713,
+    "seen": 1796884205.8795264,
+    "ast_hash": "f19ff1a65c9289994139e588a6cb73c8",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/sentence_it_is_a_book.wav": {
+    "mtime": 1796883413.681699,
+    "seen": 1796884205.8795276,
+    "ast_hash": "cd6f1a063d1c624f5c53922ab28801dd",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/sentence_it_is_a_toy.wav": {
+    "mtime": 1796883413.7036827,
+    "seen": 1796884205.8795295,
+    "ast_hash": "a3d71590976bdbc3b0d9c8d51bc0e86c",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/sentence_the_bag_is_here.wav": {
+    "mtime": 1796883413.733615,
+    "seen": 1796884205.8795316,
+    "ast_hash": "a52dca02fbc2f500c31395260a8d4bb9",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/sentence_the_bag_is_red.wav": {
+    "mtime": 1796883413.76342,
+    "seen": 1796884205.8795328,
+    "ast_hash": "c784176b08d0e590ebb06ebfe1cda004",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/sentence_the_book_is_here.wav": {
+    "mtime": 1796883413.7914789,
+    "seen": 1796884205.8795345,
+    "ast_hash": "5d12dfe3bba4afadd4f0db6049b7edad",
+    "semantic_hash": ""
+  },
+  "scripts/tools/generate_simulate_word_clips.ps1": {
+    "mtime": 1796888335.0752769,
+    "seen": 1796891026.076656,
+    "ast_hash": "8c6df8ccfebf3de01c32e80e1194aaac",
+    "semantic_hash": ""
+  },
+  "scripts/tools/process_simulate_word_clips.py": {
+    "mtime": 1796966828.9773085,
+    "seen": 1796966972.531932,
+    "ast_hash": "804b082f65b27a4ca33cc706df54c362",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_and.wav": {
+    "mtime": 1796966892.3804417,
+    "seen": 1796966972.6690338,
+    "ast_hash": "9b812b82e9a27d3bd3d5c9da0c5d7dbc",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_said.wav": {
+    "mtime": 1796966892.4875977,
+    "seen": 1796966972.669081,
+    "ast_hash": "64c505f18856d8bef1d0acfaae95b21c",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_was.wav": {
+    "mtime": 1796966892.5258336,
+    "seen": 1796966972.6691008,
+    "ast_hash": "ac163c91b1d808ec8634e6e293e045c8",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_we.wav": {
+    "mtime": 1796966892.5323408,
+    "seen": 1796966972.6691053,
+    "ast_hash": "ee48077fc3254000502870a5248af83d",
+    "semantic_hash": ""
+  },
+  "assets/models/story_props/cottage_creativetrio_Diffuse_palette_2.jpg": {
+    "mtime": 1796902841.3578196,
+    "seen": 1796907252.1378841,
+    "ast_hash": "0d623d648e0da6b64db7a81094a7e931",
+    "semantic_hash": ""
+  },
+  "assets/models/story_props/hoe_creativetrio_House_Props_Diffuse.png": {
+    "mtime": 1796902841.9209101,
+    "seen": 1796907252.1378872,
+    "ast_hash": "184e06de152b44dc2bcdbd6989c701aa",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_can.wav": {
+    "mtime": 1796966892.4067576,
+    "seen": 1796966972.6690445,
+    "ast_hash": "983714b908465d415527470068231aeb",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_help.wav": {
+    "mtime": 1796966892.4312499,
+    "seen": 1796966972.6690555,
+    "ast_hash": "fc85182391cfeee65d13026c45f888ef",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice_simulate/word_they.wav": {
+    "mtime": 1796966892.5018797,
+    "seen": 1796966972.6690884,
+    "ast_hash": "dc731d5266d0da1ab610f1ea09c8fc5b",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/.oxlintrc.json": {
+    "mtime": 1796912291.223443,
+    "seen": 1796915429.7349179,
+    "ast_hash": "029f4905006c1fffd96bc863e2d98d3e",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/package.json": {
+    "mtime": 1796912359.732293,
+    "seen": 1796915429.7349207,
+    "ast_hash": "1396deaa75abe5ed994d6cb68748e119",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/App.tsx": {
+    "mtime": 1796916103.2371733,
+    "seen": 1796924726.6915684,
+    "ast_hash": "995aec1391500044efd7c4a7d7a9c898",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/components/charts.tsx": {
+    "mtime": 1796916454.4624054,
+    "seen": 1796924726.691572,
+    "ast_hash": "39c4dd928835e4600b03eab0f9c3555a",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/components/layout/AppShell.tsx": {
+    "mtime": 1796912495.0627499,
+    "seen": 1796915429.7349277,
+    "ast_hash": "6c93c90b467e200191067f70a76d80f6",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/components/layout/Header.tsx": {
+    "mtime": 1796915328.405799,
+    "seen": 1796915429.7349293,
+    "ast_hash": "0feebf1e3d3b9da680f0cf3286a683c1",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/components/layout/Sidebar.tsx": {
+    "mtime": 1796913662.4097626,
+    "seen": 1796915429.7349317,
+    "ast_hash": "39f2721d4d1e1cc7f7135342e6a4639a",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/components/ui.tsx": {
+    "mtime": 1796916454.4609048,
+    "seen": 1796924726.693112,
+    "ast_hash": "606fdd08672fc3b1b297104687b0955b",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/data/locations.ts": {
+    "mtime": 1796916465.2349544,
+    "seen": 1796924726.6931167,
+    "ast_hash": "894de40b288340b0f4b513c3bef51a96",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/data/mockApi.ts": {
+    "mtime": 1796914621.1267457,
+    "seen": 1796915429.734938,
+    "ast_hash": "57ef29af66159542254c7b6c48198dd0",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/data/mockData.ts": {
+    "mtime": 1796914599.9359472,
+    "seen": 1796915429.7349393,
+    "ast_hash": "234c040c043e9420ead644ed783ab40d",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/data/tonyoSave.ts": {
+    "mtime": 1796914941.8944342,
+    "seen": 1796915429.7349412,
+    "ast_hash": "ce54ab7fd38306f85053b10c80fd53b2",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/data/wordCatalog.ts": {
+    "mtime": 1796913817.2150447,
+    "seen": 1796915429.7349427,
+    "ast_hash": "17e6b9505c53d6f9452bfcc2d8e40766",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/hooks/useAsync.ts": {
+    "mtime": 1796912410.1396785,
+    "seen": 1796915429.7349446,
+    "ast_hash": "32c7f46cd6ebb0c36462240c99f05cdc",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/hooks/useHashRoute.ts": {
+    "mtime": 1796915359.0205438,
+    "seen": 1796915429.734946,
+    "ast_hash": "14f578d2880b0d4d72d96e14dfdf1d8f",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/main.tsx": {
+    "mtime": 1796912678.9468274,
+    "seen": 1796915429.7349482,
+    "ast_hash": "4580e3df12251d93049157e6f79254d7",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/pages/ActivityPage.tsx": {
+    "mtime": 1796916454.5145595,
+    "seen": 1796924726.6954715,
+    "ast_hash": "84f5063eebad2679ba4b3cb54281af73",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/pages/ClassesPage.tsx": {
+    "mtime": 1796914786.1245584,
+    "seen": 1796915429.7349515,
+    "ast_hash": "1352ea609b52a167173be8678eac3376",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/pages/LearnerDetailPage.tsx": {
+    "mtime": 1796914747.7989016,
+    "seen": 1796915429.7349532,
+    "ast_hash": "3b37cb7b4447b58da161dcbe792e605c",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/pages/LearnersPage.tsx": {
+    "mtime": 1796914699.2369204,
+    "seen": 1796915429.7349553,
+    "ast_hash": "e7a55bac5cf55e669473d621f11c4bd3",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/pages/LoginPage.tsx": {
+    "mtime": 1796916955.3594298,
+    "seen": 1796924726.6968813,
+    "ast_hash": "b178045dbf34ec543f880388c10e8ee0",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/pages/OverviewPage.tsx": {
+    "mtime": 1796917364.0044749,
+    "seen": 1796924726.6968865,
+    "ast_hash": "b3aedcdaa2d79993212ed9994ceb1ce0",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/pages/ProgressPage.tsx": {
+    "mtime": 1796916454.5429797,
+    "seen": 1796924726.6968899,
+    "ast_hash": "cedb1edcce66377205b6847b52560b1d",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/pages/ReportsPage.tsx": {
+    "mtime": 1796914676.165267,
+    "seen": 1796915429.7349632,
+    "ast_hash": "56d72030690c5451c3b97edd7acb5e65",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/pages/SettingsPage.tsx": {
+    "mtime": 1796915342.8869116,
+    "seen": 1796915429.7349648,
+    "ast_hash": "684ff1c82221128f305e8dc74c3af98d",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/pages/WordsPage.tsx": {
+    "mtime": 1796916454.5145595,
+    "seen": 1796924726.6977391,
+    "ast_hash": "f93ac2648de3753ea30b85a9bef7cff9",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/state/AppContext.tsx": {
+    "mtime": 1796915288.9379046,
+    "seen": 1796915429.734968,
+    "ast_hash": "efeeb2b9fa99cb6c221965c0ff32b639",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/types/index.ts": {
+    "mtime": 1796914599.9359472,
+    "seen": 1796915429.7349696,
+    "ast_hash": "6f292340628d143a9f05d8d3dfc02580",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/utils/csv.ts": {
+    "mtime": 1796912410.118047,
+    "seen": 1796915429.7349718,
+    "ast_hash": "f6e983ac0d6160435a68c3f91ac9e752",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/utils/format.ts": {
+    "mtime": 1796912410.118047,
+    "seen": 1796915429.7349737,
+    "ast_hash": "0994a59bc5f83e05ff6ec8651dd876ca",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/tsconfig.app.json": {
+    "mtime": 1796912291.3070805,
+    "seen": 1796915429.7349756,
+    "ast_hash": "5f2dafd737dea8a4ddcbb10f5113ac5a",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/tsconfig.json": {
+    "mtime": 1796912291.329837,
+    "seen": 1796915429.7349772,
+    "ast_hash": "a3d39fa780ebff65444de257f291ce6c",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/tsconfig.node.json": {
+    "mtime": 1796912291.3487792,
+    "seen": 1796915429.7349792,
+    "ast_hash": "f9cb81ddcea69ffdab672fc8c48dca66",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/vite.config.ts": {
+    "mtime": 1796912291.9059486,
+    "seen": 1796915429.7349806,
+    "ast_hash": "5d54447744c19ccd28638a5c668d15ea",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/README.md": {
+    "mtime": 1796916963.4736428,
+    "seen": 1796924726.707655,
+    "ast_hash": "b6968d33f39b38a75d737cbb32661f61",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/index.html": {
+    "mtime": 1796916103.238685,
+    "seen": 1796924726.7076588,
+    "ast_hash": "12081f87f94b2c0a8547e4662e954b9e",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/DEFECTS.md": {
+    "mtime": 1796914941.8944342,
+    "seen": 1796915429.7406313,
+    "ast_hash": "dfdf41816da8c55409634df80c8c15b1",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/public/favicon.svg": {
+    "mtime": 1796912291.5863512,
+    "seen": 1796915429.7818117,
+    "ast_hash": "7e840862161341271697daa99a40d76b",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/public/icons.svg": {
+    "mtime": 1796912291.6650836,
+    "seen": 1796915429.7818143,
+    "ast_hash": "3b4fcfcf393eca4d264dca4a4663bc37",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/1440_desktop_01-overview_default.png": {
+    "mtime": 1796913110.7874744,
+    "seen": 1796915429.7818162,
+    "ast_hash": "ac112e7fe3c8662ace7d1a2777d7837d",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/1440_desktop_02-classes_default.png": {
+    "mtime": 1796912937.131488,
+    "seen": 1796915429.7818196,
+    "ast_hash": "faf8424d29b39397d4c9acfef03410e3",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/1440_desktop_03-learners_default.png": {
+    "mtime": 1796913047.3355083,
+    "seen": 1796915429.781823,
+    "ast_hash": "422fa83d1775dd604b077632885ecad8",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/1440_desktop_04-learner-profile_default.png": {
+    "mtime": 1796912944.9873946,
+    "seen": 1796915429.781825,
+    "ast_hash": "57b53068f76752e77c215d11f33521b0",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/1440_desktop_05-progress_default.png": {
+    "mtime": 1796913106.5863066,
+    "seen": 1796915429.7818277,
+    "ast_hash": "da5d49274a10d7361baf13a5cf0210a4",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/1440_desktop_06-activity_default.png": {
+    "mtime": 1796912951.1815922,
+    "seen": 1796915429.7818303,
+    "ast_hash": "4a02fad23b3ceb2ba50f8d88998ba633",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/1440_desktop_07-words_default.png": {
+    "mtime": 1796912954.1374278,
+    "seen": 1796915429.7818341,
+    "ast_hash": "23db385232836a2961b56a537071b8f0",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/1440_desktop_08-reports_default.png": {
+    "mtime": 1796912957.1641512,
+    "seen": 1796915429.781836,
+    "ast_hash": "5b6775ec9d3841905df034c1263d75c0",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/1440_desktop_09-settings_default.png": {
+    "mtime": 1796912959.245834,
+    "seen": 1796915429.7818396,
+    "ast_hash": "d740a2109e30367bfd704ae5d0b52000",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/390_mobile_01-overview_default.png": {
+    "mtime": 1796912961.4849439,
+    "seen": 1796915429.781842,
+    "ast_hash": "58151d41ed9ff692fd71c0489a79c018",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/390_mobile_03-learners_default.png": {
+    "mtime": 1796912964.6296866,
+    "seen": 1796915429.7818444,
+    "ast_hash": "2fbd89a3d9ed37551189294b8b4c354b",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/500_mobile_01-overview_default.png": {
+    "mtime": 1796913108.6335454,
+    "seen": 1796915429.7818465,
+    "ast_hash": "b2b8a24fff023782dba03438663d4c06",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/login01-desktop.png": {
+    "mtime": 1796915414.9692597,
+    "seen": 1796915429.781849,
+    "ast_hash": "73ecb6275c9b65db52b56065a55db853",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/login02-redirect-from-overview.png": {
+    "mtime": 1796915417.7198865,
+    "seen": 1796915429.7818527,
+    "ast_hash": "73ecb6275c9b65db52b56065a55db853",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/login03-mobile.png": {
+    "mtime": 1796915420.6689734,
+    "seen": 1796915429.7818565,
+    "ast_hash": "3526ddb6824976c2e64f651349395eed",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/rev01-overview.png": {
+    "mtime": 1796913998.2173278,
+    "seen": 1796915429.7818592,
+    "ast_hash": "894a06bfcf42152e82703b54067c4cf3",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/rev02-learners.png": {
+    "mtime": 1796914000.7107854,
+    "seen": 1796915429.781861,
+    "ast_hash": "93d2952281aaad196d4ef691044c8613",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/rev03-words.png": {
+    "mtime": 1796914003.6976976,
+    "seen": 1796915429.781863,
+    "ast_hash": "65a47022a4786d415cc9a07716447dc8",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/rev04-reports.png": {
+    "mtime": 1796914006.8828983,
+    "seen": 1796915429.7818658,
+    "ast_hash": "47515c69681f509b3f27c50571ecb7ec",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/rev05-progress.png": {
+    "mtime": 1796914009.8798673,
+    "seen": 1796915429.7818685,
+    "ast_hash": "54d42cd94ea2331bcc0dbe792f7a1f8e",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/rev06-mobile-overview.png": {
+    "mtime": 1796914012.0285366,
+    "seen": 1796915429.7818706,
+    "ast_hash": "0581922ac51cee37f67548bc7888e513",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/tonyo01-overview.png": {
+    "mtime": 1796914836.9101224,
+    "seen": 1796915429.7818732,
+    "ast_hash": "d99839b27ccdb0ef8abfa8cbb32777a8",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/tonyo02-learners.png": {
+    "mtime": 1796914839.5984533,
+    "seen": 1796915429.7818756,
+    "ast_hash": "b21fd2587884de61a45bf02203320c60",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/tonyo03-profile.png": {
+    "mtime": 1796914842.4618545,
+    "seen": 1796915429.781878,
+    "ast_hash": "15eeea84040ade0cd8eb95dddb1bc162",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/tonyo04-progress.png": {
+    "mtime": 1796914844.553211,
+    "seen": 1796915429.7818801,
+    "ast_hash": "faa5163d7bb907a33b4cffef60e8a653",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/tonyo05-activity.png": {
+    "mtime": 1796914846.5821264,
+    "seen": 1796915429.7818818,
+    "ast_hash": "214ec173e0da52e467ede174b2786f81",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/tonyo06-words.png": {
+    "mtime": 1796914848.885407,
+    "seen": 1796915429.7818837,
+    "ast_hash": "d29da5e98ca22b52b84ed16a6ba0dc32",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/cdp-blue-shots.mjs": {
+    "mtime": 1796917441.8613188,
+    "seen": 1796924726.6915154,
+    "ast_hash": "47989148443fce622bbd91b93397dfad",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/cdp-login-test.mjs": {
+    "mtime": 1796916980.1595266,
+    "seen": 1796924726.6915205,
+    "ast_hash": "28115310482ba6faa36b0a56d3c6a542",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/cdp-remember-test.mjs": {
+    "mtime": 1796917006.5664928,
+    "seen": 1796924726.691525,
+    "ast_hash": "bf9e333dbc602854cb601a7aa3b8e908",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/blue01-login-desktop.png": {
+    "mtime": 1796916530.404711,
+    "seen": 1796924726.763083,
+    "ast_hash": "bb3c0644316d01108be308ab2ea0210f",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/blue02-login-mobile.png": {
+    "mtime": 1796916533.2506466,
+    "seen": 1796924726.763086,
+    "ast_hash": "432d708c3bb254abc5f93c8824f3c212",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/blue03-overview.png": {
+    "mtime": 1796917462.607795,
+    "seen": 1796924726.763089,
+    "ast_hash": "2d1db82eee2f7416f63f9f686fd9b78e",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/blue04-profile.png": {
+    "mtime": 1796917464.5004778,
+    "seen": 1796924726.7630918,
+    "ast_hash": "77d03a476c4346ea3a7a4abf81b9429d",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/blue05-progress.png": {
+    "mtime": 1796917466.389559,
+    "seen": 1796924726.763094,
+    "ast_hash": "f2dbd6d18f476b671d4ff7c6203cdb50",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/login-v2-desktop.png": {
+    "mtime": 1796916154.3822386,
+    "seen": 1796924726.7630963,
+    "ast_hash": "3ea0c892bad23b72375b2b2133db9fe6",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/login-v2-mobile.png": {
+    "mtime": 1796916157.460644,
+    "seen": 1796924726.763098,
+    "ast_hash": "a8e9236968d4fdd0b2ad62711814ec10",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/login-v2-redirect.png": {
+    "mtime": 1796916160.5067897,
+    "seen": 1796924726.7631,
+    "ast_hash": "3ea0c892bad23b72375b2b2133db9fe6",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/login04-redirect-from-profile.png": {
+    "mtime": 1796915422.7695017,
+    "seen": 1796924726.7637413,
+    "ast_hash": "73ecb6275c9b65db52b56065a55db853",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/user01-login-desktop.png": {
+    "mtime": 1796917057.8723433,
+    "seen": 1796924726.7679093,
+    "ast_hash": "d28017630d1d94faac66f6715d31f045",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/qa-screenshots/user02-login-mobile.png": {
+    "mtime": 1796917061.584162,
+    "seen": 1796924726.7679126,
+    "ast_hash": "7180df54b76652e7c6ebc7a1bf809ebb",
+    "semantic_hash": ""
+  },
+  "docs/SESSION8_STEP4_CONTENT_REVIEW.md": {
+    "mtime": 1796948136.255694,
+    "seen": 1796951142.8915398,
+    "ast_hash": "d47990d4acf641bc70202db2d8fc6b54",
+    "semantic_hash": ""
+  },
+  "docs/SESSION8_STEP4_ASSET_MANIFEST.md": {
+    "mtime": 1796977916.874264,
+    "seen": 1796978173.9269023,
+    "ast_hash": "78a01a5940ffe23efb852a1fd1571d59",
+    "semantic_hash": ""
+  },
+  "assets/art/school_simulate/keep.png": {
+    "mtime": 1796989020.5545695,
+    "seen": 1796989535.5738294,
+    "ast_hash": "b75e956a1c2d66ff6fe8c7fac299dc13",
+    "semantic_hash": ""
+  },
+  "assets/art/school_simulate/share.png": {
+    "mtime": 1796989020.460512,
+    "seen": 1796989535.573935,
+    "ast_hash": "fb365a13e7394ae525b5666f2c771d58",
+    "semantic_hash": ""
+  },
+  "assets/art/school_simulate/story.png": {
+    "mtime": 1796989020.3668227,
+    "seen": 1796989535.573943,
+    "ast_hash": "fcde8a4939c6cf5981eeb36e0e595923",
+    "semantic_hash": ""
+  },
+  "assets/art/school_simulate/throw.png": {
+    "mtime": 1796989020.6694555,
+    "seen": 1796989535.573946,
+    "ast_hash": "99e724791163cdba57af4b95571cc002",
+    "semantic_hash": ""
+  },
+  "assets/art/school_simulate/ball.png": {
+    "mtime": 1796989020.8736744,
+    "seen": 1796989535.5738,
+    "ast_hash": "0eb8844e5053acf073928e12ea8cf746",
+    "semantic_hash": ""
+  },
+  "assets/art/school_simulate/book.png": {
+    "mtime": 1796989020.9721086,
+    "seen": 1796989535.5738065,
+    "ast_hash": "9a6d29867822ac4e9b4543927814c1c1",
+    "semantic_hash": ""
+  },
+  "assets/art/school_simulate/clock.png": {
+    "mtime": 1796989021.6744974,
+    "seen": 1796989535.5738115,
+    "ast_hash": "0f60fbe651687903acd153fb5b8c4633",
+    "semantic_hash": ""
+  },
+  "assets/art/school_simulate/farm.png": {
+    "mtime": 1796989021.574287,
+    "seen": 1796989535.573816,
+    "ast_hash": "9360dbe0085cabe998c8315e197f4a36",
+    "semantic_hash": ""
+  },
+  "assets/art/school_simulate/girl.png": {
+    "mtime": 1796989021.1741748,
+    "seen": 1796989535.5738204,
+    "ast_hash": "c7e3e8735e15854bbff48d600da11c10",
+    "semantic_hash": ""
+  },
+  "assets/art/school_simulate/hiding.png": {
+    "mtime": 1796989021.7741816,
+    "seen": 1796989535.5738251,
+    "ast_hash": "625ac38b04e0e40e5f55c68cf35c0185",
+    "semantic_hash": ""
+  },
+  "assets/art/school_simulate/lola.png": {
+    "mtime": 1796989021.0827222,
+    "seen": 1796989535.5739188,
+    "ast_hash": "da36abe55a749c30724597868b4b513e",
+    "semantic_hash": ""
+  },
+  "assets/art/school_simulate/market.png": {
+    "mtime": 1796989021.4728718,
+    "seen": 1796989535.5739229,
+    "ast_hash": "0ca1d1857b3d839a1c3a65c4454abb79",
+    "semantic_hash": ""
+  },
+  "assets/art/school_simulate/purse.png": {
+    "mtime": 1796989020.7849557,
+    "seen": 1796989535.5739272,
+    "ast_hash": "03449ca435a683664c2d5b324467e64d",
+    "semantic_hash": ""
+  },
+  "assets/art/school_simulate/school.png": {
+    "mtime": 1796989021.378548,
+    "seen": 1796989535.573931,
+    "ast_hash": "54669be1dffe21de3c5fe53e91ac2a0c",
+    "semantic_hash": ""
+  },
+  "assets/art/school_simulate/shopkeeper.png": {
+    "mtime": 1796989021.2716722,
+    "seen": 1796989535.573939,
+    "ast_hash": "03d645042fb7ec9f64a69a489064dc87",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-3d-essentials/LOCAL_NOTES.md": {
+    "mtime": 1796990986.0766926,
+    "seen": 1796991002.556675,
+    "ast_hash": "f75d8528e705e854e7fe3e32d0d68232",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-3d-essentials/SKILL.md": {
+    "mtime": 1796990986.0766926,
+    "seen": 1796991002.5566783,
+    "ast_hash": "1c98267d4123f5db6aaf26da93351285",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-3d-gameplay/LOCAL_NOTES.md": {
+    "mtime": 1796990834.4378653,
+    "seen": 1796991002.55668,
+    "ast_hash": "ac44dc489a0ba7ce9cadbf56cea3e569",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-3d-gameplay/SKILL.md": {
+    "mtime": 1796990834.4196405,
+    "seen": 1796991002.5566819,
+    "ast_hash": "a752baa4c4d47958a8e1a946c2f1cb34",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-3d-gameplay/references/controllers-and-cameras.md": {
+    "mtime": 1796990834.420659,
+    "seen": 1796991002.5566838,
+    "ast_hash": "0156c34521c2c688c469295fcf4c1e7d",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-3d-gameplay/references/environments-and-lighting.md": {
+    "mtime": 1796990834.4353185,
+    "seen": 1796991002.5566857,
+    "ast_hash": "620a273c3d4fe83b0d5ec847de26292f",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-3d-gameplay/references/physics-testing-and-debugging.md": {
+    "mtime": 1796990834.4378653,
+    "seen": 1796991002.556687,
+    "ast_hash": "b73d44e093a639dbee87f325dbe53bb2",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-animation/LOCAL_NOTES.md": {
+    "mtime": 1796990912.6819832,
+    "seen": 1796991002.5566888,
+    "ast_hash": "b7d376d95a33bb5e02c2c0272291691b",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-animation/SKILL.md": {
+    "mtime": 1796990912.671828,
+    "seen": 1796991002.5566905,
+    "ast_hash": "4aaff976684b8093bae3e0576a5b8a1d",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-animation/references/animation-tree-and-tween.md": {
+    "mtime": 1796990912.671828,
+    "seen": 1796991002.5566921,
+    "ast_hash": "a71117a3baf35e2fe75787cdb4573af8",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-audio/LOCAL_NOTES.md": {
+    "mtime": 1796990912.6850522,
+    "seen": 1796991002.5566938,
+    "ast_hash": "f0a0bf55f618757b4e771c27180c98a3",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-audio/SKILL.md": {
+    "mtime": 1796990912.6850522,
+    "seen": 1796991002.5566952,
+    "ast_hash": "2b16aeb4aebb5c96d687883638b4b70c",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-audio/references/buses-and-effects.md": {
+    "mtime": 1796990912.688144,
+    "seen": 1796991002.5566971,
+    "ast_hash": "67d8135c102126d346e109ff9a16b5e3",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-mobile/LOCAL_NOTES.md": {
+    "mtime": 1796990871.2038243,
+    "seen": 1796991002.5566986,
+    "ast_hash": "7dd0581e864b071510138030a08ed520",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-mobile/SKILL.md": {
+    "mtime": 1796990871.1851792,
+    "seen": 1796991002.556701,
+    "ast_hash": "c94e07cdaed69cc1b3c41cdc4d268fe4",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-mobile/references/android-and-ios-export.md": {
+    "mtime": 1796990871.2038243,
+    "seen": 1796991002.556703,
+    "ast_hash": "e8eb5e8bba6637ad4ed336d006314e70",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-mobile/references/performance-and-lifecycle.md": {
+    "mtime": 1796990871.1987686,
+    "seen": 1796991002.556705,
+    "ast_hash": "816191d08294d688f360f6894fee1b90",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/godot-mobile/references/viewports-safe-areas-and-touch.md": {
+    "mtime": 1796990871.1871889,
+    "seen": 1796991002.556707,
+    "ast_hash": "5f4c1d0fa1cbccc60f5f6c74ebd9f000",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/level-design/LOCAL_NOTES.md": {
+    "mtime": 1796990986.089091,
+    "seen": 1796991002.5567086,
+    "ast_hash": "c119f429f02bf95de2a0969b8533a987",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/level-design/SKILL.md": {
+    "mtime": 1796990986.0875976,
+    "seen": 1796991002.5567102,
+    "ast_hash": "5c4af8ad421fedd1bc4a6c44994f492f",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/licenses/MRCalderon-everything-game-dev-code-MIT.txt": {
+    "mtime": 1796990944.9108129,
+    "seen": 1796991002.5567117,
+    "ast_hash": "c581fe6e845da78b2ae2274491143b77",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/licenses/apache-2.0.txt": {
+    "mtime": 1796990944.897246,
+    "seen": 1796991002.5567129,
+    "ast_hash": "05f5ea453cd4aabce91fdf69d6d83627",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/licenses/awesome-gamedev-NOTICE.txt": {
+    "mtime": 1796990944.9092755,
+    "seen": 1796991002.5567143,
+    "ast_hash": "26bb2e389bc77fcb161d823e1e55ad98",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/licenses/pbzona-godot-skills-MIT.txt": {
+    "mtime": 1796990944.8982592,
+    "seen": 1796991002.556716,
+    "ast_hash": "c0cb6ffb8c523adb6d67dcba84f5ed3b",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/performance-optimization/LOCAL_NOTES.md": {
+    "mtime": 1796990986.0904875,
+    "seen": 1796991002.5567179,
+    "ast_hash": "d7a4ca17ab821c7feeba6a2d2a216d91",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/performance-optimization/SKILL.md": {
+    "mtime": 1796990986.0904875,
+    "seen": 1796991002.556719,
+    "ast_hash": "5be916133a1c4b10c26417a38d4a8b39",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/wq-qa-regression/SKILL.md": {
+    "mtime": 1797148739.0596068,
+    "seen": 1797152108.8929372,
+    "ast_hash": "397e281ff256673d37d9cca798033bbe",
+    "semantic_hash": ""
+  },
+  "docs/WORD_QUEST_AI_TEAM_RULES.md": {
+    "mtime": 1797148685.9109442,
+    "seen": 1797152108.8998497,
+    "ast_hash": "d4738b041440cfd756747fc540ed9567",
+    "semantic_hash": ""
+  },
+  ".opencode/agents/wq-3d-environment.md": {
+    "mtime": 1796991100.407341,
+    "seen": 1796991428.5959923,
+    "ast_hash": "4c0deb7acb528acf017733e361777a02",
+    "semantic_hash": ""
+  },
+  ".opencode/agents/wq-audio.md": {
+    "mtime": 1796991136.9495356,
+    "seen": 1796991428.5959961,
+    "ast_hash": "a0b4df6ef55652b9fc92a8ac5149efe6",
+    "semantic_hash": ""
+  },
+  ".opencode/agents/wq-character-animation.md": {
+    "mtime": 1796991136.9358966,
+    "seen": 1796991428.5959983,
+    "ast_hash": "0c3f35c81dfddbde3a90f882156dc3af",
+    "semantic_hash": ""
+  },
+  ".opencode/agents/wq-director.md": {
+    "mtime": 1796991100.3989654,
+    "seen": 1796991428.596,
+    "ast_hash": "f9f6ad23b5a58b5315daaebcc1953bbe",
+    "semantic_hash": ""
+  },
+  ".opencode/agents/wq-educational-design.md": {
+    "mtime": 1796991136.9358966,
+    "seen": 1796991428.596002,
+    "ast_hash": "1546527723328980c02e8b6648ce9371",
+    "semantic_hash": ""
+  },
+  ".opencode/agents/wq-godot-architect.md": {
+    "mtime": 1796991100.41428,
+    "seen": 1796991428.596004,
+    "ast_hash": "4ce41f7877db4ec039a0fa823bc8cc52",
+    "semantic_hash": ""
+  },
+  ".opencode/agents/wq-mechanics.md": {
+    "mtime": 1796991100.41428,
+    "seen": 1796991428.596006,
+    "ast_hash": "312bdfc5c2d2cd6a72ac0580e2008ebf",
+    "semantic_hash": ""
+  },
+  ".opencode/agents/wq-mobile-performance.md": {
+    "mtime": 1796991136.9495356,
+    "seen": 1796991428.5960076,
+    "ast_hash": "95053bc4efd477a60b2acbab51d83c52",
+    "semantic_hash": ""
+  },
+  ".opencode/agents/wq-qa.md": {
+    "mtime": 1796991136.9518032,
+    "seen": 1796991428.5960095,
+    "ast_hash": "7364cfc704e07ed715695fe8ff1bef63",
+    "semantic_hash": ""
+  },
+  ".opencode/agents/wq-ui-ux.md": {
+    "mtime": 1796991100.3999655,
+    "seen": 1796991428.596011,
+    "ast_hash": "b71f54838da4c797800506f26716f56b",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/3d-animation-pipeline/LOCAL_NOTES.md": {
+    "mtime": 1796991012.1282475,
+    "seen": 1796991428.5960126,
+    "ast_hash": "60a703ca83c851eda67a8e9f923c6548",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/3d-animation-pipeline/SKILL.md": {
+    "mtime": 1796991012.1282475,
+    "seen": 1796991428.5960145,
+    "ast_hash": "1169859b3f305b2d5026292f8391d88e",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/audio-design/LOCAL_NOTES.md": {
+    "mtime": 1796991012.1213033,
+    "seen": 1796991428.5960164,
+    "ast_hash": "bf8fdf71a9c79c67f7dfb8f15ee70c15",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/audio-design/SKILL.md": {
+    "mtime": 1796991012.1161442,
+    "seen": 1796991428.5960176,
+    "ast_hash": "51f0febfec615ba326027c425059d1ca",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/rigging-skinning-pipeline/LOCAL_NOTES.md": {
+    "mtime": 1796991012.1282475,
+    "seen": 1796991428.6006587,
+    "ast_hash": "e7b227f6325c9e388143a8c2ff755514",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/rigging-skinning-pipeline/SKILL.md": {
+    "mtime": 1796991012.1248395,
+    "seen": 1796991428.600661,
+    "ast_hash": "7a0ea4cf35b0e4940681970c44403aa9",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/wq-3d-environment/SKILL.md": {
+    "mtime": 1796991062.8461757,
+    "seen": 1796991428.6006625,
+    "ast_hash": "fa2e71316bf8e6ca757a2e99dd9dadc0",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/wq-audio/SKILL.md": {
+    "mtime": 1796991081.6766002,
+    "seen": 1796991428.6006644,
+    "ast_hash": "865395598a8abd430e80a4352de1fe70",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/wq-character-animation/SKILL.md": {
+    "mtime": 1796991062.8531394,
+    "seen": 1796991428.6006663,
+    "ast_hash": "6257bab7c79e4eb276b86f7fb80fbffe",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/wq-educational-design/SKILL.md": {
+    "mtime": 1796991081.6766002,
+    "seen": 1796991428.600668,
+    "ast_hash": "6586371911dd5141637aa72d67a31ae1",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/wq-game-director/SKILL.md": {
+    "mtime": 1797148739.0596068,
+    "seen": 1797152108.891549,
+    "ast_hash": "7108891c24ab6fd8130bdcf641e0e961",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/wq-game-mechanics/SKILL.md": {
+    "mtime": 1796991062.8461757,
+    "seen": 1796991428.6006715,
+    "ast_hash": "2c4a05464c1e5aaa97b89dd136f66695",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/wq-mobile-performance/SKILL.md": {
+    "mtime": 1796991081.6853013,
+    "seen": 1796991428.6006734,
+    "ast_hash": "8fd89ab0ce9e958621ef7bc4553deebe",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/wq-mobile-ui-ux/SKILL.md": {
+    "mtime": 1796991386.869961,
+    "seen": 1796991428.6006753,
+    "ast_hash": "ba68363443f7af3150694061a2979be8",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/wq-project-core/SKILL.md": {
+    "mtime": 1796991042.6432579,
+    "seen": 1796991428.6006765,
+    "ast_hash": "828575fc3afbfd3403ebfc1e68ab5b08",
+    "semantic_hash": ""
+  },
+  "WORD_QUEST_AI_SKILLS_GUIDE.md": {
+    "mtime": 1796991397.0763419,
+    "seen": 1796991428.6008425,
+    "ast_hash": "8ceffac119c3a4d2c67809d9cea85db9",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/styles/global.css": {
+    "mtime": 1796917364.0044749,
+    "seen": 1797088996.6166563,
+    "ast_hash": "b81af53fc28fb004b14f36a39bc09ab8",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/src/styles/print.css": {
+    "mtime": 1796912670.844176,
+    "seen": 1797088996.616661,
+    "ast_hash": "7106a87e8a9bd1c7d8ed2b8e93b69393",
+    "semantic_hash": ""
+  },
+  "godot-graph/graph.json": {
+    "mtime": 1797097390.052081,
+    "seen": 1797099471.4137523,
+    "ast_hash": "e139d320b105578ea163d89631f7ab3d",
+    "semantic_hash": ""
+  },
+  "scripts/tools/godot_architecture_graph.py": {
+    "mtime": 1797097361.775315,
+    "seen": 1797099471.4141462,
+    "ast_hash": "c02b385ca47b2cce796b3b8f1cf29e80",
+    "semantic_hash": ""
+  },
+  "godot-graph/REPORT.md": {
+    "mtime": 1797097390.2465763,
+    "seen": 1797099471.4381793,
+    "ast_hash": "a39f4b72531717a52d476bc8b44001a2",
+    "semantic_hash": ""
+  },
+  "godot-graph-stage3/scene_graph.json": {
+    "mtime": 1797099594.437371,
+    "seen": 1797100048.2398517,
+    "ast_hash": "b6fda17d72e55eb49c3c82bbfa0cfe07",
+    "semantic_hash": ""
+  },
+  "scripts/tools/godot_scene_architecture_graph.py": {
+    "mtime": 1797099583.7494216,
+    "seen": 1797100048.2405803,
+    "ast_hash": "2f5cfae63c65cb6e5e7aa8552496d902",
+    "semantic_hash": ""
+  },
+  "godot-graph-stage3/REPORT.md": {
+    "mtime": 1797099594.4525385,
+    "seen": 1797100048.265155,
+    "ast_hash": "0bf6403fb779591a78f3057bc68b87fc",
+    "semantic_hash": ""
+  },
+  "scripts/tools/godot_architecture_query.py": {
+    "mtime": 1797137614.8649344,
+    "seen": 1797143534.5509531,
+    "ast_hash": "dab35553a9d6c5fd6ad9539c630de51d",
+    "semantic_hash": ""
+  },
+  "assets/art/ui/app_icon_adaptive_foreground_432.png": {
+    "mtime": 1797166729.079079,
+    "seen": 1797173273.889041,
+    "ast_hash": "67a3bd850b6beeac2bbf2dc1d268abbb",
+    "semantic_hash": ""
+  },
+  "docs/WORD_QUEST_DEVELOPMENT_PROTOCOL.md": {
+    "mtime": 1797148726.7238953,
+    "seen": 1797152108.8998594,
+    "ast_hash": "08f0a5b7e27b3f749fbe6cb57fc40d9b",
+    "semantic_hash": ""
+  },
+  "docs/HOME_LEARN_ASSET_MANIFEST.md": {
+    "mtime": 1797304328.7601967,
+    "seen": 1797329415.6492293,
+    "ast_hash": "82f4a5df513a2894bcd6a257d13d38e4",
+    "semantic_hash": ""
+  },
+  "docs/ELECTRICAL_INFRASTRUCTURE.md": {
+    "mtime": 1797176917.1188295,
+    "seen": 1797224421.4343982,
+    "ast_hash": "c53c90d8b15e8d1a886f72831f543b13",
+    "semantic_hash": ""
+  },
+  "docs/PHASE12E_PERFORMANCE_REPORT.md": {
+    "mtime": 1797224490.6251462,
+    "seen": 1797228926.5010235,
+    "ast_hash": "60db3848db9e0098dcb452824eb6af76",
+    "semantic_hash": ""
+  },
+  "docs/PHASE12F_PERFORMANCE_REPORT.md": {
+    "mtime": 1797228987.1887105,
+    "seen": 1797230698.4450905,
+    "ast_hash": "3d387c2dabafb2fcd0a7b3c46d873726",
+    "semantic_hash": ""
+  },
+  "docs/PHASE12G_PERFORMANCE_REPORT.md": {
+    "mtime": 1797230721.1529613,
+    "seen": 1797231932.4612215,
+    "ast_hash": "8d3195f08a32e183ceb066d35910a4a9",
+    "semantic_hash": ""
+  },
+  "docs/PHASE13_FORENSIC_REPORT.md": {
+    "mtime": 1797231419.365731,
+    "seen": 1797231932.461225,
+    "ast_hash": "4ba14a44cbb2d0eeefde7298cad5eadb",
+    "semantic_hash": ""
+  },
+  "docs/PHASE14_SCHOOL_CHUNK_REPORT.md": {
+    "mtime": 1797231960.254873,
+    "seen": 1797233193.0962367,
+    "ast_hash": "aa10e46cf0866f5974400cfd65da61c0",
+    "semantic_hash": ""
+  },
+  "docs/PHASE15A_H2_REPORT.md": {
+    "mtime": 1797233218.8455608,
+    "seen": 1797233757.3481567,
+    "ast_hash": "12442ac4ac2daa2ab73306eaa933579c",
+    "semantic_hash": ""
+  },
+  "docs/PHASE15B_TEARDOWN_FORENSIC_REPORT.md": {
+    "mtime": 1797233798.1000257,
+    "seen": 1797243277.1785526,
+    "ast_hash": "c88b289a1cdadc0fc56272458762d5c5",
+    "semantic_hash": ""
+  },
+  "docs/PHASE15C_INCREMENTAL_CLEANUP_FEASIBILITY.md": {
+    "mtime": 1797234937.9358008,
+    "seen": 1797243277.17856,
+    "ast_hash": "8276cf8460f11c0b320040b828843c2e",
+    "semantic_hash": ""
+  },
+  "test_write.txt": {
+    "mtime": 1797234713.3348794,
+    "seen": 1797243277.1892002,
+    "ast_hash": "702a877bda60bebda465a298d6a8c8b3",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/wq-blender-assets/SKILL.md": {
+    "mtime": 1797253484.762288,
+    "seen": 1797329415.6457636,
+    "ast_hash": "443d07f2523aa57c26cb9bd3e6826c51",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/wq-environment-budget/SKILL.md": {
+    "mtime": 1797253491.3936622,
+    "seen": 1797329415.6461697,
+    "ast_hash": "48ecab4aec1b3bf1a91b73fe80d90dfb",
+    "semantic_hash": ""
+  },
+  ".opencode/skills/wq-visual-qa/SKILL.md": {
+    "mtime": 1797253484.7883434,
+    "seen": 1797329415.647431,
+    "ast_hash": "bad93e55887a133449a5922fbd76f214",
+    "semantic_hash": ""
+  },
+  "docs/PHASE15D_H1A_REPORT.md": {
+    "mtime": 1797243329.3228152,
+    "seen": 1797329415.6510203,
+    "ast_hash": "2f7720b811f20e41a52cd3095cfbb3f9",
+    "semantic_hash": ""
+  },
+  "assets/models/word_corner/child_door_final_child_door_final_wooden_door_kenney_colormap.png": {
+    "mtime": 1797303678.1331553,
+    "seen": 1797329415.6999083,
+    "ast_hash": "bdf38ef80de4a47ae01ffb102aa86b9d",
+    "semantic_hash": ""
+  },
+  "assets/models/word_corner/child_door_final_schoolBoyV2.png": {
+    "mtime": 1797303678.34906,
+    "seen": 1797329415.6999114,
+    "ast_hash": "34c7e31042f29fbcb06f58ba3472ae67",
+    "semantic_hash": ""
+  },
+  "assets/models/word_corner/child_door_final_wooden_door_kenney_colormap.png": {
+    "mtime": 1797298772.1159587,
+    "seen": 1797329415.6999137,
+    "ast_hash": "bdf38ef80de4a47ae01ffb102aa86b9d",
+    "semantic_hash": ""
+  },
+  "assets/models/word_corner/child_room_final_child_room_final_wooden_door_kenney_colormap.png": {
+    "mtime": 1797303679.2034924,
+    "seen": 1797329415.699916,
+    "ast_hash": "bdf38ef80de4a47ae01ffb102aa86b9d",
+    "semantic_hash": ""
+  },
+  "assets/models/word_corner/child_room_final_schoolBoyV2.png": {
+    "mtime": 1797303679.412782,
+    "seen": 1797329415.6999183,
+    "ast_hash": "34c7e31042f29fbcb06f58ba3472ae67",
+    "semantic_hash": ""
+  },
+  "assets/models/word_corner/child_room_final_wooden_door_kenney_colormap.png": {
+    "mtime": 1797298772.3532486,
+    "seen": 1797329415.6999202,
+    "ast_hash": "bdf38ef80de4a47ae01ffb102aa86b9d",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_find_the_word_a.mp3": {
+    "mtime": 1797312193.4410007,
+    "seen": 1797329415.7082486,
+    "ast_hash": "59b847422a90aebedfb74cff37fa2fd7",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_find_the_word_in_sentence_a.mp3": {
+    "mtime": 1797321823.606473,
+    "seen": 1797329415.7082522,
+    "ast_hash": "34dfcf26f35781861663506f8bbe082c",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_find_the_word_in_sentence_is.mp3": {
+    "mtime": 1797321865.1792152,
+    "seen": 1797329415.7082548,
+    "ast_hash": "49ada94c5c4569d812dcb120dcd1872f",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_find_the_word_in_sentence_it.mp3": {
+    "mtime": 1797321885.8238952,
+    "seen": 1797329415.7082572,
+    "ast_hash": "42e24f463afa544611fa39baae1100de",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_find_the_word_in_sentence_the.mp3": {
+    "mtime": 1797321803.7556639,
+    "seen": 1797329415.70826,
+    "ast_hash": "bab0ae4249fbfeca18f3ef987371deca",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_find_the_word_in_sentence_to.mp3": {
+    "mtime": 1797321845.4681423,
+    "seen": 1797329415.7082622,
+    "ast_hash": "2ea43706c3c6d0f2b8d4afeefc0ab51e",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_find_the_word_is.mp3": {
+    "mtime": 1797312223.2718873,
+    "seen": 1797329415.7082644,
+    "ast_hash": "89768a10efe48766cc26169f6f5591f5",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_find_the_word_it.mp3": {
+    "mtime": 1797312481.0162137,
+    "seen": 1797329415.708267,
+    "ast_hash": "c1657bc42394cd9d3a7caebb4bf9834f",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_find_the_word_prefix.mp3": {
+    "mtime": 1797313407.316729,
+    "seen": 1797329415.7082691,
+    "ast_hash": "5823a14bcad62920287248e8afde6031",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_find_the_word_the.mp3": {
+    "mtime": 1797312177.8073056,
+    "seen": 1797329415.708271,
+    "ast_hash": "9dfe58e1ec5d6bd98320b38a52aaed54",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_find_the_word_to.mp3": {
+    "mtime": 1797312208.7935598,
+    "seen": 1797329415.708273,
+    "ast_hash": "781912c526361683185652c25904e5f0",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_tap_the_word_a.mp3": {
+    "mtime": 1797312110.5836294,
+    "seen": 1797329415.7082748,
+    "ast_hash": "e46e4a9de7d587a59b936d505e90d0ca",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_tap_the_word_is.mp3": {
+    "mtime": 1797312144.3138225,
+    "seen": 1797329415.708277,
+    "ast_hash": "cfedfb54690b4946a6015715a3fee8e2",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_tap_the_word_it.mp3": {
+    "mtime": 1797312161.2076988,
+    "seen": 1797329415.708279,
+    "ast_hash": "f347fadb2dd0d287a5780dd03ed978c2",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_tap_the_word_prefix.mp3": {
+    "mtime": 1797320306.3917706,
+    "seen": 1797329415.7082806,
+    "ast_hash": "35c78ab290ad95ad6ac81d204229b1c3",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_tap_the_word_the.mp3": {
+    "mtime": 1797312067.6732714,
+    "seen": 1797329415.7082832,
+    "ast_hash": "8712b4aac13b4166ff8c8435d80be473",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/instruction_tap_the_word_to.mp3": {
+    "mtime": 1797312128.5623806,
+    "seen": 1797329415.708285,
+    "ast_hash": "acb0f4979dbcd4618cb8b83cc0178a48",
+    "semantic_hash": ""
+  },
+  "assets/audio/session1/voice/intro_welcome.mp3": {
+    "mtime": 1797312480.8606243,
+    "seen": 1797329415.7082875,
+    "ast_hash": "0f0cca42f2c21a736e04726402d0d24d",
+    "semantic_hash": ""
+  },
+  "teacher-dashboard-prototype/package-lock.json": {
+    "mtime": 1796912359.7626781,
+    "seen": 1797088996.7376037,
+    "ast_hash": "e4a4774af10bf88ee66a306a1257c08c",
     "semantic_hash": ""
   }
 }

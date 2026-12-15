@@ -308,6 +308,96 @@ run, say so.
   reason to change.
 - Ask before installing software, packages, plugins, or skills.
 
+---
+
+## 11. Karpathy-Inspired Coding Guidelines
+
+Integrated from the globally installed `karpathy-guidelines` skill
+(`~/.config/opencode/skills/karpathy-guidelines/SKILL.md`, source:
+`multica-ai/andrej-karpathy-skills`). These principles govern *how* work is
+approached; they complement — never replace — the hard rules above. Where
+overlap exists, the specific section wins: §9 (testing and save isolation),
+§8 (error handling), §10 (preserving existing work), §6 (mobile and Grade 3
+UI), §7 (visual fidelity).
+
+**Tradeoff:** bias toward caution over speed. For trivial tasks (typo fixes,
+obvious one-liners), use judgment.
+
+### 11.1 Think Before Coding
+
+- Understand the actual request before implementing. Inspect the relevant
+  scenes, scripts, architecture (§4), and existing behavior first.
+- State assumptions explicitly. If multiple interpretations exist, present
+  them — don't pick silently. Never invent requirements based on assumptions.
+- Screenshots and explicit user instructions are specification inputs (§7):
+  interpret them carefully against existing screens before coding, and ask
+  when they are ambiguous.
+- If something is unclear, stop, name what is confusing, and ask. If a
+  simpler approach exists, say so — push back when warranted.
+
+### 11.2 Simplicity First
+
+- Minimum code that fully solves the problem. Nothing speculative: no
+  features beyond what was asked, no abstractions for single-use code, no
+  "flexibility" or "configurability" that was not requested.
+- Prefer the simplest complete solution, following existing architecture and
+  conventions (§2–§5) instead of introducing new patterns — e.g., prefer the
+  existing autoloads and scene structure (§5) over new systems.
+- If 200 lines could be 50, rewrite it down to 50. Test: would a senior
+  engineer call this overcomplicated? If yes, simplify.
+- Priority exception: §8 error handling (failure paths, corrupt-save
+  fallback to defaults) is mandatory project policy and is **not** waived by
+  simplicity. Simplify the design, not required safety handling.
+
+### 11.3 Surgical Changes
+
+- Touch only what the task requires; every changed line should trace
+  directly to the user's request. This builds on §10 — the git and
+  file-preservation rules there still apply in full.
+- Preserve existing working systems and unrelated work. In particular, never
+  alter sibling sessions or activities, the production 3D VillageWorld and
+  character systems (§1), or unrelated UI behavior as a side effect.
+- Don't "improve" adjacent code, comments, or formatting, and don't refactor
+  things that aren't broken. Match existing style, even if you would do it
+  differently. If you notice unrelated dead code, mention it — don't delete it.
+- Clean up only your own mess: remove imports/variables/functions that *your*
+  changes made unused; leave pre-existing dead code unless asked.
+- Respect existing save, progression, and gameplay behavior (§5, §9.1): no
+  incidental changes to `SaveSystem`/`GameState` semantics, unlocks, stars,
+  save format, or activity scoring and mechanics.
+
+### 11.4 Goal-Driven Execution
+
+- Before implementing, define clear, measurable acceptance criteria. For
+  multi-step tasks, state a brief plan: `1. [Step] → verify: [check]`.
+- Reproduce problems when possible: "fix the bug" means a failing
+  reproduction/test first, then make it pass; "refactor X" means tests pass
+  before *and* after.
+- Verify actual behavior, not just code: run the relevant tests and
+  regression checks via the headless workflow in §9 (§9.1 save isolation
+  always applies), and exercise the real gameplay/visual result — e.g. the
+  actual activity scene at 1280 x 720 landscape and expanded aspects (§6),
+  confirming Grade 3 readability and touch targets.
+- "Done" means the acceptance criteria are verified, not merely that code
+  was written. Report honestly what passed, what failed, and what was not
+  run (§9). Never claim a check passed if it was not actually executed.
+
+### 11.5 Word Quest Scope
+
+These principles apply particularly to:
+
+- All 8 sessions and their LEARN, EXPLORE, SIMULATE, and PLAY activities.
+- The production 3D `VillageWorld` (§1) and character systems.
+- `SaveSystem` and `GameState` progression (§5).
+- `AudioManager` playback and voice-clip consistency: preserve the
+  established voices (including female voice lines) and do not introduce
+  mismatched voice assets as a side effect of unrelated work.
+- Desktop and mobile landscape UI, and Grade 3 readability and
+  child-friendly interaction (§6).
+- Screenshots and explicit user instructions (§7): interpret carefully
+  before coding; when they conflict with existing code, surface the conflict
+  instead of silently overriding either one.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.

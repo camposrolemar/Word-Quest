@@ -1,13 +1,14 @@
 ﻿{
-  "plugin": [
-    ".opencode/plugins/graphify.js"
-  ],
-  "mcp": {
-    "servers": {
-      "beckett": {
-        "type": "remote",
-        "url": "http://127.0.0.1:8770/mcp"
-      }
-    }
-  }
+    "instructions":  [
+                         "docs/WORD_QUEST_AI_TEAM_RULES.md"
+                     ],
+    "plugins": ["@dietrichgebert/ponytail@5.4.0"],
+    "mcp":  {
+                "servers":  {
+                                "beckett":  {
+                                                "type":  "remote",
+                                                "url":  "http://127.0.0.1:8770/mcp"
+                                            }
+                            }
+            }
 }

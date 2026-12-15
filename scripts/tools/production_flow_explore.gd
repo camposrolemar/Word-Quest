@@ -15,7 +15,7 @@ const EXPLORE: String = "res://scenes/ui/WordCornerExplore.tscn"
 const PLAYER_NAME: String = "AWD"
 const ITEMS: Array = [
 	["the", "the", "a", "the"], ["a", "to", "a", "a"],
-	["to", "to", "is", "to"], ["is", "it", "is", "is"],
+	["to", "to", "a", "to"], ["is", "it", "is", "is"],
 	["it", "it", "the", "it"], ["the", "a", "the", "the"],
 	["to", "is", "to", "to"], ["it", "it", "a", "it"],
 	["is", "is", "the", "is"], ["a", "a", "it", "a"],
@@ -81,11 +81,15 @@ func _step_home_door() -> void:
 		return
 	player.global_position = (anchor as Vector3) + Vector3(0.0, 0.05, 0.0)
 	await _settle(12)
-	var enter: Button = village.find_child("EnterButton", true, false) as Button
-	if enter == null:
-		_check(false, "VILLAGE: EnterButton exists")
+	var prompt: Control = village.find_child("InteractPrompt", true, false) as Control
+	if prompt == null:
+		_check(false, "VILLAGE: InteractPrompt exists")
 		return
-	enter.pressed.emit()
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = prompt.get_global_rect().get_center()
+	prompt.gui_input.emit(click)
 	await _settle(20)
 	_check(_hosted_path() == HOME_SELECT, "VILLAGE: Home door opens Session 1 selection")
 
@@ -118,10 +122,15 @@ func _step_explore() -> void:
 	_check(title != null and title.text == "%s's Word Corner" % PLAYER_NAME,
 		"EXPLORE: title uses the saved player name (got '%s')" % [
 			"null" if title == null else title.text])
-	await _shot("01_explore_full")
+	await _shot("00_explore_intro")
 	await _crop("02_explore_header", Rect2(16.0, 8.0, 1248.0, 300.0))
-	await _crop("03_explore_instructions", Rect2(16.0, 300.0, 1248.0, 110.0))
+	await _crop("03_explore_instructions", Rect2(16.0, 300.0, 1248.0, 200.0))
 
+	var start: Button = screen.find_child("StartButton", true, false) as Button
+	if start != null:
+		start.pressed.emit()
+	await _settle(6)
+	await _shot("01_explore_full")
 	var progress: Label = screen.find_child("ProgressText", true, false) as Label
 	_check(progress != null and progress.text == "Item 1 of 10", "EXPLORE: item 1 is shown")
 	_check(screen.get("last_spoken_word") == "the", "EXPLORE: item 1 asks for 'the'")

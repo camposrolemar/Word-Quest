@@ -377,6 +377,18 @@ func save_progress() -> bool:
 	return SaveSystem.write_save(to_dictionary())
 
 
+## Background variant of `save_progress()`: the payload snapshot and serialization happen
+## here on the main thread; only the disk write moves to SaveSystem's worker. Returns
+## true when the write was QUEUED (see `SaveSystem.write_save_async` for the durability
+## contract). For non-critical, repeatable progress only -- the village's moving
+## position checkpoint. Anything a learner would notice losing (activity completion,
+## progression, profile) keeps the synchronous `save_progress()`.
+func save_progress_async() -> bool:
+	if _save_suspended > 0:
+		return true
+	return SaveSystem.write_save_async(to_dictionary())
+
+
 func load_progress() -> bool:
 	if not SaveSystem.has_save():
 		progress_loaded.emit(false)
@@ -429,7 +441,8 @@ func reset_progress() -> void:
 ## magnitude, a missing world id) is rejected *without* touching the stored one, so corrupt
 ## input can never erase a good resume point. Bounds inside a world are not checked here:
 ## only the world knows them, and it validates before calling.
-func save_player_position(position: Vector3, rotation_y: float, world_id: String) -> bool:
+func save_player_position(position: Vector3, rotation_y: float, world_id: String,
+		defer_disk_write: bool = false) -> bool:
 	var clean_world: String = world_id.strip_edges()
 	if clean_world.is_empty() or not is_valid_player_position(position, rotation_y):
 		push_warning("[GameState] Rejected an invalid player position; keeping the previous one.")
@@ -438,7 +451,11 @@ func save_player_position(position: Vector3, rotation_y: float, world_id: String
 	player_rotation_y = wrapf(rotation_y, -PI, PI)
 	player_world_id = clean_world
 	has_saved_position = true
-	return save_progress()
+	# `defer_disk_write` is the moving checkpoint's path: the in-memory resume point is
+	# updated above either way, and the disk flush lands on SaveSystem's worker instead
+	# of hitching the frame the learner is walking on. Stop/exit/pause callers keep the
+	# default synchronous write.
+	return save_progress_async() if defer_disk_write else save_progress()
 
 
 ## True when `position` and `rotation_y` are numbers a body could actually occupy. Only

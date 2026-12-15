@@ -4,18 +4,19 @@ extends Node
 const SCREEN: String = "res://scenes/ui/SafeRoadExplore.tscn"
 const HUB_SCREEN: String = "res://scenes/ui/WordTrailSession.tscn"
 const TARGETS: Array = ["we", "can", "help", "said", "and"]
-const TITLE_TEXT: String = "The Safe Road Word Trail"
+const TITLE_TEXT: String = "THE SAFE ROAD"
+const TITLE_TEXT_2: String = "WORD TRAIL"
 const PART1_EXPECTED: Array = [
-	["we", ["we", "can", "help"]], ["can", ["we", "can", "help"]],
+	["we", ["we", "can", "help"]], ["can", ["said", "can", "and"]],
 	["help", ["help", "we", "said"]], ["said", ["and", "help", "said"]],
 	["and", ["can", "and", "we"]],
 ]
 const PART2_EXPECTED: Array = [
 	["We can help.", "we", ["we", "can", "help"]],
 	["We can help.", "can", ["help", "can", "we"]],
-	["We can help and share.", "help", ["can", "we", "help"]],
+	["We can help.", "help", ["can", "we", "help"]],
+	["We can help and share.", "and", ["we", "and", "can"]],
 	["We said we can help.", "said", ["help", "said", "and"]],
-	["We said we can help.", "and", ["we", "and", "can"]],
 ]
 const INTRO_STEPS: Array = [
 	"1. Listen carefully to the word spoken by the app.",
@@ -23,7 +24,7 @@ const INTRO_STEPS: Array = [
 	"3. Tap the road sign that matches the word you heard.",
 	"4. Check the sign's feedback to see if your answer is correct.",
 	"5. If you need help, tap REPLAY to hear the word again.",
-	"6. Continue until you have practiced all five target words: we, can, help, said, and and.",
+	"6. Continue until you have practiced all five target words: we, can, help, said, and.",
 ]
 const CHALLENGE: String = (
 	"How many words can you recognize correctly? Listen carefully, choose wisely, and keep learning!")
@@ -49,8 +50,10 @@ func _ready() -> void:
 
 	await _check_route()
 	await _check_content()
+	await _check_presentation()
 	await _check_part1()
 	await _check_part2()
+	await _check_sequential()
 	await _check_completion()
 	for size: Vector2 in SIZES:
 		await _check_layout(size)
@@ -75,7 +78,7 @@ func _build(size: Vector2) -> Array:
 	add_child(viewport)
 	var screen: Control = (load(SCREEN) as PackedScene).instantiate() as Control
 	viewport.add_child(screen)
-	for frame: int in 4:
+	for frame: int in 12:
 		await get_tree().process_frame
 	return [viewport, screen]
 
@@ -146,7 +149,8 @@ func _check_content() -> void:
 	_check(screen.find_child("StartButton", true, false) != null,
 		"START EXPLORE is present")
 	var text: String = _collect_text(screen)
-	_check(text.contains(TITLE_TEXT), "activity title is shown")
+	_check(text.contains(TITLE_TEXT) and text.contains(TITLE_TEXT_2),
+		"activity title is shown")
 	for step: String in INTRO_STEPS:
 		_check(text.contains(step), "introduction displays: %s" % step)
 	_check(text.contains(CHALLENGE) and text.contains(REMINDER),
@@ -163,6 +167,9 @@ func _check_part1() -> void:
 		start.pressed.emit()
 		await get_tree().process_frame
 	_check(str(screen.get("phase")) == "part1", "START begins Part 1")
+	_check(str(screen.get("last_audio_request")) == "we"
+		and bool(screen.get("last_audio_ok")),
+		"START speaks the first target word automatically")
 	for index: int in 5:
 		screen.set("item_index", index)
 		screen.set("score", 0)
@@ -180,22 +187,24 @@ func _check_part1() -> void:
 					"part 1 item %d choice %d is exact" % [index + 1, slot + 1])
 		_check(screen.find_child("RequestedWord", true, false) == null,
 			"part 1 does not print the spoken target")
-		var listen: Button = screen.find_child("ListenButton", true, false) as Button
 		var replay: Button = screen.find_child("ReplayButton", true, false) as Button
-		_check(listen != null and replay != null,
-			"part 1 item %d shows LISTEN and REPLAY" % (index + 1))
-		if listen != null:
-			listen.pressed.emit()
-			await get_tree().process_frame
-			_check(str(screen.get("last_audio_request")) == str(expected[0]),
-				"part 1 item %d speaks the requested word" % (index + 1))
-			_check(int(screen.get("score")) == 0,
-				"part 1 item %d listening scores nothing" % (index + 1))
+		_check(replay != null, "part 1 item %d shows REPLAY" % (index + 1))
+		var next_early: Button = screen.find_child("NextButton", true, false) as Button
+		_check(next_early != null and next_early.visible and next_early.disabled,
+			"part 1 item %d NEXT is visible but disabled before answering" % (index + 1))
+		_check(_text_of(screen, "PracticedCount") == "%d / 5" % index,
+			"part 1 item %d unique-word counter before answering" % (index + 1))
 		if replay != null:
 			replay.pressed.emit()
 			await get_tree().process_frame
 			_check(str(screen.get("last_audio_request")) == str(expected[0]),
 				"part 1 item %d replay repeats the same word" % (index + 1))
+			_check(bool(screen.get("last_audio_ok")),
+				"part 1 item %d replay reports audible speech" % (index + 1))
+			_check(_voice_stream() == Session1Audio.simulate_word_stream(str(expected[0])),
+				"part 1 item %d replay plays the female target recording" % (index + 1))
+			_check(int(screen.get("score")) == 0,
+				"part 1 item %d replaying scores nothing" % (index + 1))
 		var wrong: Button = null
 		for button: Button in choices:
 			if not _same(button.text, str(expected[0])):
@@ -209,8 +218,9 @@ func _check_part1() -> void:
 				"part 1 item %d shows retry feedback" % (index + 1))
 			_check((screen.get("missed") as Array).size() == 1,
 				"part 1 item %d records the missed word once" % (index + 1))
-			_check(not (screen.find_child("NextButton", true, false) as Button).visible,
-				"part 1 item %d hides NEXT after a wrong sign" % (index + 1))
+			var next_wrong: Button = screen.find_child("NextButton", true, false) as Button
+			_check(next_wrong != null and next_wrong.visible and next_wrong.disabled,
+				"part 1 item %d NEXT stays disabled after a wrong sign" % (index + 1))
 		var right: Button = _find_choice(screen, str(expected[0]), wrong)
 		if right != null:
 			right.pressed.emit()
@@ -220,8 +230,11 @@ func _check_part1() -> void:
 				"part 1 item %d score updates in /5 format" % (index + 1))
 			_check(_text_of(screen, "Feedback") == SUCCESS,
 				"part 1 item %d shows success feedback" % (index + 1))
-			_check((screen.find_child("NextButton", true, false) as Button).visible,
-				"part 1 item %d offers NEXT" % (index + 1))
+			var next_right: Button = screen.find_child("NextButton", true, false) as Button
+			_check(next_right != null and next_right.visible and not next_right.disabled,
+				"part 1 item %d offers an enabled NEXT" % (index + 1))
+			_check(_text_of(screen, "PracticedCount") == "%d / 5" % (index + 1),
+				"part 1 item %d unique-word counter increments once" % (index + 1))
 			right.pressed.emit()
 			await get_tree().process_frame
 			_check(int(screen.get("score")) == 1, "part 1 item %d duplicate tap scores once" % (index + 1))
@@ -248,6 +261,8 @@ func _check_part1() -> void:
 		"fifth Part 1 NEXT enters Part 2 item 1")
 	_check(_text_of(screen, "SentenceText") == "We can help.",
 		"Part 2 opens with the client sentence")
+	_check(str(screen.get("last_audio_request")) == "Tap \"we\".",
+		"Part 2 entry speaks the Tap instruction automatically")
 	await _release(viewport)
 
 
@@ -259,7 +274,7 @@ func _check_part2() -> void:
 	screen.call("_rebuild")
 	await get_tree().process_frame
 	for index: int in 5:
-		screen.set("item_index", 5 + index)
+		screen.set("item_index", index)
 		screen.set("score", 0)
 		screen.set("part2_score", 0)
 		screen.set("answered", false)
@@ -281,8 +296,10 @@ func _check_part2() -> void:
 		if replay != null:
 			replay.pressed.emit()
 			await get_tree().process_frame
-			_check(str(screen.get("last_audio_request")) == str(expected[0]),
-				"part 2 item %d replay speaks the sentence" % (index + 1))
+			_check(str(screen.get("last_audio_request")) == "Tap \"%s\"." % str(expected[1]),
+				"part 2 item %d replay speaks the Tap instruction" % (index + 1))
+			_check(int(screen.get("score")) == 0,
+				"part 2 item %d replaying scores nothing" % (index + 1))
 		var wrong: Button = null
 		for button: Button in choices:
 			if not _same(button.text, str(expected[1])):
@@ -296,6 +313,9 @@ func _check_part2() -> void:
 				"part 2 item %d shows retry feedback" % (index + 1))
 			_check((screen.get("missed") as Array).size() == 1,
 				"part 2 item %d records missed target once" % (index + 1))
+			var next_p2_wrong: Button = screen.find_child("NextButton", true, false) as Button
+			_check(next_p2_wrong != null and next_p2_wrong.visible and next_p2_wrong.disabled,
+				"part 2 item %d NEXT stays disabled after a wrong sign" % (index + 1))
 		var right: Button = _find_choice(screen, str(expected[1]), wrong)
 		if right != null:
 			right.pressed.emit()
@@ -303,8 +323,9 @@ func _check_part2() -> void:
 			_check(int(screen.get("score")) == 1, "part 2 item %d correct scores once" % (index + 1))
 			_check(_text_of(screen, "Feedback") == SUCCESS,
 				"part 2 item %d shows success feedback" % (index + 1))
-			_check((screen.find_child("NextButton", true, false) as Button).visible,
-				"part 2 item %d offers NEXT" % (index + 1))
+			var next_p2_right: Button = screen.find_child("NextButton", true, false) as Button
+			_check(next_p2_right != null and next_p2_right.visible and not next_p2_right.disabled,
+				"part 2 item %d offers an enabled NEXT" % (index + 1))
 			right.pressed.emit()
 			await get_tree().process_frame
 			_check(int(screen.get("score")) == 1, "part 2 item %d duplicate tap scores once" % (index + 1))
@@ -316,14 +337,14 @@ func _check_completion() -> void:
 	var viewport: SubViewport = built[0] as SubViewport
 	var screen: Control = built[1] as Control
 	screen.set("phase", "part2")
-	screen.set("item_index", 9)
+	screen.set("item_index", 4)
 	screen.set("score", 9)
 	screen.set("part1_score", 5)
 	screen.set("part2_score", 4)
 	(screen.get("missed") as Array).append("said")
 	screen.call("_rebuild")
 	await get_tree().process_frame
-	var right: Button = _find_choice(screen, "and")
+	var right: Button = _find_choice(screen, "said")
 	if right != null:
 		right.pressed.emit()
 		await get_tree().process_frame
@@ -373,9 +394,10 @@ func _check_layout(size: Vector2) -> void:
 	var start: Button = screen.find_child("StartButton", true, false) as Button
 	if start != null:
 		start.pressed.emit()
-		await get_tree().process_frame
+		for settle_frame: int in 4:
+			await get_tree().process_frame
 	for node_name: String in ["TopRow", "ExploreStage", "SignpostRow", "AnswerPanel",
-			"ListenButton", "ReplayButton", "FeedbackPanel"]:
+			"ReplayButton", "FeedbackPanel", "ProgressStrip", "PracticedCount"]:
 		var node: Control = screen.find_child(node_name, true, false) as Control
 		_check(node != null, "%s: %s exists" % [tag, node_name])
 		if landscape and node != null:
@@ -395,28 +417,144 @@ func _check_layout(size: Vector2) -> void:
 			break
 	if wrong != null:
 		wrong.pressed.emit()
-		await get_tree().process_frame
+		for settle_frame: int in 3:
+			await get_tree().process_frame
 		_check(_rect_of(screen, "ExploreStage") == stage_rect,
 			"%s: feedback does not move the stage" % tag)
 	var right: Button = _find_choice(screen, "we", wrong)
 	if right != null:
 		right.pressed.emit()
-		await get_tree().process_frame
+		for settle_frame: int in 3:
+			await get_tree().process_frame
 		if landscape:
 			_check(_rect_of(screen, "ExploreStage") == stage_rect,
 				"%s: correct feedback does not move the stage" % tag)
 		var next: Button = screen.find_child("NextButton", true, false) as Button
-		_check(next != null and next.visible and
+		_check(next != null and next.visible and not next.disabled and
 			(not landscape or _inside(next.get_global_rect(), Rect2(Vector2.ZERO, size))),
-			"%s: NEXT visible on screen" % tag)
+			"%s: NEXT visible and enabled on screen" % tag)
 	screen.set("phase", "part2")
-	screen.set("item_index", 5)
+	screen.set("item_index", 0)
 	screen.call("_rebuild")
-	await get_tree().process_frame
+	for settle_frame: int in 4:
+		await get_tree().process_frame
 	_check(_text_of(screen, "SentenceText") == "We can help.",
 		"%s: Part 2 sentence visible" % tag)
 	_check(_choices(screen).size() == 3, "%s: Part 2 has three signs" % tag)
 	await _release(viewport)
+
+
+func _check_presentation() -> void:
+	var built: Array = await _build(Vector2(1280, 720))
+	var viewport: SubViewport = built[0] as SubViewport
+	var screen: Control = built[1] as Control
+	var backdrop: Control = screen.find_child("Road3DBackdrop", true, false) as Control
+	_check(backdrop != null, "production 3D road backdrop exists")
+	var sub: SubViewport = null
+	var village: Node = null
+	if backdrop != null:
+		sub = backdrop.find_child("RoadBackdropViewport", true, false) as SubViewport
+		village = backdrop.find_child("VillageWorld", true, false)
+	_check(sub != null and sub.own_world_3d, "backdrop renders the real own-world village")
+	_check(village != null and bool(village.get("hub_mode")),
+		"backdrop village runs in presentation hub_mode")
+	_check(village != null and village.get_node_or_null("Player") == null,
+		"backdrop carries no gameplay player")
+	_check(village != null and village.find_child("Road", true, false) != null,
+		"production ROAD surface is present behind the UI")
+	var sign_we: Node3D = null
+	if backdrop != null:
+		sign_we = backdrop.find_child("WordSign_we", true, false) as Node3D
+	_check(sign_we != null and not sign_we.visible,
+		"physical 3D word signs stay hidden behind the 2D choices")
+	await _release(viewport)
+
+
+func _check_sequential() -> void:
+	# Pure production flow: START, then real REPLAY/correct/NEXT presses only.
+	# This is the regression guard for the Part 2 index model (item 1 must not
+	# repeat) and for auto-speak on every item entry.
+	var built: Array = await _build(Vector2(1280, 720))
+	var viewport: SubViewport = built[0] as SubViewport
+	var screen: Control = built[1] as Control
+	var start: Button = screen.find_child("StartButton", true, false) as Button
+	if start != null:
+		start.pressed.emit()
+		await get_tree().process_frame
+	_check(str(screen.get("last_audio_request")) == "we",
+		"sequential: START auto-speaks the first word")
+	var expected_total: int = 0
+	for part: int in [1, 2]:
+		for index: int in 5:
+			var expected: Array = (PART1_EXPECTED[index] if part == 1
+				else PART2_EXPECTED[index])
+			var target: String = str(expected[0] if part == 1 else expected[1])
+			var wanted_request: String = (target if part == 1
+				else "Tap \"%s\"." % target)
+			if part == 2:
+				_check(_text_of(screen, "SentenceText") == str(expected[0]),
+					"sequential part 2 item %d serves its own sentence" % (index + 1))
+				_check(_text_of(screen, "RequestedWord") == "Tap \"%s\"." % target,
+					"sequential part 2 item %d requests its own word" % (index + 1))
+			var choices: Array[Button] = _choices(screen)
+			_check(choices.size() == 3,
+				"sequential part %d item %d shows three signs" % [part, index + 1])
+			if choices.size() == 3:
+				var slots: Array = (expected[1] as Array) if part == 1 else (expected[2] as Array)
+				for slot: int in 3:
+					_check(choices[slot].text == str(slots[slot]),
+						"sequential part %d item %d choice %d is exact" % [part, index + 1, slot + 1])
+			var replay: Button = screen.find_child("ReplayButton", true, false) as Button
+			if replay != null:
+				replay.pressed.emit()
+				await get_tree().process_frame
+				_check(str(screen.get("last_audio_request")) == wanted_request,
+					"sequential part %d item %d replay requests its own audio" % [part, index + 1])
+				_check(int(screen.get("score")) == expected_total,
+					"sequential part %d item %d replay scores nothing" % [part, index + 1])
+			var right: Button = _find_choice(screen, target)
+			if right != null:
+				right.pressed.emit()
+				await get_tree().process_frame
+			expected_total += 1
+			_check(int(screen.get("score")) == expected_total,
+				"sequential part %d item %d correct scores once" % [part, index + 1])
+			if part == 1:
+				_check(_text_of(screen, "PracticedCount") == "%d / 5" % (index + 1),
+					"sequential part 1 item %d grows the unique-word counter" % (index + 1))
+			else:
+				_check(_text_of(screen, "PracticedCount") == "5 / 5",
+					"sequential part 2 item %d does not double-count" % (index + 1))
+				_check((screen.get("practiced_words") as Array).size() == 5,
+					"sequential part 2 item %d keeps five unique words" % (index + 1))
+			var next: Button = screen.find_child("NextButton", true, false) as Button
+			if next != null:
+				next.pressed.emit()
+				await get_tree().process_frame
+			if part == 1 and index < 4:
+				_check(str(screen.get("phase")) == "part1"
+					and int(screen.get("item_index")) == index + 1,
+					"sequential part 1 advances to item %d" % (index + 2))
+				_check(str(screen.get("last_audio_request"))
+					== str(PART1_EXPECTED[index + 1][0]),
+					"sequential part 1 item %d auto-speaks" % (index + 2))
+			elif part == 1 and index == 4:
+				_check(str(screen.get("phase")) == "part2"
+					and int(screen.get("item_index")) == 0,
+					"sequential boundary enters Part 2 item 1")
+			elif part == 2 and index < 4:
+				_check(str(screen.get("last_audio_request"))
+					== "Tap \"%s\"." % str(PART2_EXPECTED[index + 1][1]),
+					"sequential part 2 item %d auto-speaks its instruction" % (index + 2))
+	_check(bool(screen.get("completed")), "sequential playthrough completes the activity")
+	_check(_text_of(screen, "CompletionScore") == "Total score: 10 / 10",
+		"sequential completion shows 10 / 10")
+	await _release(viewport)
+
+
+func _voice_stream() -> AudioStream:
+	var player: AudioStreamPlayer = AudioManager.get_node_or_null("VoicePlayer") as AudioStreamPlayer
+	return player.stream if player != null else null
 
 
 # ---------- helpers ----------

@@ -21,12 +21,29 @@ extends RefCounted
 ## blended materials, billboards, visibility-range nodes and MultiMeshInstance3D are left
 ## alone: they either need per-instance sorting/facing or are already instanced.
 
-## Materials whose transparency mode is not DISABLED are skipped. Alpha-scissor foliage
-## could be merged safely, but leaving it out keeps the first optimisation conservative.
+## Alpha-scissor materials (`TRANSPARENCY_ALPHA_SCISSOR`) ARE merged: they render in the
+## opaque pass with depth writing and a hard cutout, so baked triangles shade identically
+## and need no per-instance sorting. Measured leftovers were 119 scissor meshes (~220
+## surfaces of foliage) against 62 true alpha-blend/shader meshes that must stay separate.
 const BATCH_ROOT_NAME: String = "StaticBatches"
 ## Wall-clock cost of the most recent batch, in milliseconds. A read-only diagnostic for
 ## the performance probe and tests; the batch itself never depends on it.
 static var last_batch_ms: float = 0.0
+
+## Merged results of finished batches, keyed by "<scene_file_path>|<root name>".
+##
+## The village builders are deterministic (fixed seeds, fixed layouts), so a later build of
+## the same scene under the same roots produces the same eligible meshes at the same paths.
+## Rebuilding the merge from scratch cost ~0.8 s on desktop (about 0.5 s of it gathering
+## material signatures) on EVERY village entry -- hub backdrop, first arrival, and every
+## return from an activity -- and in windowed play that work was sliced across frames while
+## the unbatched village (16k mesh instances) was already being drawn. The cache keeps, per
+## root, the merged ArrayMesh and the hide list as child-index chains. A hit re-resolves
+## the chains and reuses the meshes; every chain must still land on the same imported mesh
+## or the cache entry is dropped and the full batch runs, so a builder change can never
+## silently hide the wrong nodes. Only batches taken at the identity transform are cached,
+## because the merged vertices are baked in scene space.
+static var _batch_cache: Dictionary = {}
 
 
 ## Merges `scene`'s eligible visuals. Returns counters for the profiler; gameplay does not
@@ -44,6 +61,9 @@ static func batch(scene: Node3D, root_names: Array[String] = []) -> Dictionary:
 		return stats
 
 	var batch_start: int = Time.get_ticks_usec()
+	if _apply_cache_sync(scene, root_names, stats):
+		last_batch_ms = float(Time.get_ticks_usec() - batch_start) / 1000.0
+		return stats
 	var groups: Dictionary = {}
 	var originals: Array[MeshInstance3D] = []
 	var material_keys: Dictionary = {}
@@ -59,9 +79,6 @@ static func batch(scene: Node3D, root_names: Array[String] = []) -> Dictionary:
 	if groups.is_empty():
 		last_batch_ms = float(Time.get_ticks_usec() - batch_start) / 1000.0
 		return stats
-
-	var batch_root: Node3D = Node3D.new()
-	batch_root.name = BATCH_ROOT_NAME
 	# One mesh per authored root, not one per material group. Each root's materials become
 	# surfaces of a single ArrayMesh, so the renderer receives six mesh resources instead of
 	# sixty-nine while draw calls and per-root culling stay the same. Keeping the roots
@@ -103,20 +120,8 @@ static func batch(scene: Node3D, root_names: Array[String] = []) -> Dictionary:
 		last_batch_ms = float(Time.get_ticks_usec() - batch_start) / 1000.0
 		return stats
 
-	var made: Array[MeshInstance3D] = []
-	for root_label: String in root_meshes:
-		var instance: MeshInstance3D = MeshInstance3D.new()
-		instance.name = "Batch_%s" % root_label
-		instance.mesh = root_meshes[root_label] as ArrayMesh
-		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		made.append(instance)
-
-	scene.add_child(batch_root)
-	for instance: MeshInstance3D in made:
-		batch_root.add_child(instance)
-	for original: MeshInstance3D in originals:
-		original.visible = false
-		stats["batched_meshes"] = int(stats["batched_meshes"]) + 1
+	_install_batches(scene, root_meshes, originals, stats, false)
+	_store_cache(scene, root_names, root_meshes, originals)
 	last_batch_ms = float(Time.get_ticks_usec() - batch_start) / 1000.0
 	return stats
 
@@ -135,7 +140,9 @@ static func batch(scene: Node3D, root_names: Array[String] = []) -> Dictionary:
 static func batch_incremental(
 	scene: Node3D,
 	root_names: Array[String] = [],
-	frame_budget_ms: float = 6.0
+	frame_budget_ms: float = 6.0,
+	progress: Callable = Callable(),
+	append_check_every: int = 256
 ) -> Dictionary:
 	var stats: Dictionary = {
 		"batched_meshes": 0,
@@ -145,12 +152,31 @@ static func batch_incremental(
 		"skipped_meshes": 0,
 		"skip_reasons": {},
 	}
+	# Progress is reported as completed-work fraction (gather 0-0.35, merge
+	# 0.35-0.90, install+store 0.90-1.0), throttled to 0.01 steps. The holder
+	# array lets the lambda mutate the last-reported value (GDScript closures
+	# capture primitives by value).
+	var last_reported: Array[float] = [-1.0]
+	var report_progress: Callable = func(frac: float) -> void:
+		if progress.is_valid() and absf(frac - last_reported[0]) >= 0.01:
+			last_reported[0] = frac
+			progress.call(clampf(frac, 0.0, 1.0))
 	if scene == null or not scene.is_inside_tree():
 		return stats
 
 	# One frame of the finished scene first: this coroutine must never delay the transition.
 	await scene.get_tree().process_frame
-	if not is_instance_valid(scene) or not scene.is_inside_tree():
+	if not is_instance_valid(scene) or not scene.is_inside_tree() or _is_cancelled(scene):
+		return stats
+
+	# A warm cache (every village entry after the first this session) installs the merged
+	# meshes without re-gathering 15k material signatures; resolution is sliced over frames
+	# exactly like the merge below, and any mismatch falls back to the full batch.
+	var cache_start: int = Time.get_ticks_usec()
+	if await _apply_cache_incremental(scene, root_names, frame_budget_ms, stats, progress):
+		last_batch_ms = float(Time.get_ticks_usec() - cache_start) / 1000.0
+		return stats
+	if not is_instance_valid(scene) or not scene.is_inside_tree() or _is_cancelled(scene):
 		return stats
 
 	var batch_start: int = Time.get_ticks_usec()
@@ -158,27 +184,56 @@ static func batch_incremental(
 	var originals: Array[MeshInstance3D] = []
 	var material_keys: Dictionary = {}
 	var to_batch: Transform3D = scene.global_transform.affine_inverse()
-	var slice_start: int = Time.get_ticks_usec()
+	var slice_start: Array[int] = [Time.get_ticks_usec()]
+	# Gather in two halves per root: collect the meshes (sliced tree walk --
+	# the school/farm walks alone measured tens of ms unsliced), then fold
+	# them in per mesh under the frame budget. Collecting first also fixes
+	# the progress denominator before any folding starts.
+	var gather_roots: Array = []
 	if root_names.is_empty():
-		_gather(scene, "World", to_batch, groups, originals, material_keys, stats)
+		gather_roots.append(["World", scene])
 	else:
 		for root_name: String in root_names:
-			var root: Node3D = scene.get_node_or_null(root_name) as Node3D
-			if root != null:
-				_gather(root, root_name, to_batch, groups, originals, material_keys, stats)
-			# The gather is also main-thread work; slice it between authored roots so the
-			# first frame after arrival is never followed by one long inspection hitch.
-			if Time.get_ticks_usec() - slice_start >= int(frame_budget_ms * 1000.0):
-				await scene.get_tree().process_frame
-				if not is_instance_valid(scene) or not scene.is_inside_tree():
+			var root_node: Node3D = scene.get_node_or_null(root_name) as Node3D
+			if root_node != null:
+				gather_roots.append([root_name, root_node])
+	var collected: Array = []
+	var total_meshes: int = 0
+	for gather_entry: Array in gather_roots:
+		var meshes: Array[MeshInstance3D] = await _collect_meshes_sliced(
+			scene, gather_entry[1] as Node, frame_budget_ms, slice_start)
+		if not is_instance_valid(scene) or not scene.is_inside_tree():
+			return stats
+		collected.append([str(gather_entry[0]), meshes])
+		total_meshes += meshes.size()
+		report_progress.call(0.10 * float(collected.size()) / float(maxi(gather_roots.size(), 1)))
+	var folded: int = 0
+	for gather_entry: Array in collected:
+		var label: String = str(gather_entry[0])
+		var meshes: Array[MeshInstance3D] = gather_entry[1] as Array[MeshInstance3D]
+		var since_slice: int = 0
+		for instance: MeshInstance3D in meshes:
+			_gather_mesh(instance, label, to_batch, groups, originals, material_keys, stats)
+			folded += 1
+			since_slice += 1
+			if since_slice >= 128:
+				since_slice = 0
+				if not await _slice_wait(scene, frame_budget_ms, slice_start):
 					return stats
-				slice_start = Time.get_ticks_usec()
+				if total_meshes > 0:
+					report_progress.call(0.10 + 0.25 * float(folded) / float(total_meshes))
+	if total_meshes > 0:
+		report_progress.call(0.35)
 	if groups.is_empty():
+		report_progress.call(1.0)
 		last_batch_ms = float(Time.get_ticks_usec() - batch_start) / 1000.0
 		return stats
 
+	var total_entries: int = 0
+	for key: String in groups:
+		total_entries += (groups[key]["entries"] as Array).size()
+	var appended: int = 0
 	var root_meshes: Dictionary = {}
-	slice_start = Time.get_ticks_usec()
 	for key: String in groups:
 		var group: Dictionary = groups[key]
 		var entries: Array = group.get("entries", [])
@@ -192,12 +247,25 @@ static func batch_incremental(
 		var before: int = merged.get_surface_count()
 		var surface_tool: SurfaceTool = SurfaceTool.new()
 		surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var since_slice: int = 0
 		for entry: Dictionary in entries:
 			surface_tool.append_from(
 				entry["mesh"] as Mesh,
 				int(entry["surface"]),
 				entry["transform"] as Transform3D
 			)
+			# One material group can hold thousands of entries (the farm's shared wood, the
+			# school's desks): checking the budget only between groups let a single group
+			# overrun a frame by tens of milliseconds. Yield mid-group instead; the
+			# SurfaceTool simply carries on when this coroutine resumes.
+			appended += 1
+			since_slice += 1
+			if since_slice >= append_check_every:
+				since_slice = 0
+				if not await _slice_wait(scene, frame_budget_ms, slice_start):
+					return stats
+				if total_entries > 0:
+					report_progress.call(0.35 + 0.55 * float(appended) / float(total_entries))
 		var material: Material = group.get("material") as Material
 		if material != null:
 			surface_tool.set_material(material)
@@ -208,30 +276,387 @@ static func batch_incremental(
 			return stats
 		stats["groups"] = int(stats["groups"]) + 1
 		stats["batched_surfaces"] = int(stats["batched_surfaces"]) + entries.size()
-		if Time.get_ticks_usec() - slice_start >= int(frame_budget_ms * 1000.0):
-			await scene.get_tree().process_frame
-			if not is_instance_valid(scene) or not scene.is_inside_tree():
-				return stats
-			slice_start = Time.get_ticks_usec()
+		if not await _slice_wait(scene, frame_budget_ms, slice_start):
+			return stats
+	if total_entries > 0:
+		report_progress.call(0.90)
+	var install_report: Callable = func(frac: float) -> void:
+		report_progress.call(0.90 + 0.07 * frac)
+	if not await _install_batches_sliced(
+			scene, root_meshes, originals, stats, frame_budget_ms, slice_start, install_report):
+		return stats
+	var store_report: Callable = func(frac: float) -> void:
+		report_progress.call(0.97 + 0.03 * frac)
+	if not await _store_cache_sliced(
+			scene, root_names, root_meshes, originals, frame_budget_ms, slice_start, store_report):
+		return stats
+	report_progress.call(1.0)
+	last_batch_ms = float(Time.get_ticks_usec() - batch_start) / 1000.0
+	return stats
 
+
+static func _is_cancelled(scene: Node3D) -> bool:
+	return is_instance_valid(scene) and bool(scene.get_meta("wq_batch_cancelled", false))
+
+
+## Yields one frame once the slice budget is spent. Returns false when the
+## scene went away mid-slice (the caller must abandon the batch). The start
+## stamp is a one-element holder so every phase shares one budget clock.
+static func _slice_wait(
+		scene: Node3D, frame_budget_ms: float, slice_start: Array[int]) -> bool:
+	if not is_instance_valid(scene) or _is_cancelled(scene):
+		return false
+	if Time.get_ticks_usec() - slice_start[0] >= int(frame_budget_ms * 1000.0):
+		await scene.get_tree().process_frame
+		if not is_instance_valid(scene) or not scene.is_inside_tree() or _is_cancelled(scene):
+			return false
+		slice_start[0] = Time.get_ticks_usec()
+	return true
+
+
+## Sliced twin of `_collect_meshes`: identical order, budget-checked walk.
+## Returns [] when the scene goes away mid-walk.
+static func _collect_meshes_sliced(
+		scene: Node3D, root: Node, frame_budget_ms: float,
+		slice_start: Array[int]) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	var stack: Array[Node] = [root]
+	var visited: int = 0
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		visited += 1
+		if node is MeshInstance3D:
+			out.append(node as MeshInstance3D)
+		elif node is MultiMeshInstance3D or node is Label3D or node is Light3D:
+			continue
+		var children: Array[Node] = node.get_children()
+		for index: int in range(children.size() - 1, -1, -1):
+			stack.append(children[index])
+		if visited % 512 == 0:
+			if not await _slice_wait(scene, frame_budget_ms, slice_start):
+				return []
+	return out
+
+
+## Sliced install for the incremental paths: the batch instances appear
+## first (cheap), then the ~14k originals hide in budgeted chunks instead of
+## one synchronous loop. `progress` receives the hidden fraction 0..1.
+## Returns false when the scene goes away mid-install.
+static func _install_batches_sliced(
+		scene: Node3D, meshes_by_root: Dictionary, hide_nodes: Array,
+		stats: Dictionary, frame_budget_ms: float, slice_start: Array[int],
+		progress: Callable) -> bool:
 	var batch_root: Node3D = Node3D.new()
 	batch_root.name = BATCH_ROOT_NAME
 	var made: Array[MeshInstance3D] = []
-	for root_label: String in root_meshes:
+	for root_label: String in meshes_by_root:
 		var instance: MeshInstance3D = MeshInstance3D.new()
 		instance.name = "Batch_%s" % root_label
-		instance.mesh = root_meshes[root_label] as ArrayMesh
+		instance.mesh = meshes_by_root[root_label] as ArrayMesh
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		made.append(instance)
 	scene.add_child(batch_root)
 	for instance: MeshInstance3D in made:
 		batch_root.add_child(instance)
-	for original: MeshInstance3D in originals:
+	var total: int = hide_nodes.size()
+	var hidden: int = 0
+	for original: MeshInstance3D in hide_nodes:
 		if is_instance_valid(original):
 			original.visible = false
 			stats["batched_meshes"] = int(stats["batched_meshes"]) + 1
-	last_batch_ms = float(Time.get_ticks_usec() - batch_start) / 1000.0
-	return stats
+		hidden += 1
+		if hidden % 512 == 0:
+			if progress.is_valid():
+				progress.call(float(hidden) / float(maxi(total, 1)))
+			if not await _slice_wait(scene, frame_budget_ms, slice_start):
+				return false
+	if progress.is_valid():
+		progress.call(1.0)
+	return true
+
+
+## Sliced twin of `_store_cache` (identical output): the per-original parent
+## walks are chunked under the frame budget. Returns false only when the
+## scene goes away; a non-identity scene stores nothing and still succeeds.
+static func _store_cache_sliced(
+		scene: Node3D, root_names: Array[String], meshes_by_root: Dictionary,
+		originals: Array[MeshInstance3D], frame_budget_ms: float,
+		slice_start: Array[int], progress: Callable) -> bool:
+	if scene.global_transform != Transform3D.IDENTITY:
+		return true
+	var world_mode: bool = root_names.is_empty()
+	var labels: Array[String] = ["World"] if world_mode else root_names
+	var per_root: Dictionary = {}
+	for label: String in labels:
+		per_root[label] = {
+			"mesh": meshes_by_root.get(label, null),
+			"hide": [],
+			"hide_mesh": [],
+		}
+	var total: int = originals.size()
+	var stored: int = 0
+	for original: MeshInstance3D in originals:
+		var indices_rev: Array[int] = []
+		var cur: Node = original
+		var label: String = ""
+		while cur != null and cur != scene:
+			if not world_mode and cur.get_parent() == scene:
+				label = String(cur.name)
+				break
+			indices_rev.append(cur.get_index())
+			cur = cur.get_parent()
+		if world_mode and cur == scene:
+			label = "World"
+		if label != "" and per_root.has(label):
+			indices_rev.reverse()
+			(per_root[label]["hide"] as Array).append(PackedInt32Array(indices_rev))
+			var mesh_path: String = ""
+			if original.mesh != null:
+				mesh_path = original.mesh.resource_path
+			(per_root[label]["hide_mesh"] as Array).append(mesh_path)
+		stored += 1
+		if stored % 512 == 0:
+			if progress.is_valid():
+				progress.call(float(stored) / float(maxi(total, 1)))
+			if not await _slice_wait(scene, frame_budget_ms, slice_start):
+				return false
+	_batch_cache[scene.scene_file_path] = per_root
+	if progress.is_valid():
+		progress.call(1.0)
+	return true
+
+
+## Installs one Batch_<root> instance per merged mesh and hides the originals it replaces.
+## Shared by both batch paths and the cache applies, so the replacement can never drift
+## between them. `guard_valid` is for the incremental path, whose scene may be freed while
+## a slice is in flight.
+static func _install_batches(
+	scene: Node3D,
+	meshes_by_root: Dictionary,
+	hide_nodes: Array,
+	stats: Dictionary,
+	guard_valid: bool
+) -> void:
+	var batch_root: Node3D = Node3D.new()
+	batch_root.name = BATCH_ROOT_NAME
+	var made: Array[MeshInstance3D] = []
+	for root_label: String in meshes_by_root:
+		var instance: MeshInstance3D = MeshInstance3D.new()
+		instance.name = "Batch_%s" % root_label
+		instance.mesh = meshes_by_root[root_label] as ArrayMesh
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		made.append(instance)
+	scene.add_child(batch_root)
+	for instance: MeshInstance3D in made:
+		batch_root.add_child(instance)
+	for original: MeshInstance3D in hide_nodes:
+		if original == null:
+			continue
+		if guard_valid and not is_instance_valid(original):
+			continue
+		original.visible = false
+		stats["batched_meshes"] = int(stats["batched_meshes"]) + 1
+
+
+## Records a finished batch for reuse: per root label, the merged mesh (or null when the
+## root contributed nothing eligible) and every hidden original as a child-index chain
+## relative to that root, plus the original's mesh resource path.
+##
+## Names cannot key the hide list: the builders create auto-named nodes
+## ("@MeshInstance3D@97") whose numbers differ between builds, so a name path stored
+## today resolves to a different node -- or nothing -- tomorrow. Child order is
+## deterministic, and the mesh path check catches a builder that swaps a piece for a
+## different imported model at the same position. Generated (SurfaceTool) meshes have an
+## empty resource path and rely on the index chain alone.
+##
+## Skipped unless the scene sits at the identity transform, because the merged vertices
+## are baked in the scene space of the build that produced them.
+static func _store_cache(
+	scene: Node3D,
+	root_names: Array[String],
+	meshes_by_root: Dictionary,
+	originals: Array[MeshInstance3D]
+) -> void:
+	if scene.global_transform != Transform3D.IDENTITY:
+		return
+	var world_mode: bool = root_names.is_empty()
+	var labels: Array[String] = ["World"] if world_mode else root_names
+	var per_root: Dictionary = {}
+	for label: String in labels:
+		per_root[label] = {
+			"mesh": meshes_by_root.get(label, null),
+			"hide": [],
+			"hide_mesh": [],
+		}
+	for original: MeshInstance3D in originals:
+		var indices_rev: Array[int] = []
+		var cur: Node = original
+		var label: String = ""
+		while cur != null and cur != scene:
+			if not world_mode and cur.get_parent() == scene:
+				label = String(cur.name)
+				break
+			indices_rev.append(cur.get_index())
+			cur = cur.get_parent()
+		if world_mode and cur == scene:
+			label = "World"
+		if label == "" or not per_root.has(label):
+			continue
+		indices_rev.reverse()
+		(per_root[label]["hide"] as Array).append(PackedInt32Array(indices_rev))
+		var mesh_path: String = ""
+		if original.mesh != null:
+			mesh_path = original.mesh.resource_path
+		(per_root[label]["hide_mesh"] as Array).append(mesh_path)
+	_batch_cache[scene.scene_file_path] = per_root
+
+
+## Resolves one cached hide entry under `root_node`, or returns null when the chain runs
+## off the tree, lands on a non-mesh node, or lands on a mesh whose imported resource is
+## not the one that was hidden when the cache was stored.
+static func _resolve_hide(
+	root_node: Node, chain: PackedInt32Array, mesh_path: String
+) -> MeshInstance3D:
+	var cur: Node = root_node
+	for idx: int in chain:
+		if idx < 0 or idx >= cur.get_child_count():
+			return null
+		cur = cur.get_child(idx)
+	var instance: MeshInstance3D = cur as MeshInstance3D
+	if instance == null or instance.mesh == null:
+		return null
+	if mesh_path != "" and instance.mesh.resource_path != mesh_path:
+		return null
+	return instance
+
+
+## The cache entry for one root label, or {} on a miss. A miss is any gap at all: the
+## caller simply runs the full batch, which re-stores a complete entry on success.
+static func _cache_entry(scene: Node3D, label: String) -> Dictionary:
+	var per_root: Dictionary = _batch_cache.get(scene.scene_file_path, {}) as Dictionary
+	return per_root.get(label, {}) as Dictionary
+
+
+## Synchronous cache apply for `batch()`: resolve every hide path, then install. Returns
+## false (and evicts the scene's cache) if any path no longer resolves to a mesh instance,
+## so a changed builder can never hide the wrong nodes. Nothing is hidden before every
+## path has resolved.
+static func _apply_cache_sync(scene: Node3D, root_names: Array[String], stats: Dictionary) -> bool:
+	if scene.global_transform != Transform3D.IDENTITY:
+		return false
+	var labels: Array[String] = ["World"] if root_names.is_empty() else root_names
+	var meshes_by_root: Dictionary = {}
+	var hide_nodes: Array[MeshInstance3D] = []
+	for label: String in labels:
+		var entry: Dictionary = _cache_entry(scene, label)
+		if entry.is_empty():
+			return false
+		var root_node: Node = scene if label == "World" and root_names.is_empty() \
+			else scene.get_node_or_null(NodePath(label))
+		var mesh: ArrayMesh = entry.get("mesh", null) as ArrayMesh
+		if mesh != null:
+			if root_node == null:
+				return false
+			meshes_by_root[label] = mesh
+		var hide_chains: Array = entry.get("hide", []) as Array
+		var hide_meshes: Array = entry.get("hide_mesh", []) as Array
+		if hide_chains.size() != hide_meshes.size():
+			_batch_cache.erase(scene.scene_file_path)
+			return false
+		for hide_index: int in hide_chains.size():
+			if root_node == null:
+				_batch_cache.erase(scene.scene_file_path)
+				return false
+			var node: MeshInstance3D = _resolve_hide(
+				root_node, hide_chains[hide_index], str(hide_meshes[hide_index]))
+			if node == null:
+				_batch_cache.erase(scene.scene_file_path)
+				return false
+			hide_nodes.append(node)
+	_install_batches(scene, meshes_by_root, hide_nodes, stats, false)
+	_fill_cache_stats(meshes_by_root, stats)
+	return true
+
+
+## Frame-sliced cache apply for `batch_incremental()`: the same resolution and validation
+## as `_apply_cache_sync`, but the path lookups are spread across frames under the same
+## budget as the merge, so a warm arrival paints one frame and then installs in slices of
+## a few milliseconds instead of one long hitch. Originals stay visible until the atomic
+## install at the end, exactly like the full incremental batch.
+static func _apply_cache_incremental(
+	scene: Node3D,
+	root_names: Array[String],
+	frame_budget_ms: float,
+	stats: Dictionary,
+	progress: Callable = Callable()
+) -> bool:
+	if scene.global_transform != Transform3D.IDENTITY:
+		return false
+	var labels: Array[String] = ["World"] if root_names.is_empty() else root_names
+	var meshes_by_root: Dictionary = {}
+	var job_roots: Array[Node] = []
+	var job_chains: Array[PackedInt32Array] = []
+	var job_mesh_paths: Array[String] = []
+	for label: String in labels:
+		var entry: Dictionary = _cache_entry(scene, label)
+		if entry.is_empty():
+			return false
+		var root_node: Node = scene if label == "World" and root_names.is_empty() \
+			else scene.get_node_or_null(NodePath(label))
+		var mesh: ArrayMesh = entry.get("mesh", null) as ArrayMesh
+		if mesh != null:
+			if root_node == null:
+				return false
+			meshes_by_root[label] = mesh
+		if root_node == null and not (entry.get("hide", []) as Array).is_empty():
+			return false
+		var hide_chains: Array = entry.get("hide", []) as Array
+		var hide_meshes: Array = entry.get("hide_mesh", []) as Array
+		if hide_chains.size() != hide_meshes.size():
+			_batch_cache.erase(scene.scene_file_path)
+			return false
+		for hide_index: int in hide_chains.size():
+			job_roots.append(root_node)
+			job_chains.append(hide_chains[hide_index])
+			job_mesh_paths.append(str(hide_meshes[hide_index]))
+	var hide_nodes: Array[MeshInstance3D] = []
+	hide_nodes.resize(job_chains.size())
+	var slice_start: Array[int] = [Time.get_ticks_usec()]
+	for index: int in job_chains.size():
+		var node: MeshInstance3D = _resolve_hide(
+			job_roots[index], job_chains[index], job_mesh_paths[index])
+		if node == null:
+			_batch_cache.erase(scene.scene_file_path)
+			return false
+		hide_nodes[index] = node
+		if index % 256 == 255:
+			if progress.is_valid():
+				progress.call(0.90 * float(index + 1) / float(maxi(job_chains.size(), 1)))
+			if not await _slice_wait(scene, frame_budget_ms, slice_start):
+				return false
+	var install_report: Callable = func(frac: float) -> void:
+		if progress.is_valid():
+			progress.call(0.90 + 0.10 * frac)
+	if not await _install_batches_sliced(
+			scene, meshes_by_root, hide_nodes, stats, frame_budget_ms, slice_start, install_report):
+		return false
+	_fill_cache_stats(meshes_by_root, stats)
+	return true
+
+
+## Diagnostic counters for a cache install. The merged meshes keep one surface per
+## material group they were built from, so surface and group counts are the same number
+## the full batch would have reported; triangles come from the meshes' own index lengths.
+static func _fill_cache_stats(meshes_by_root: Dictionary, stats: Dictionary) -> void:
+	for label: String in meshes_by_root:
+		var mesh: ArrayMesh = meshes_by_root[label] as ArrayMesh
+		if mesh == null:
+			continue
+		for surface: int in mesh.get_surface_count():
+			stats["groups"] = int(stats["groups"]) + 1
+			stats["batched_surfaces"] = int(stats["batched_surfaces"]) + 1
+			stats["batched_triangles"] = int(stats["batched_triangles"]) \
+				+ _surface_triangles(mesh, surface)
 
 
 ## Drops the temporary ArrayMeshes of an abandoned incremental batch so a failed slice does
@@ -250,55 +675,87 @@ static func _gather(
 	stats: Dictionary
 ) -> void:
 	if node is MeshInstance3D:
-		var instance: MeshInstance3D = node as MeshInstance3D
-		if not _can_batch(instance):
-			var reason: String = _cannot_batch_reason(instance)
-			var reasons: Dictionary = stats["skip_reasons"]
-			reasons[reason] = int(reasons.get(reason, 0)) + 1
-			stats["skip_reasons"] = reasons
-			stats["skipped_meshes"] = int(stats["skipped_meshes"]) + 1
-		else:
-			var entries: Array = []
-			var triangles: int = 0
-			var surfaces: int = instance.mesh.get_surface_count()
-			var material_for_mesh: Dictionary = {}
-			var eligible: bool = true
-			for surface: int in surfaces:
-				var material: Material = instance.get_active_material(surface)
-				if material == null:
-					material = instance.mesh.surface_get_material(surface)
-				if not _can_batch_material(material):
-					eligible = false
-					break
-				var key: String = _material_key(material, material_keys)
-				if not material_for_mesh.has(key):
-					material_for_mesh[key] = material
-				entries.append({
-					"mesh": instance.mesh,
-					"surface": surface,
-					"transform": to_batch * instance.global_transform,
-					"key": key,
-				})
-				triangles += _surface_triangles(instance.mesh, surface)
-			if eligible and not entries.is_empty():
-				for entry: Dictionary in entries:
-					var key: String = "%s|%s" % [root_name, str(entry["key"])]
-					if not groups.has(key):
-						groups[key] = {
-							"material": material_for_mesh[str(entry["key"])],
-							"entries": [],
-							"root": root_name,
-						}
-					(groups[key]["entries"] as Array).append(entry)
-				originals.append(instance)
-				stats["batched_triangles"] = int(stats["batched_triangles"]) + triangles
-			else:
-				stats["skipped_meshes"] = int(stats["skipped_meshes"]) + 1
+		_gather_mesh(node as MeshInstance3D, root_name, to_batch, groups, originals,
+			material_keys, stats)
 	elif node is MultiMeshInstance3D or node is Label3D or node is Light3D:
 		# Already instanced, or not a mesh at all. Do not descend into a skinned model.
 		return
 	for child: Node in node.get_children():
 		_gather(child, root_name, to_batch, groups, originals, material_keys, stats)
+
+
+## Every MeshInstance3D under `root` in the same depth-first order `_gather` visits them,
+## without descending into MultiMesh/Label/Light subtrees. `batch_incremental` collects
+## first so the expensive half of gathering (material signatures) can be sliced across
+## frames per mesh instead of per root; the walk itself is the cheap half.
+static func _collect_meshes(root: Node) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is MeshInstance3D:
+			out.append(node as MeshInstance3D)
+		elif node is MultiMeshInstance3D or node is Label3D or node is Light3D:
+			continue
+		var children: Array[Node] = node.get_children()
+		for index: int in range(children.size() - 1, -1, -1):
+			stack.append(children[index])
+	return out
+
+
+## Folds one mesh instance into the batch groups, or records why it was skipped.
+static func _gather_mesh(
+	instance: MeshInstance3D,
+	root_name: String,
+	to_batch: Transform3D,
+	groups: Dictionary,
+	originals: Array[MeshInstance3D],
+	material_keys: Dictionary,
+	stats: Dictionary
+) -> void:
+	if not _can_batch(instance):
+		var reason: String = _cannot_batch_reason(instance)
+		var reasons: Dictionary = stats["skip_reasons"]
+		reasons[reason] = int(reasons.get(reason, 0)) + 1
+		stats["skip_reasons"] = reasons
+		stats["skipped_meshes"] = int(stats["skipped_meshes"]) + 1
+	else:
+		var entries: Array = []
+		var triangles: int = 0
+		var surfaces: int = instance.mesh.get_surface_count()
+		var material_for_mesh: Dictionary = {}
+		var eligible: bool = true
+		for surface: int in surfaces:
+			var material: Material = instance.get_active_material(surface)
+			if material == null:
+				material = instance.mesh.surface_get_material(surface)
+			if not _can_batch_material(material):
+				eligible = false
+				break
+			var key: String = _material_key(material, material_keys)
+			if not material_for_mesh.has(key):
+				material_for_mesh[key] = material
+			entries.append({
+				"mesh": instance.mesh,
+				"surface": surface,
+				"transform": to_batch * instance.global_transform,
+				"key": key,
+			})
+			triangles += _surface_triangles(instance.mesh, surface)
+		if eligible and not entries.is_empty():
+			for entry: Dictionary in entries:
+				var key: String = "%s|%s" % [root_name, str(entry["key"])]
+				if not groups.has(key):
+					groups[key] = {
+						"material": material_for_mesh[str(entry["key"])],
+						"entries": [],
+						"root": root_name,
+					}
+				(groups[key]["entries"] as Array).append(entry)
+			originals.append(instance)
+			stats["batched_triangles"] = int(stats["batched_triangles"]) + triangles
+		else:
+			stats["skipped_meshes"] = int(stats["skipped_meshes"]) + 1
 
 
 static func _can_batch(instance: MeshInstance3D) -> bool:
@@ -318,7 +775,7 @@ static func _can_batch(instance: MeshInstance3D) -> bool:
 		return false
 	if instance.material_override is BaseMaterial3D:
 		var override: BaseMaterial3D = instance.material_override as BaseMaterial3D
-		if override.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		if not _is_batchable_transparency(override.transparency):
 			return false
 		if override.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED:
 			return false
@@ -342,13 +799,21 @@ static func _cannot_batch_reason(instance: MeshInstance3D) -> String:
 		return "override_shader"
 	if instance.material_override is BaseMaterial3D:
 		var override: BaseMaterial3D = instance.material_override as BaseMaterial3D
-		if override.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		if not _is_batchable_transparency(override.transparency):
 			return "override_transparent"
 		if override.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED:
 			return "override_billboard"
 	if instance.mesh.get_surface_count() <= 0:
 		return "no_surfaces"
 	return "eligible"
+
+
+## Opaque and alpha-scissor materials batch; alpha-blend and alpha-hash do not (blended
+## surfaces need per-instance render sorting, and hash keeps its noise in the opaque pass
+## only by convention -- neither is risked here).
+static func _is_batchable_transparency(mode: BaseMaterial3D.Transparency) -> bool:
+	return mode == BaseMaterial3D.TRANSPARENCY_DISABLED \
+		or mode == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 
 
 static func _can_batch_material(material: Material) -> bool:
@@ -358,7 +823,7 @@ static func _can_batch_material(material: Material) -> bool:
 		return false
 	if material is BaseMaterial3D:
 		var base: BaseMaterial3D = material as BaseMaterial3D
-		if base.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		if not _is_batchable_transparency(base.transparency):
 			return false
 		if base.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED:
 			return false

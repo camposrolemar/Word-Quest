@@ -11,6 +11,7 @@ var destination: String = ""
 
 var _root: Control = null
 var _spinner: Label = null
+var _stage_label: Label = null
 var _progress_bar: ProgressBar = null
 var _spin_tween: Tween = null
 
@@ -41,8 +42,8 @@ func _build() -> void:
 	col.set_anchors_preset(Control.PRESET_CENTER)
 	col.offset_left = -220.0
 	col.offset_right = 220.0
-	col.offset_top = -60.0
-	col.offset_bottom = 60.0
+	col.offset_top = -84.0
+	col.offset_bottom = 84.0
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(col)
 
@@ -61,6 +62,16 @@ func _build() -> void:
 	msg.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85))
 	msg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(msg)
+
+	# Stage line: names the work the router is actually doing right now
+	# (resources / village build / finalizing), set via set_stage_text().
+	_stage_label = Label.new()
+	_stage_label.text = ""
+	_stage_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_stage_label.add_theme_font_size_override("font_size", 20)
+	_stage_label.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85))
+	_stage_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(_stage_label)
 
 	# Subtle animated dots indicator.
 	_spinner = Label.new()
@@ -89,6 +100,10 @@ func _start_animation() -> void:
 			_spinner.text = ".".repeat(n)
 	)
 	tween.tween_interval(0.4)
+
+func set_stage_text(text: String) -> void:
+	if _stage_label != null:
+		_stage_label.text = text
 
 func update_progress(ratio: float) -> void:
 	if _progress_bar == null:

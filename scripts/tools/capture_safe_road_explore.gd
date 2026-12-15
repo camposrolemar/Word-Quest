@@ -1,7 +1,9 @@
 extends Node
 ## DIAGNOSTIC TOOL - captures real Session 2 ROAD Activity 2 states from a live window.
 ## Godot.exe --path C:\Maglambing-Word-Quest --resolution 1280x720 --windowed \
-##   scenes/tools/capture_safe_road_explore.tscn [-- --out=<dir>]
+##   scenes/tools/capture_safe_road_explore.tscn \
+##   -- --out=<dir> --test-save-dir=user://__test_saves__/capture_safe_road_explore/local
+## (windowed on purpose: do NOT add --headless; the isolation arg is mandatory)
 
 const SCREEN: String = "res://scenes/ui/SafeRoadExplore.tscn"
 const HUB_SCREEN: String = "res://scenes/ui/WordTrailSession.tscn"
@@ -45,7 +47,7 @@ func _ready() -> void:
 	_screen.set("answered", false)
 	_screen.call("_rebuild")
 	await _settle(5)
-	_press("Choice_we")
+	_press("Choice_and")
 	await _settle(5)
 	var next: Button = _screen.find_child("NextButton", true, false) as Button
 	if next != null:

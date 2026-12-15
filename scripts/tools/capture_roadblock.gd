@@ -67,7 +67,8 @@ func _run() -> void:
 		await _capture_side(out_dir, "03_road_side", Vector3(-3.5, 1.0, -16.5))
 		# 04: the Church yard and marker must be completely clear of logs.
 		await _capture_into(out_dir, "04_church_clear", _world.call("marker_anchor", "church"))
-		# 05: after Step 4 completes, the tree is gone and the road is passable.
+		# 05: after Home + Road step4 complete, the tree is gone and the road is passable.
+		GameState.record_attempt("home", 20, 20)
 		GameState.record_word_trail_step("road", "step4", 1, 1, [])
 		await _drive_north(out_dir, "05_road_passable", 480)
 	print("capture_roadblock: %d written, %d blank/invalid." % [_written, _blank])

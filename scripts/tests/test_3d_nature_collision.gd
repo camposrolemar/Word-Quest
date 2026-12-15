@@ -32,7 +32,7 @@ const WORD_TRAIL_LOCATIONS: Array[String] = [
 	"road", "church", "sari_sari_store",
 	"gymnasium", "farm", "libuacan_cold_spring", "school",
 ]
-const ENTER_PATH: String = "HUD/HUDRoot/EnterButton"
+const PROMPT_PATH: String = "HUD/HUDRoot/InteractPrompt"
 
 ## Mirrors `village_world.gd` so the test fails loudly if the road or its placement rule drifts.
 const ROAD_HALF_WIDTH: float = 3.5
@@ -92,7 +92,7 @@ const SOLID_ROOTS: Array[Dictionary] = [
 
 var _world: VillageWorld
 var _player: Player3D
-var _enter_button: Button
+var _prompt_panel: PanelContainer
 var _overlay: ActivityOverlay3D
 var _space: PhysicsDirectSpaceState3D
 var _save: TestSaveGuard = null
@@ -118,8 +118,8 @@ func _ready() -> void:
 	GameState.end_batch()
 
 	await _load_world()
-	if _world == null or _player == null or _enter_button == null or _overlay == null:
-		_check(false, "the production world loaded with its player, ENTER button and overlay")
+	if _world == null or _player == null or _prompt_panel == null or _overlay == null:
+		_check(false, "the production world loaded with its player, interact prompt and overlay")
 	else:
 		await _run()
 	_finish()
@@ -150,8 +150,8 @@ func _load_world() -> void:
 	await _frames(14)
 	_player = _world.get_node_or_null("Player") as Player3D
 	_check(_player != null, "the production Player exists")
-	_enter_button = _world.get_node_or_null(ENTER_PATH) as Button
-	_check(_enter_button != null, "the HUD carries ENTER at %s" % ENTER_PATH)
+	_prompt_panel = _world.get_node_or_null(PROMPT_PATH) as PanelContainer
+	_check(_prompt_panel != null, "the HUD carries the interact prompt at %s" % PROMPT_PATH)
 	_overlay = _world.get_node_or_null("ActivityOverlay") as ActivityOverlay3D
 	_check(_overlay != null, "the activity overlay is attached")
 	_space = _world.get_world_3d().direct_space_state
@@ -527,8 +527,8 @@ func _test_all_locations_enterable() -> void:
 			"%s signpost is in range (active='%s')" % [
 				location_id, _world.active_marker_id(),
 			])
-		_check(_enter_button.visible, "%s shows ENTER" % location_id)
-		await _tap(_enter_button, 4)
+		_check(_prompt_panel.visible, "%s shows the interact prompt" % location_id)
+		await _tap(_prompt_panel, 4)
 		await _frames(8)
 		_check(_overlay.is_open(), "%s opens the activity overlay" % location_id)
 		var expected_screen: String = ACTIVITY_SCENE

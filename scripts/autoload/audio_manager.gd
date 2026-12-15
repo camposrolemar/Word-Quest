@@ -35,6 +35,14 @@ func _ready() -> void:
 	_create_players()
 
 
+## Android backgrounds the app without running every screen's `_exit_tree`, so
+## narration cleanup lives here, once, for every screen. Recorded voice and OS
+## TTS are both stopped.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		stop_voice()
+
+
 func _ensure_buses() -> void:
 	for bus_name: StringName in [MUSIC_BUS, SFX_BUS, VOICE_BUS]:
 		if AudioServer.get_bus_index(bus_name) != -1:
@@ -86,13 +94,17 @@ func is_music_playing() -> bool:
 
 ## Plays narration. Replacing the stream mid-play is a clean restart: a repeated press
 ## on the same word restarts it rather than leaving two copies audible.
+##
+## Platform TTS is stopped through the same path: it renders outside Godot's mixer,
+## so without this a recorded line could start while the OS was still speaking.
 func play_voice(stream: AudioStream, volume_db: float = DEFAULT_VOICE_DB) -> bool:
 	if stream == null:
 		push_warning("[AudioManager] play_voice called with a null stream.")
 		return false
-	if not _voice_enabled:
+	if not _voice_enabled or is_muted():
+		# Mute must mean "nothing is heard", for OS TTS and recorded voice alike.
 		return false
-	_voice_player.stop()
+	stop_voice()
 	_voice_player.stream = stream
 	_voice_player.volume_db = volume_db
 	_voice_player.play()
@@ -103,9 +115,19 @@ func is_voice_playing() -> bool:
 	return _voice_player != null and _voice_player.playing
 
 
+## Stops every narration backend. Recorded narration lives on the Voice player;
+## platform TTS lives outside AudioServer and must be stopped explicitly.
 func stop_voice() -> void:
 	if _voice_player != null:
 		_voice_player.stop()
+	_stop_platform_tts()
+
+
+func _stop_platform_tts() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		DisplayServer.tts_stop()
 
 
 func set_voice_enabled(enabled: bool) -> void:
@@ -215,3 +237,7 @@ func set_muted(muted: bool) -> void:
 	var master_index: int = AudioServer.get_bus_index(MASTER_BUS)
 	if master_index >= 0:
 		AudioServer.set_bus_mute(master_index, muted)
+	# Master mute cannot silence OS TTS, so muting also stops the utterance and
+	# WordTrailAudio refuses to start another while muted.
+	if muted:
+		_stop_platform_tts()

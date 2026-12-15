@@ -5,10 +5,22 @@ extends Node3D
 ## alternatives for everything below live in docs/VILLAGE_WORLD_DESIGN.md.
 
 const FilipinoHouse = preload("res://scripts/gameplay/building/filipino_house.gd")
+const WQStyles = preload("res://scripts/ui/word_quest_styles.gd")
+const WQColors = preload("res://resources/ui/theme/WordQuestColors.gd")
+
+## Pale MOBA HUD palette (local to the village HUD; existing theme tokens stay
+## untouched for every other screen). Ink #493D30 on pale fills keeps >=4.5:1.
+const HUD_PALE_IVORY: Color = Color(0.961, 0.933, 0.863)
+const HUD_PALE_CREAM: Color = Color(0.914, 0.875, 0.784)
+const HUD_PALE_SAGE: Color = Color(0.863, 0.910, 0.847)
+const HUD_MUTED_GREEN: Color = Color(0.686, 0.773, 0.666)
+const HUD_SOFT_BLUE: Color = Color(0.847, 0.906, 0.937)
+const HUD_INK: Color = Color(0.286, 0.239, 0.188)
 
 ## Wall-clock cost of the most recent `_ready()` build, in milliseconds. Read-only
 ## diagnostic for the transition probe and performance tests; nothing depends on it.
 static var last_ready_ms: float = 0.0
+var _perf_first_frame_done: bool = false
 
 const HUD_TITLE_TOP: float = 4.0
 const HUD_TITLE_BOTTOM: float = 58.0
@@ -87,11 +99,11 @@ const ROAD_GATE_ARM_HEIGHT: float = 4.0
 const ROAD_GATE_ARM_THICKNESS: float = 0.5
 ## Overlap into the trunk's own collider so no seam can be walked through at either end.
 const ROAD_GATE_ARM_OVERLAP: float = 0.1
-const GRASS_DEEP: Color = Color(0.16, 0.30, 0.12)
-const GRASS_MID: Color = Color(0.26, 0.45, 0.20)
-const GRASS_LIGHT: Color = Color(0.37, 0.57, 0.26)
-const GRASS_WARM: Color = Color(0.46, 0.59, 0.29)
-const EARTH: Color = Color(0.36, 0.29, 0.19)
+const GRASS_DEEP: Color = Color(0.11, 0.24, 0.09)
+const GRASS_MID: Color = Color(0.24, 0.43, 0.18)
+const GRASS_LIGHT: Color = Color(0.44, 0.64, 0.30)
+const GRASS_WARM: Color = Color(0.52, 0.62, 0.28)
+const EARTH: Color = Color(0.38, 0.29, 0.17)
 const ASPHALT_DARK: Color = Color(0.270, 0.250, 0.225)
 const ASPHALT_MID: Color = Color(0.320, 0.300, 0.270)
 const ASPHALT_LIGHT: Color = Color(0.370, 0.350, 0.315)
@@ -181,12 +193,22 @@ const NATURE_TREE_TRUNKS: Dictionary = {
 }
 const NATURE_ROCK_KEYS: Array[String] = ["rock_medium_1", "rock_medium_2"]
 const NATURE_ROAD_CLEARANCE: float = 0.05
+## Roots merged by `StaticMeshBatcher`. Props, MeadowDetails and ColdSpring joined the
+## original building list in the Phase 3.0 pass: measured at 53 + 47 + 96 visible mesh
+## instances (231 surfaces) they were the largest unbatched remainder after the buildings.
+## Their colliders live in separate bodies (NatureCollision, the spring's own basin body),
+## their instances carry no script or animation, and nothing toggles them at runtime, so
+## hiding the originals under a batch changes nothing but draw calls. Animated or
+## runtime-toggled roots (RoadBlock, FarmWildlife, Markers) stay unbatched on purpose.
 const STATIC_BATCH_ROOTS: Array[String] = [
+	"Props",
+	"MeadowDetails",
 	"Cottage",
 	"Store",
 	"Church",
 	"Farm",
 	"Gymnasium",
+	"ColdSpring",
 	"School",
 	"SchoolCampus",
 ]
@@ -197,10 +219,18 @@ const PLAYER_SPAWN: Vector3 = Vector3(0.0, 1.0, 17.0)
 const WORLD_ID: String = "village_world"
 ## How far the learner must walk before the checkpoint writes again. One metre is about half a
 ## stride on this rig: standing still writes nothing, while an unexpected shutdown loses at
-## most a second or two of walking.
+## most a few seconds of walking (see `POSITION_SAVE_INTERVAL`).
 const POSITION_SAVE_DISTANCE: float = 1.0
 ## Minimum time between two checkpoint writes, so a learner who keeps walking cannot turn the
 ## save file into a per-frame write.
+##
+## Phase 3.0 measured the synchronous flush at ~4.5-5 ms (the JSON itself is 0.04 ms; the
+## file open/write/close is the cost) and raised this to 5.0 s to space the hitches out.
+## Phase 3.1 moves the MOVING checkpoint's disk write to SaveSystem's worker
+## (`save_player_position(..., defer_disk_write = true)`), so the main thread only pays
+## the snapshot + stringify (~0.1 ms) and the interval returns to 2.0 s -- same resume
+## granularity as before Phase 3.0, no hitch. Stop, exit, pause and focus-loss writes
+## stay synchronous and immediate (see `_update_player_position_checkpoint`).
 const POSITION_SAVE_INTERVAL: float = 2.0
 ## Planar speed at or under which a learner who was walking counts as stopped. Stopping is the
 ## moment worth remembering: it is where a child leaves the avatar when they put the tablet
@@ -249,7 +279,9 @@ const INTERACT_RANGE: float = 3.6
 # while the player is inside the small house even if they are deeper than the exterior radius.
 enum HomeDoorState { CLOSED, OPENING, OPEN, CLOSING }
 # Negative Y swings the west-hinged leaf outward (+Z, toward the veranda/yard).
-const HOME_DOOR_OPEN_ANGLE: float = -PI * 0.5
+## Full-open swing: a half turn outward from closed, resting the leaf flat against
+## the exterior wall east of the doorway (hinge on the east jamb; see FilipinoHouse).
+const HOME_DOOR_OPEN_ANGLE: float = PI
 const HOME_DOOR_CLOSED_ANGLE: float = 0.0
 const HOME_DOOR_OPEN_DISTANCE: float = 4.0
 const HOME_DOOR_CLOSE_DISTANCE: float = 5.5
@@ -269,6 +301,37 @@ const CAMERA_CLEARANCE_RADIUS: float = 4.5
 ## scenic camera pose instead of a rig that follows a learner. Nothing here duplicates the
 ## world; it is the same scene with its interactive half switched off.
 var hub_mode: bool = false
+
+## Build progress for the loading pipeline: completed setup steps / total steps.
+## SceneRouter polls get_loading_progress() on the live world so its bar tracks
+## construction that has actually happened instead of guessing. In windowed play
+## the build yields a frame whenever BUILD_FRAME_BUDGET_MS of work has run, so
+## the host screen (and its loading card) stays responsive; headless runs keep
+## the fully synchronous build that tests inspect on the first frame.
+const BUILD_FRAME_BUDGET_MS: float = 10.0
+## Slice budget for the live world's static batch, which now runs
+## incrementally INSIDE _ready behind the loading overlay (Phase 2). Sized
+## for load, not gameplay: behind the opaque card a slice hitch is invisible,
+## while the batcher's 6 ms gameplay budget at load-time frame rates
+## stretched the same work to ~18 s of wall time (measured), and 16 ms still
+## took 16 s because load-time FPS starves slice opportunities. 48 ms keeps
+## the spinner/bar updating between slices (measured max gap is one large
+## group commit, ~0.7 s, behind the card) at a fraction of the wall time.
+const LOAD_BATCH_FRAME_BUDGET_MS: float = 48.0
+
+var _build_steps_total: int = 0
+var _build_steps_done: int = 0
+var _build_finished: bool = false
+var _batch_cancelled: bool = false
+var _batch_deferred_active: bool = false
+var _batch_fraction: float = 0.0
+## PhilippineFarm build context, set by _setup_farm_yard and consumed by the
+## _farm_* steps (the farm builder's own sub-builders take these parameters).
+var _farm_root: Node3D = null
+var _farm_body: StaticBody3D = null
+var _farm_centre: Vector3 = Vector3.ZERO
+var _farm_p: Dictionary = {}
+var _farm_rng: RandomNumberGenerator = null
 
 ## Fixed anchor and arm for the hub's backdrop view: standing on the street a little south
 ## of the cottage and looking north, which is the village's own authored first frame. The
@@ -319,10 +382,6 @@ const FENCE_MODULE_LENGTH: float = 2.064
 ## enough to hide a seam on the flat village plate, without the 8 cm burial the old 0.34 m
 ## hand placements produced.
 const FENCE_CENTRE_Y: float = 0.40
-## Cottage front yard: a single line south of the porch, with the gate on the door/porch axis.
-const COTTAGE_FENCE_HALF_WIDTH: float = 4.2
-const COTTAGE_FENCE_Z_OFFSET: float = 8.0
-const COTTAGE_FENCE_GATE_WIDTH: float = 2.4
 const STORE: Vector3 = SITE_STORE
 const STORE_TILES: Vector2i = Vector2i(2, 3)
 const STORE_APRON_TILES: Vector2i = Vector2i(2, 3)
@@ -394,17 +453,22 @@ var _nature_collision: StaticBody3D = null
 var _road_block: StaticBody3D = null
 var _road_block_colliders: Array[CollisionShape3D] = []
 var _road_block_progression_connected: bool = false
+## Activity-scoped suppression of ONLY the two invisible gate arms (meta
+## road_block_part="gate"), used by ROAD LEARN live mode so the learner can
+## walk the full sidewalk route past z=-20. Trunk/root/branch colliders and
+## the mesh stay exactly as progression left them. Cleared atomically in
+## _on_overlay_closed; _sync_road_block honours the flag so a progression
+## signal mid-activity cannot re-seal the arms.
+var _road_gate_arms_suppressed: bool = false
+var _gate_arm_prior_disabled: Dictionary = {}
 var _nature_collider_count: int = 0
 var _nature_bounds_cache: Dictionary = {}
 var _hud: Control
 var _title: Label
 var _brand: Label
 var _prompt: Label
-var _open_button: Button
+var _prompt_panel: PanelContainer
 var _run_button: Button
-## Slow-walk toggle directly above RUN. It is a sibling of RUN, not a replacement: RUN keeps its
-## position, label, toggle state and 8.0 m/s behaviour exactly.
-var _walk_button: Button
 var _jog_button: Button
 var _jump_button: Button
 var _home_button: Button
@@ -412,9 +476,9 @@ var _home_button: Button
 ## HUD controls; the camera rig itself never reads an input event.
 var _camera_control: TouchCameraControl
 var _reset_button: Button
+var _camera_toggle_button: Button
 var _touch_pad: TouchDirectionPad
 var _marker_ring: MeshInstance3D
-var _marker_prompt: Label3D
 
 # HOME automatic front door.
 var _home_door_hinge: Node3D = null
@@ -435,6 +499,8 @@ func _configure_player() -> void:
 	if avatar == null:
 		return
 	configure_avatar(avatar, GameState.character_id)
+	print("[WQ-START] VillageWorld player configured id=%s skin=%s cap=%s" % [
+		avatar.character_key, avatar.skin_key, str(avatar.wear_baseball_cap)])
 
 
 ## Applies the persisted character choice to any Player3D.
@@ -483,6 +549,12 @@ func _prepare_hub_camera() -> void:
 func _ready() -> void:
 	last_ready_ms = 0.0
 	var ready_start_us: int = Time.get_ticks_usec()
+	# Mobile GPUs are fragment-bound at 1280x720: on Android exports, render the 3D
+	# viewport at 85% and upscale (2D canvas stays full-resolution). Desktop/editor
+	# (no "mobile" feature tag) is unaffected. No settings UI by design -- a fixed,
+	# invisible default, not a player-facing quality choice.
+	if OS.has_feature("mobile"):
+		get_viewport().scaling_3d_scale = 0.85
 	if hub_mode:
 		# Backdrop only: the menu owns input, Back handling and scene changes, so this world
 		# installs no actions and does not touch quit-on-back.
@@ -497,67 +569,179 @@ func _ready() -> void:
 		_setup_player()
 		_setup_camera()
 	# The scenery is shared by both modes: the hub backdrop is the real village, not a
-	# picture of it. Only the gameplay layer below is exclusive to the playable world.
-	_setup_ground()
-	_setup_boundary()
-	_setup_apron()
-	_setup_ridges()
-	_setup_treeline()
-	_setup_road()
-	_setup_road_location()
-	_setup_props()
-	_setup_ground_details()
-	_setup_meadow_grass()
-	_setup_cottage()
-	_setup_home_door()
-	_setup_store()
-	_setup_church()
-	_setup_farm()
-	_setup_gymnasium()
-	_setup_cold_spring()
-	_setup_school()
-	if not hub_mode:
-		_setup_markers()
-		_setup_overlay()
-		_setup_hud()
-		GameState.progression_changed.connect(_sync_road_block)
-		_road_block_progression_connected = true
-		_apply_hud_layout()
-		# Last, and only in the playable world: the ground, every building's collider and the
-		# camera rig exist by now, so the saved transform is applied over the default spawn and
-		# before the first `_process` frame takes control.
-		_restore_player_position()
-	_batch_static_geometry()
+	# picture of it. Only the gameplay layer is exclusive to the playable world.
+	# Both modes now build as a step list in the same order as before. In windowed
+	# play the loop yields a frame whenever BUILD_FRAME_BUDGET_MS of work has run,
+	# so the host screen (and SceneRouter's loading card, for the live world) stays
+	# alive between groups instead of freezing for the whole build; the router
+	# reads get_loading_progress() to drive its bar from completed steps. Headless
+	# runs keep the fully synchronous path tests inspect on the first frame.
+	var slice_frames: bool = DisplayServer.get_name() != "headless"
+	var steps: Array[Callable] = [
+		_setup_ground, _setup_boundary, _setup_apron, _setup_ridges,
+		_setup_treeline, _setup_road, _setup_road_location,
+		_setup_props, _setup_ground_details, _setup_meadow_grass,
+		_setup_cottage, _setup_home_door, _setup_store, _setup_church,
+		_setup_farm_yard, _farm_prepare, _farm_ground_paths, _farm_fences,
+		_farm_garden, _farm_root_crops, _farm_orchard, _farm_traditional,
+		_farm_infrastructure, _farm_multimesh_wildlife, _farm_shade_tree,
+		_setup_gymnasium, _setup_cold_spring, _setup_school,
+		_setup_school_grounds, _setup_school_building_d, _setup_school_building_c,
+		_setup_school_building_a, _setup_school_building_b,
+		_setup_school_amenities, _setup_school_landscaping, _setup_electrical,
+		_setup_gameplay_layer, _finish_build,
+	]
+	# +1: the static-batch phase after the loop counts as the final step, so
+	# get_loading_progress() stays below 1.0 until batching has completed.
+	_build_steps_total = steps.size() + 1
+	_build_steps_done = 0
+	_build_finished = false
+	var frame_start_us: int = Time.get_ticks_usec()
+	for step: Callable in steps:
+		step.call()
+		_build_steps_done += 1
+		if slice_frames \
+				and float(Time.get_ticks_usec() - frame_start_us) / 1000.0 >= BUILD_FRAME_BUDGET_MS:
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+			if _batch_cancelled:
+				return
+			frame_start_us = Time.get_ticks_usec()
+	# Static batching finishes the build HERE, behind the loading overlay, so
+	# gameplay never starts while batching is incomplete (Phase 1's fix for
+	# the first-movement stutter: measured 85 ms p95 movement frames while
+	# the old fire-and-forget batch ran into gameplay). Phase 2 makes the
+	# live world's batch incremental too: sliced under
+	# LOAD_BATCH_FRAME_BUDGET_MS with real progress reporting, the card and
+	# its spinner stay responsive instead of one long synchronous block.
+	# Hub backdrops keep the deferred sliced path: no learner movement
+	# happens over them to protect. Headless keeps the synchronous batch.
+	# While the live batch slices, the camera cull mask is zeroed (Phase 7):
+	# rendering the unbatched village (~14k draws) behind the card starved
+	# slice throughput, while build-step renders before this point already
+	# warmed shaders/textures progressively. Masking (not visible=false --
+	# that would make every mesh ineligible for batching) restores before
+	# _build_finished, so the first full draw lands behind the overlay.
+	if hub_mode and slice_frames:
+		_batch_static_geometry_deferred()
+	elif slice_frames:
+		var load_camera: Camera3D = get_viewport().get_camera_3d()
+		var saved_cull_mask: int = 0
+		if load_camera != null:
+			saved_cull_mask = load_camera.cull_mask
+			load_camera.cull_mask = 0
+		await StaticMeshBatcher.batch_incremental(
+			self, STATIC_BATCH_ROOTS, LOAD_BATCH_FRAME_BUDGET_MS, _on_batch_progress)
+		if load_camera != null and is_instance_valid(load_camera):
+			load_camera.cull_mask = saved_cull_mask
+		if not is_inside_tree():
+			return
+	else:
+		_batch_static_geometry()
+	_build_steps_done = _build_steps_total
+	_build_finished = true
+	last_ready_ms = float(Time.get_ticks_usec() - ready_start_us) / 1000.0
+	print("[WQ-PERF] stage=village_ready hub=%s build_ms=%.1f steps=%d t_ms=%d" % [
+		str(hub_mode), last_ready_ms, _build_steps_total, Time.get_ticks_msec()])
+
+
+## Fraction of this world's construction that has actually completed (0..1).
+## Polled by SceneRouter while the live world builds behind the loading card.
+## An instance that has not started building reports 0.0.
+func get_loading_progress() -> float:
+	if _build_finished:
+		return 1.0
+	if _build_steps_total <= 0:
+		return 0.0
+	# The batch phase is the final step: during it _build_steps_done sits at
+	# total-1 and _batch_fraction carries the batcher's real completed work.
+	var done: float = float(_build_steps_done) + _batch_fraction
+	return clampf(done / float(_build_steps_total), 0.0, 1.0)
+
+
+func _on_batch_progress(frac: float) -> void:
+	_batch_fraction = clampf(frac, 0.0, 1.0)
+
+
+## The playable world's exclusive layer, as one build step (no-op in hub mode).
+func _setup_gameplay_layer() -> void:
+	if hub_mode:
+		return
+	_setup_markers()
+	_setup_overlay()
+	_setup_hud()
+	GameState.progression_changed.connect(_sync_road_block)
+	_road_block_progression_connected = true
+	# Close the build->connect gap with one idempotent re-derive.
+	_sync_road_block()
+	SceneRouter.scene_change_failed.connect(_on_hub_nav_failed)
+	_apply_hud_layout()
+	# Last, and only in the playable world: the ground, every building's collider and the
+	# camera rig exist by now, so the saved transform is applied over the default spawn and
+	# before the first `_process` frame takes control.
+	_restore_player_position()
+
+
+## Final build step: shadow switch-off, viewport hookup and the hub wildlife pause.
+func _finish_build() -> void:
 	_disable_realtime_shadows(self)
 	if not hub_mode:
 		get_viewport().size_changed.connect(_apply_hud_layout)
-	last_ready_ms = float(Time.get_ticks_usec() - ready_start_us) / 1000.0
+	if hub_mode:
+		var wildlife: Node = find_child("FarmWildlife", true, false)
+		if wildlife != null:
+			wildlife.set_process(false)
 
 
 func _batch_static_geometry() -> void:
-	# Headless runs have no renderer to optimise and their tests inspect the finished
-	# batches on the first frame, so they keep the synchronous path. Windowed play defers
-	# the merge until after the village has painted, spreading it across frames: the
-	# learner sees the same geometry throughout, but the transition no longer blocks on it.
-	if DisplayServer.get_name() == "headless":
-		StaticMeshBatcher.batch(self, STATIC_BATCH_ROOTS)
-		return
-	_batch_static_geometry_deferred()
+	# Synchronous merge used by the live world (and headless tests, which
+	# inspect finished batches on the first frame). See the batch phase in
+	# _ready for why the live world must not defer this into gameplay.
+	StaticMeshBatcher.batch(self, STATIC_BATCH_ROOTS)
 
 
 func _batch_static_geometry_deferred() -> void:
-	await StaticMeshBatcher.batch_incremental(self, STATIC_BATCH_ROOTS)
+	# Hub backdrops only: sliced merge after the host screen has painted. The
+	# finer append check cadence caps one slice's overshoot past the budget
+	# (Phase 13: a single 256-entry chunk measured up to ~141 ms); the budget
+	# itself is unchanged and group/entry order is identical.
+	if _batch_cancelled:
+		return
+	_batch_deferred_active = true
+	await StaticMeshBatcher.batch_incremental(
+		self, STATIC_BATCH_ROOTS, LOAD_BATCH_FRAME_BUDGET_MS, Callable(), 8)
+	_batch_deferred_active = false
+
+
+## H1-a quiescence: SceneRouter cancels the preview village's deferred merge
+## before detaching it for incremental cleanup. The batcher polls the meta.
+func cancel_pending_batch() -> void:
+	_batch_cancelled = true
+	set_meta("wq_batch_cancelled", true)
+
+
+func is_pending_batch_active() -> bool:
+	return _batch_deferred_active
 
 
 func _disable_realtime_shadows(node: Node) -> void:
-	if node is CanvasLayer:
-		return
-	if node is Light3D:
-		(node as Light3D).shadow_enabled = false
-	elif node is GeometryInstance3D:
-		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for child: Node in node.get_children():
-		_disable_realtime_shadows(child)
+	# Iterative walk: the village is ~19k nodes deep in places, and a recursive call per
+	# node cost ~28 ms of every _ready for what is a one-time shadow switch. A stack walk
+	# does the same traversal (CanvasLayer subtrees skipped, lights and geometry
+	# instances switched off) in roughly a third of the time.
+	var stack: Array[Node] = [node]
+	while not stack.is_empty():
+		var current: Node = stack.pop_back()
+		if current is CanvasLayer:
+			continue
+		if current is Light3D:
+			(current as Light3D).shadow_enabled = false
+		elif current is GeometryInstance3D:
+			(current as GeometryInstance3D).cast_shadow = \
+				GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for child: Node in current.get_children():
+			stack.append(child)
 func _exit_tree() -> void:
 	# Leaving the village -- for a menu, for an activity that replaces the scene, or because
 	# the application is shutting down -- always writes where the learner was standing.
@@ -572,6 +756,7 @@ func _exit_tree() -> void:
 		_camera_control.input_enabled = false
 	if _player != null and is_instance_valid(_player):
 		_player.external_direction = Vector2.ZERO
+		_player.external_touch_active = false
 		_player.external_walk = false
 		_player.external_sprint = false
 	# Hand the engine's Android Back default back to whatever screen comes next. The request
@@ -590,15 +775,21 @@ func _process(delta: float) -> void:
 		return
 	if _player == null:
 		return
+	if not _perf_first_frame_done:
+		_perf_first_frame_done = true
+		print("[WQ-PERF] stage=first_frame t_ms=%d" % Time.get_ticks_msec())
 	_update_home_door(delta)
 	_update_player_position_checkpoint(delta)
 	if _overlay != null and _overlay.is_open():
 		return
 	_player.external_direction = Vector2.ZERO if _touch_pad == null else _touch_pad.direction()
+	_player.external_touch_active = _touch_pad != null and _touch_pad.is_touch_active()
 	if _camera_rig != null:
 		_player.camera_yaw = _camera_rig.orbit_yaw
 	_update_interaction()
 	_update_nameplate_anchor()
+
+
 # --- scene construction -----------------------------------------------------
 func _setup_sun() -> void:
 	var sun: DirectionalLight3D = get_node_or_null("Sun") as DirectionalLight3D
@@ -702,15 +893,21 @@ func _update_player_position_checkpoint(delta: float) -> void:
 		return
 	if _player.global_position.distance_to(_last_saved_player_position) < POSITION_SAVE_DISTANCE:
 		return
-	# Coming to rest writes at once; while still walking the interval paces the writes.
-	if not stopped_after_walking and _position_save_elapsed < POSITION_SAVE_INTERVAL:
-		return
-	_capture_player_position()
+	# Coming to rest writes at once, synchronously -- that is the point a child leaves
+	# the avatar at, and it must be durable now. While still walking the interval paces
+	# background writes that never touch this frame's budget.
+	if stopped_after_walking:
+		_capture_player_position()
+	elif _position_save_elapsed >= POSITION_SAVE_INTERVAL:
+		_capture_player_position(true)
 
 
 ## Writes the live avatar's transform through `GameState`. This is the only place in the world
 ## that saves a position, so there is no competing writer and no duplicate save system.
-func _capture_player_position() -> bool:
+## `defer_disk_write` is only for the moving checkpoint: the disk flush runs on
+## SaveSystem's worker (generation-ordered, flushed by any later read or exit), while
+## stop/exit/pause captures stay synchronous and durable on return.
+func _capture_player_position(defer_disk_write: bool = false) -> bool:
 	if not _can_capture_player_position():
 		return false
 	var position: Vector3 = _player_live_position
@@ -721,7 +918,7 @@ func _capture_player_position() -> bool:
 		_player_live_position = position
 	if not _is_valid_world_position(position):
 		return false
-	if not GameState.save_player_position(position, _player.rotation.y, WORLD_ID):
+	if not GameState.save_player_position(position, _player.rotation.y, WORLD_ID, defer_disk_write):
 		return false
 	_last_saved_player_position = position
 	_position_save_elapsed = 0.0
@@ -760,6 +957,11 @@ func _capture_player_position_if_moved() -> void:
 ## The floating name above the learner's head, built once and then only re-measured when the
 ## saved name changes. It is one billboarded Label3D: no SubViewport, no per-frame script, and
 ## no background plate or decorative container of any kind.
+var _nameplate_skeleton: Skeleton3D = null
+var _nameplate_head_bone: int = -1
+var _nameplate_top_cached: float = -1.0
+
+
 func _setup_player_nameplate() -> void:
 	if _player == null:
 		return
@@ -907,10 +1109,18 @@ func _player_visual_top() -> float:
 	var top: float = 1.75
 	if _player == null:
 		return top
-	var skeleton: Skeleton3D = ModelLibrary.find_node_of_class(_player, "Skeleton3D") as Skeleton3D
+	if _nameplate_top_cached > 0.0:
+		return _nameplate_top_cached
+	var skeleton: Skeleton3D = _nameplate_skeleton
+	if skeleton == null or not is_instance_valid(skeleton):
+		skeleton = ModelLibrary.find_node_of_class(_player, "Skeleton3D") as Skeleton3D
+		_nameplate_skeleton = skeleton
 	if skeleton == null:
 		return top
-	var head_bone: int = skeleton.find_bone("Head")
+	var head_bone: int = _nameplate_head_bone
+	if head_bone < 0:
+		head_bone = skeleton.find_bone("Head")
+		_nameplate_head_bone = head_bone
 	if head_bone < 0:
 		return top
 	# The REST pose, not the animated one: a crouch, jump or run must never lower the plaque.
@@ -920,7 +1130,9 @@ func _player_visual_top() -> float:
 	top = head_y + 0.72 * scale
 	if _player.wear_sombrero:
 		top += 0.42 * scale
-	return clampf(top, 1.60, 2.30)
+	top = clampf(top, 1.60, 2.30)
+	_nameplate_top_cached = top
+	return top
 
 
 func _setup_camera() -> void:
@@ -946,6 +1158,10 @@ func _setup_hub_camera() -> void:
 		return
 	_camera_rig.refresh_default_pose()
 	_camera_rig.snap_to_target()
+	# Hub-mode villagers are static backdrops: the follow rig's per-frame rays
+	# against the fixed anchor are pure waste (presentations disable theirs).
+	_camera_rig.set_process(false)
+	_camera_rig.set_physics_process(false)
 ## The ground grid and its vertex colours are identical on every visit, so the generated
 ## mesh (and the one material that reads those colours) is built once and shared. Resource
 ## sharing is safe here: neither is mutated after creation, and only one village is visible
@@ -1097,8 +1313,8 @@ func _ground_colour(x: float, z: float) -> Color:
 	var fleck: float = _ground_noise(x * 0.21 - 5.1, z * 0.21 + 4.8)
 	var patch_tone: float = smoothstep(0.22, 0.78, patches)
 	var base: Color = GRASS_DEEP.lerp(GRASS_MID, 0.08 + patch_tone * 0.84)
-	base = base.lerp(GRASS_LIGHT, smoothstep(0.55, 0.92, drift) * 0.50)
-	base = base.lerp(GRASS_WARM, smoothstep(0.60, 0.94, fleck) * 0.14)
+	base = base.lerp(GRASS_LIGHT, smoothstep(0.55, 0.92, drift) * 0.55)
+	base = base.lerp(GRASS_WARM, smoothstep(0.52, 0.88, fleck) * 0.30)
 	# A dirt yard around the cottage.
 	var c: Vector2 = Vector2(x - COTTAGE.x, z - COTTAGE.z)
 	var d_cottage: float = c.length()
@@ -1111,13 +1327,25 @@ func _ground_colour(x: float, z: float) -> Color:
 	if d_store < 8.0:
 		var blend2: float = 1.0 - (d_store / 8.0)
 		base = base.lerp(EARTH, smoothstep(0.0, 1.0, blend2) * 0.65)
+	# Grounding tint under the remaining building sites: darkened earth with a
+	# noise-wobbled edge so the transition never reads as a drawn circle.
+	var grounding_sites: Array[Vector3] = [SITE_CHURCH, SITE_GYMNASIUM, SITE_SCHOOL]
+	var grounding_radii: Array[float] = [11.5, 13.0, 12.0]
+	for gi: int in grounding_sites.size():
+		var gs: Vector3 = grounding_sites[gi]
+		var gr: float = grounding_radii[gi]
+		var gd: float = Vector2(x - gs.x, z - gs.z).length()
+		var gw: float = (_ground_noise(x * 0.30 + 40.0, z * 0.30 - 40.0) - 0.5) * 3.0
+		if gd - gw < gr:
+			var gblend: float = 1.0 - clampf((gd - gw) / gr, 0.0, 1.0)
+			base = base.lerp(EARTH.darkened(0.25), smoothstep(0.0, 1.0, gblend) * 0.45)
 	# A packed-earth verge outside the curb, fading into the meadow, so the built road ends in
 	# ground rather than on a hard line.
 	var across: float = absf(x)
 	var shoulder_outer: float = ROAD_HALF_WIDTH + ROAD_SHOULDER_WIDTH + ROAD_CURB_WIDTH
-	if across < shoulder_outer + 1.6 and z < ROAD_Z_SOUTH + 4.0 and z > ROAD_Z_NORTH - 4.0:
-		var edge: float = 1.0 - smoothstep(shoulder_outer, shoulder_outer + 1.6, across)
-		base = base.lerp(EARTH, edge * 0.55)
+	if across < shoulder_outer + 2.2 and z < ROAD_Z_SOUTH + 4.0 and z > ROAD_Z_NORTH - 4.0:
+		var edge: float = 1.0 - smoothstep(shoulder_outer, shoulder_outer + 2.2, across)
+		base = base.lerp(EARTH, edge * 0.65)
 	var d_end: float = minf(absf(z - ROAD_Z_SOUTH), absf(z - ROAD_Z_NORTH))
 	if d_end < 8.0 and across < 35.0:
 		var shoulder: float = 1.0 - (d_end / 8.0)
@@ -1569,6 +1797,24 @@ func _setup_road() -> void:
 		road.add_child(curb)
 
 
+## Roadside distribution line: decorative poles, overhead cables and building service
+## drops on the east verge of the street (see `ElectricalLineManager` for the placement
+## measurements). The manager generates the poles, cables and drops once and merges them
+## into a single mesh, so the whole network costs one draw call and adds no colliders,
+## lights or per-frame work.
+func _setup_electrical() -> void:
+	var root: Node3D = _node("Electrical")
+	var line: ElectricalLineManager = root.get_node_or_null("ElectricalLine") as ElectricalLineManager
+	if line == null:
+		line = ElectricalLineManager.new()
+		line.name = "ElectricalLine"
+		root.add_child(line)
+	line.build(
+		ElectricalLineManager.village_road_section(),
+		ElectricalLineManager.village_service_drops()
+	)
+
+
 func _vertex_colour_material(roughness: float) -> StandardMaterial3D:
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
@@ -1707,6 +1953,11 @@ func _setup_props() -> void:
 		instance.position = Vector3(x, 0.0, z)
 		instance.rotation.y = rng.randf_range(0.0, TAU)
 		instance.scale = Vector3.ONE * rng.randf_range(0.85, 1.35)
+		# Keep the electrical verge clear: a tree whose canopy reaches the pole line would
+		# have the conductors grow through its leaves.
+		if key.begins_with("tree") and not _electrical_verge_clear(Vector3(x, 0.0, z)):
+			instance.free()
+			continue
 		props.add_child(instance)
 		_add_solid_nature_collider(instance, key)
 		placed += 1
@@ -2154,30 +2405,21 @@ func _setup_cottage() -> void:
 	# All of its geometry and colliders are built by the dedicated low-poly builder. The road,
 	# the marker anchor and the interaction wiring below are deliberately untouched.
 	FilipinoHouse.build(root, body, COTTAGE, DOOR_CELL.x)
-	# Front yard fence: three imported panels on a single line south of the veranda, with the
-	# gate exactly on the door/porch axis. Kept as authored so the gate collision remains the
-	# same walkable opening the fence-layout regression test measures.
-	var cottage_gate_x: float = COTTAGE.x + DOOR_CELL.x
-	_fence_run_x(
-		root, body,
-		COTTAGE.x - COTTAGE_FENCE_HALF_WIDTH,
-		COTTAGE.x + COTTAGE_FENCE_HALF_WIDTH,
-		COTTAGE.z + COTTAGE_FENCE_Z_OFFSET,
-		[Vector2(
-			cottage_gate_x - COTTAGE_FENCE_GATE_WIDTH * 0.5,
-			cottage_gate_x + COTTAGE_FENCE_GATE_WIDTH * 0.5
-		)]
-	)
-# --- HOME automatic front door -----------------------------------------------
+	# The koral front fence is built by FilipinoHouse._perimeter (same posts/rails as
+	# the side and rear runs, gate on the door axis), so the whole compound reads as
+	# one fence system; nothing fence-related is added here.
+# --- HOME front door (permanently open) --------------------------------------
 
 func _setup_home_door() -> void:
 	_home_door_hinge = find_child("HomeDoorHinge", true, false) as Node3D
-	_home_door_state = HomeDoorState.CLOSED
+	# Permanently open by design: starts fully open and never closes (see
+	# _update_home_door, which now only re-pins the open angle).
+	_home_door_state = HomeDoorState.OPEN
 	_home_door_close_timer = 0.0
 	if _home_door_hinge == null:
 		push_warning("VillageWorld: HomeDoorHinge not found; automatic door disabled.")
 		return
-	_home_door_hinge.rotation.y = HOME_DOOR_CLOSED_ANGLE
+	_home_door_hinge.rotation.y = HOME_DOOR_OPEN_ANGLE
 
 
 func _home_door_entrance_point() -> Vector3:
@@ -2240,34 +2482,13 @@ func _animate_home_door(target_angle: float, duration: float, opening: bool) -> 
 	)
 
 
-func _update_home_door(delta: float) -> void:
-	if _home_door_hinge == null or _player == null:
-		return
-	var near_open: bool = _is_player_near_home_door(true)
-	var near_keep: bool = _is_player_near_home_door(false)
-
-	match _home_door_state:
-		HomeDoorState.CLOSED:
-			_home_door_close_timer = 0.0
-			if near_open:
-				_animate_home_door(HOME_DOOR_OPEN_ANGLE, HOME_DOOR_OPEN_DURATION, true)
-		HomeDoorState.OPENING:
-			_home_door_close_timer = 0.0
-			if not near_keep:
-				_animate_home_door(HOME_DOOR_CLOSED_ANGLE, HOME_DOOR_CLOSE_DURATION, false)
-		HomeDoorState.OPEN:
-			if not near_keep:
-				_home_door_close_timer += delta
-				if _home_door_close_timer >= HOME_DOOR_CLOSE_DELAY:
-					_animate_home_door(HOME_DOOR_CLOSED_ANGLE, HOME_DOOR_CLOSE_DURATION, false)
-			else:
-				_home_door_close_timer = 0.0
-		HomeDoorState.CLOSING:
-			if near_open:
-				_animate_home_door(HOME_DOOR_OPEN_ANGLE, HOME_DOOR_OPEN_DURATION, true)
-			elif near_keep:
-				_home_door_close_timer = 0.0
-				_animate_home_door(HOME_DOOR_OPEN_ANGLE, HOME_DOOR_OPEN_DURATION, true)
+func _update_home_door(_delta: float) -> void:
+	# Permanently open by design (see HOME_DOOR_OPEN_ANGLE): the automatic
+	# proximity open/close behaviour was removed for this door, so nothing here can
+	# close it. Pinning the fully-open angle every frame guarantees no timer,
+	# animation or proximity event can ever move the leaf from flat against the wall.
+	if _home_door_hinge != null:
+		_home_door_hinge.rotation.y = HOME_DOOR_OPEN_ANGLE
 
 
 func _place_wall_or_floor(parent: Node3D, body: StaticBody3D, key: String, position: Vector3, yaw: float) -> Node3D:
@@ -2357,7 +2578,9 @@ func _wall_head_band(
 	# The long bands run to the side bands' outer faces so the four meet at the corners.
 	var long_span: float = half_x * 2.0 + (thickness - 0.092) * 2.0
 	var side_span: float = half_z * 2.0 + (thickness - 0.092) * 2.0
-	var long_material: StandardMaterial3D = material
+	# Duplicated before the uv1_scale mutation: the fallback material is BuildingKit's
+	# shared flat cache, which must never be mutated through one caller.
+	var long_material: StandardMaterial3D = material.duplicate() as StandardMaterial3D
 	long_material.uv1_scale = Vector3(long_span / 2.0, height / WALL_COURSE_TOP, 1.0)
 	var side_material: StandardMaterial3D = material.duplicate() as StandardMaterial3D
 	side_material.uv1_scale = Vector3(side_span / 2.0, height / WALL_COURSE_TOP, 1.0)
@@ -2436,11 +2659,11 @@ func _setup_store() -> void:
 	# The south window is the open serving window of the tindahan; the north one stays shut.
 	_place_centred(
 		root, "window_shutters",
-		Vector3(STORE.x - wide * 0.5, 1.80, deep * 0.5 - 1.0), PI * 0.5
+		Vector3(STORE.x - wide * 0.5, 1.80, STORE.z + deep * 0.5 - 1.0), PI * 0.5
 	)
 	_place_centred(
 		root, "shutters_closed",
-		Vector3(STORE.x - wide * 0.5, 1.80, -deep * 0.5 + 1.0), PI * 0.5
+		Vector3(STORE.x - wide * 0.5, 1.80, STORE.z - deep * 0.5 + 1.0), PI * 0.5
 	)
 	SariSariStorefront.build(root, body, STORE, wide, deep)
 	_place_centred(root, "prop_vine", Vector3(STORE.x + wide * 0.5, 1.6, STORE.z), -PI * 0.5)
@@ -2505,15 +2728,20 @@ func _setup_store() -> void:
 	)
 	BuildingKit.interior_light(root, STORE + Vector3(0.0, 2.3, 0.0), 6.0, 7.5)
 
-## The Farm location: a farmstead with crop rows, fencing, and a small barn, west of the street
-## one stop past the Sari-Sari Store.
-func _setup_farm() -> void:
+## The Farm location: a Philippine diversified farm (vegetable garden, root crops, fruit
+## orchard, traditional coconut/banana/corn/pineapple and farm infrastructure) around a
+## small barn, west of the street one stop past the Sari-Sari Store. The barn and apron
+## below are the farmstead shell; the fields themselves are built by `PhilippineFarm`.
+func _setup_farm_yard() -> void:
 	var root: Node3D = _node("Farm")
 	var body: StaticBody3D = StaticBody3D.new()
 	body.name = "FarmBody"
 	root.add_child(body)
 	
 	var FARM_CENTER: Vector3 = SITE_FARM
+	_farm_root = root
+	_farm_body = body
+	_farm_centre = FARM_CENTER
 	var FARM_TILES_X: int = 6
 	var FARM_TILES_Z: int = 4
 	var FARM_WALL_HEIGHT: float = 3.0
@@ -2596,67 +2824,99 @@ func _setup_farm() -> void:
 	)
 	BuildingKit.interior_light(root, BARN_CENTER + Vector3(0.0, 2.0, 0.0), 5.0, 6.0)
 	
-	const FIELD_COLS: int = 9
-	const FIELD_BED_ROWS: int = 6
-	const FIELD_CROP_ROWS: int = 5
-	var field_origin: Vector3 = FARM_CENTER + Vector3(-19.0, 0.0, 5.0)
-	var field_min: Vector3 = field_origin - Vector3(1.0, 0.0, 1.0)
-	var field_max: Vector3 = field_min + Vector3(FIELD_COLS * 2.0, 0.0, FIELD_BED_ROWS * 2.0)
+	# The diversified Philippine farm itself (vegetable beds, root crops,
+	# orchard, traditional block, infrastructure) is built by the _farm_*
+	# steps that follow in the build list: they call PhilippineFarm's own
+	# sub-builders in the same order PhilippineFarm.build() does, so the
+	# load can yield between them instead of one ~600 ms farm frame.
 
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 20261017
-	var crop_keys: Array = ["plant", "flower_group", "clover", "grass_tall"]
-	for bed_row: int in FIELD_BED_ROWS:
-		for col: int in FIELD_COLS:
-			_place_wall_or_floor(
-				root, null, "floor_wood_dark",
-				Vector3(field_origin.x + col * 2.0, 0.02, field_origin.z + bed_row * 2.0), 0.0
-			)
-	for row: int in FIELD_CROP_ROWS:
-		var z: float = field_origin.z + float(row + 1) * 2.0
-		var key: String = crop_keys[row % crop_keys.size()]
-		for col: int in FIELD_COLS:
-			var x: float = field_origin.x + col * 2.0
-			if not _road_clear(Vector3(x, 0.0, z)):
-				continue
-			var plant: Node3D = ModelLibrary.nature(key).instantiate() as Node3D
-			if plant == null:
-				continue
-			plant.position = Vector3(x, 0.0, z)
-			plant.rotation.y = 0.0
-			plant.scale = Vector3.ONE * 0.9
-			root.add_child(plant)
-	
-	# Fence along the crop field's south edge. Built through the same run helper as the yards:
-	# the old 2.000 m centre spacing with a 2.064 m module overlapped every neighbouring end post
-	# by 6.4 cm. A run from the field's west boundary to its east boundary now fits whole panels.
-	_fence_run_x(root, body, field_min.x, field_max.x, field_max.z + 0.5)
-	
-	for i: int in 4:
-		var tree: Node3D = ModelLibrary.nature("tree_common_1").instantiate() as Node3D
-		if tree == null:
-			continue
-		var angle: float = i * PI * 0.5
-		var tree_pos: Vector3 = FARM_CENTER + Vector3(sin(angle) * 14.0, 0.0, cos(angle) * 14.0)
-		tree.position = tree_pos
-		tree.rotation.y = rng.randf_range(0.0, TAU)
-		tree.scale = Vector3.ONE * rng.randf_range(0.9, 1.3)
-		if not _road_clear(tree_pos):
-			tree.free()
-			continue
-		if (
-			tree_pos.x > field_min.x and tree_pos.x < field_max.x
-			and tree_pos.z > field_min.z and tree_pos.z < field_max.z
-		):
-			tree.free()
-			continue
-		# The field moved west, so its old southern tree is no longer caught by the field test;
-		# the corridor rule is what keeps it out of the camera's arrival spot.
-		if _in_arrival_camera_corridor(tree_pos):
-			tree.free()
-			continue
-		root.add_child(tree)
-		_add_solid_nature_collider(tree, "tree_common_1")
+## PhilippineFarm orchestration, sliced into build steps (Phase 4). The
+## sequence and parameters mirror PhilippineFarm.build() exactly -- the farm
+## sub-builders are called, never copied. KEEP IN SYNC if build() changes:
+## a sub-builder added there must get a step here (test_philippine_farm is
+## the guard). The multimesh conversion itself is sliced inside the farm
+## builder now (Phase 5 additive budget_ms path).
+func _farm_prepare() -> void:
+	PhilippineFarm._ensure_meshes()
+	_farm_p = PhilippineFarm._palette()
+	_farm_rng = RandomNumberGenerator.new()
+	_farm_rng.seed = PhilippineFarm.FARM_SEED
+
+
+func _farm_ground_paths() -> void:
+	PhilippineFarm._build_ground_and_paths(
+		PhilippineFarm._zone(_farm_root, "GroundAndPaths"), _farm_centre, _farm_p, _farm_rng)
+
+
+func _farm_fences() -> void:
+	var fence: Node3D = PhilippineFarm._zone(_farm_root, "PerimeterFence")
+	PhilippineFarm._fence_run_x(fence, _farm_body, _farm_centre,
+		PhilippineFarm.FENCE_X0, PhilippineFarm.FENCE_X1, PhilippineFarm.FENCE_Z0, _farm_p)
+	PhilippineFarm._fence_run_x(fence, _farm_body, _farm_centre,
+		PhilippineFarm.FENCE_X0, PhilippineFarm.FENCE_X1, PhilippineFarm.FENCE_Z1, _farm_p)
+	PhilippineFarm._fence_run_z(fence, _farm_body, _farm_centre,
+		PhilippineFarm.FENCE_Z0, PhilippineFarm.FENCE_Z1, PhilippineFarm.FENCE_X0, _farm_p)
+	PhilippineFarm._fence_run_z(fence, _farm_body, _farm_centre,
+		PhilippineFarm.FENCE_Z0, PhilippineFarm.FENCE_Z1, PhilippineFarm.FENCE_X1, _farm_p,
+		Vector2(PhilippineFarm.PATH_EW_Z - PhilippineFarm.GATE_HALF,
+			PhilippineFarm.PATH_EW_Z + PhilippineFarm.GATE_HALF))
+	PhilippineFarm._build_gate_posts(fence, _farm_centre, _farm_p)
+
+
+func _farm_garden() -> void:
+	PhilippineFarm._build_vegetable_garden(
+		PhilippineFarm._zone(_farm_root, "VegetableGarden"), _farm_centre, _farm_p, _farm_rng)
+
+
+func _farm_root_crops() -> void:
+	PhilippineFarm._build_root_crops(
+		PhilippineFarm._zone(_farm_root, "RootCropPlantation"), _farm_body, _farm_centre, _farm_p, _farm_rng)
+
+
+func _farm_orchard() -> void:
+	PhilippineFarm._build_orchard(
+		PhilippineFarm._zone(_farm_root, "FruitOrchard"), _farm_body, _farm_centre, _farm_p, _farm_rng)
+
+
+func _farm_traditional() -> void:
+	PhilippineFarm._build_traditional(
+		PhilippineFarm._zone(_farm_root, "TraditionalFarm"), _farm_body, _farm_centre, _farm_p, _farm_rng)
+
+
+func _farm_infrastructure() -> void:
+	PhilippineFarm._build_infrastructure(
+		PhilippineFarm._zone(_farm_root, "FarmInfrastructure"), _farm_body, _farm_centre, _farm_p, _farm_rng)
+
+
+func _farm_multimesh_wildlife() -> void:
+	# Sliced with the load budget (Phase 5): identical output, but the walk
+	# and group builds yield frames instead of one ~200-600 ms stall. The
+	# await keeps wildlife creation and step completion strictly after it.
+	await PhilippineFarm._multimesh_primitives(_farm_root, 0.0 if DisplayServer.get_name() == "headless" else LOAD_BATCH_FRAME_BUDGET_MS)
+	# Ambient animals live beside the Farm root, never inside it (mirrors
+	# the tail of PhilippineFarm.build()).
+	var world_parent: Node = _farm_root.get_parent()
+	if world_parent != null:
+		var wildlife: FarmWildlife = FarmWildlife.new()
+		wildlife.name = "FarmWildlife"
+		world_parent.add_child(wildlife)
+		wildlife.build(_farm_centre)
+
+
+func _farm_shade_tree() -> void:
+	# One imported shade tree in the south-east yard, as the farm's solid-nature
+	# anchor: `test_3d_nature_collision` requires the Farm root to place at least
+	# one catalogued tree with a linked trunk collider, and the yard tree keeps
+	# that guarantee without a European ring of specimen trees around the crops.
+	# Its spot is clear of the arrival camera corridor and the compost corner.
+	var shade_tree: Node3D = ModelLibrary.nature("tree_common_1").instantiate() as Node3D
+	if shade_tree != null:
+		shade_tree.position = _farm_centre + Vector3(5.8, 0.0, 14.5)
+		shade_tree.rotation.y = 0.7
+		shade_tree.scale = Vector3.ONE * 0.85
+		_farm_root.add_child(shade_tree)
+		_add_solid_nature_collider(shade_tree, "tree_common_1")
+
 
 ## The Gymnasium location: a community gymnasium building with a distinctive roof,
 ## basketball court markings, and a entrance sign. Built from the Medieval Village kit.
@@ -3023,7 +3283,7 @@ func _setup_cold_spring() -> void:
 		if tree != null:
 			var angle: float = i * TAU / 8.0
 			var tree_pos: Vector3 = CS_CENTER + Vector3(sin(angle) * 18.0, 0.0, cos(angle) * 18.0)
-			if not _road_clear(tree_pos):
+			if not _road_clear(tree_pos) or not _electrical_verge_clear(tree_pos):
 				tree.free()
 				continue
 			tree.position = tree_pos
@@ -3287,9 +3547,37 @@ func _add_road_gate_arms(body: StaticBody3D) -> void:
 		_road_block_colliders.append(shape)
 
 
-## Hides or shows the roadblock from the stored Step 4 completion of the Road trail.
+## Authoritative road-gate completion: Home's mission is done AND Road PLAY is durably
+## recorded complete -- either the canonical step4 trail record or the session attempt
+## record Road PLAY writes in the same batch. Step4 alone is not sufficient (the
+## sequential unlock chain intends Home first, and review-mode/legacy saves must not
+## skip it), and a session-only record (legacy v1 migration, generic session path) is
+## real PLAY completion that must not lock the learner out forever. Steps 1-3 and
+## destination unlock alone satisfy neither side.
+func _road_gate_completed() -> bool:
+	return GameState.is_mission_completed(HOME_LOCATION_ID) and (
+		GameState.word_trail_completed(ROAD_LOCATION_ID)
+		or GameState.is_mission_completed(ROAD_LOCATION_ID))
+
+
+## Every collider currently under RoadBlockBody, read live from the tree. The sync must
+## sweep the body's actual children -- never a cached list from build time -- so "tree
+## hidden" always means "every shape under the body disabled", even if a builder ever
+## adds a shape it does not return.
+func _road_block_shapes() -> Array[CollisionShape3D]:
+	var shapes: Array[CollisionShape3D] = []
+	if _road_block == null or not is_instance_valid(_road_block):
+		return shapes
+	for child: Node in _road_block.get_children():
+		var shape: CollisionShape3D = child as CollisionShape3D
+		if shape != null:
+			shapes.append(shape)
+	return shapes
+
+
+## Hides or shows the roadblock from `_road_gate_completed()`.
 ## Called from `_ready()` and from the `progression_changed` connection, so the barrier
-## reacts live when the overlay hands Step 4 back to the world.
+## reacts live when the overlay hands completion back to the world.
 ## The SAME `completed` value drives both visibility and every collider: a tree that is
 ## drawn must be solid, and a completed Road removes the tree and opens the street together.
 ## REVIEW MODE only bypasses activity access; it never writes completion and never changes
@@ -3299,12 +3587,35 @@ func _sync_road_block() -> void:
 		return
 	if hub_mode:
 		return
-	var completed: bool = GameState.word_trail_completed(ROAD_LOCATION_ID)
+	var completed: bool = _road_gate_completed()
 	var root: Node3D = _road_block.get_parent() as Node3D
 	if root != null:
 		root.visible = not completed
-	for shape: CollisionShape3D in _road_block_colliders:
-		shape.disabled = completed
+	for shape: CollisionShape3D in _road_block_shapes():
+		var is_gate: bool = str(shape.get_meta("road_block_part", "")) == "gate"
+		shape.disabled = completed or (_road_gate_arms_suppressed and is_gate)
+
+
+## Suppresses (or restores) ONLY the invisible gate arms; see the flag's
+## declaration. Prior disabled states are captured on suppress and restored
+## exactly on release, then _sync_road_block re-derives from progression.
+func set_road_gate_arms_suppressed(suppressed: bool) -> void:
+	if suppressed == _road_gate_arms_suppressed:
+		return
+	_road_gate_arms_suppressed = suppressed
+	if suppressed:
+		_gate_arm_prior_disabled.clear()
+		for shape: CollisionShape3D in _road_block_shapes():
+			if str(shape.get_meta("road_block_part", "")) == "gate":
+				_gate_arm_prior_disabled[shape.get_instance_id()] = shape.disabled
+				shape.disabled = true
+	else:
+		for shape: CollisionShape3D in _road_block_shapes():
+			if str(shape.get_meta("road_block_part", "")) == "gate":
+				shape.disabled = bool(_gate_arm_prior_disabled.get(
+					shape.get_instance_id(), false))
+		_gate_arm_prior_disabled.clear()
+		_sync_road_block()
 
 
 ## The Road obstacle: one windthrown tree, built by `RoadBlockFallenTree`. The shapes it
@@ -3466,7 +3777,59 @@ func _setup_school() -> void:
 			root.add_child(tree)
 			_add_solid_nature_collider(tree, "tree_common_1")
 
-	SchoolCampus.build(self)
+	# The campus itself is built by the _setup_school_* steps that follow in
+	# the build list (grounds, one step per building, amenities,
+	# landscaping + the vegetation-overlap clear), so no single school frame
+	# carries the whole campus (measured ~600 ms unsliced).
+
+
+## SchoolCampus root, created exactly as SchoolCampus.build() creates it.
+func _school_campus_root() -> Node3D:
+	var existing: Node = get_node_or_null("SchoolCampus")
+	if existing != null:
+		return existing as Node3D
+	var root: Node3D = Node3D.new()
+	root.name = "SchoolCampus"
+	add_child(root)
+	return root
+
+
+func _setup_school_grounds() -> void:
+	SchoolCampus._build_grounds(_school_campus_root())
+
+
+## Per-building steps. Parameters mirror SchoolCampus._build_buildings
+## exactly -- KEEP IN SYNC if the campus layout changes there.
+func _setup_school_building_d() -> void:
+	SchoolCampus._building(_school_campus_root(), "D", Vector3(12.5, 0.0, -141.0), PI * 0.5,
+		["PRINCIPAL", "FACULTY ROOM", "CLINIC", "GUIDANCE / RECORDS", "CANTEEN"],
+		["office", "faculty", "clinic", "guidance", "canteen"], 1, 5.5)
+
+
+func _setup_school_building_c() -> void:
+	SchoolCampus._building(_school_campus_root(), "C", Vector3(12.5, 0.0, -175.0), PI * 0.5,
+		["LIBRARY", "COMPUTER LAB", "SCIENCE ROOM", "READING ROOM"],
+		["library", "computer", "science", "reading"], 1, 7.0)
+
+
+func _setup_school_building_a() -> void:
+	SchoolCampus._building(_school_campus_root(), "A", Vector3(38.0, 0.0, -143.0), -PI * 0.5,
+		["GRADE 1", "GRADE 2", "GRADE 3"],
+		["class", "class", "class"], 2, 7.0)
+
+
+func _setup_school_building_b() -> void:
+	SchoolCampus._building(_school_campus_root(), "B", Vector3(38.5, 0.0, -175.0), -PI * 0.5,
+		["CLASSROOM 1", "CLASSROOM 2", "CLASSROOM 3", "CLASSROOM 4"],
+		["class", "class", "class", "class"], 1, 7.0)
+
+
+func _setup_school_amenities() -> void:
+	SchoolCampus._build_amenities(_school_campus_root())
+
+
+func _setup_school_landscaping() -> void:
+	SchoolCampus._build_landscaping(_school_campus_root())
 	_clear_school_vegetation_overlaps()
 
 
@@ -3501,7 +3864,7 @@ func _clear_school_vegetation_overlaps() -> void:
 				if hit:
 					break
 			if hit:
-				child.queue_free()
+				child.free()
 
 
 func _subtree_nodes(node: Node) -> Array:
@@ -3600,14 +3963,10 @@ func _setup_markers() -> void:
 		var entry: Dictionary = spec.duplicate()
 		entry["node"] = node
 		entry["ring"] = _find_child_named(node, "MarkerRing")
-		entry["prompt"] = _find_child_named(node, "MarkerPrompt")
 		_markers.append(entry)
 	if not _markers.is_empty():
 		var first: Dictionary = _markers[0]
-		_marker_prompt = first.get("prompt", null) as Label3D
 		_marker_ring = first.get("ring", null) as MeshInstance3D
-func _marker_prompt_text() -> String:
-	return "TAP ENTER" if OS.has_feature("mobile") else "PRESS E"
 func _build_signpost(
 	parent: Node3D,
 	anchor: Vector3,
@@ -3703,18 +4062,6 @@ func _build_signpost(
 	plate.outline_modulate = Color(0.15, 0.1, 0.06)
 	plate.position = anchor + Vector3(0.0, post_height + 0.12, 0.075)
 	parent.add_child(plate)
-	var prompt: Label3D = Label3D.new()
-	prompt.name = "MarkerPrompt"
-	prompt.text = _marker_prompt_text()
-	prompt.font_size = 40
-	prompt.pixel_size = 0.004
-	prompt.outline_size = 16
-	prompt.modulate = Color(1.0, 0.92, 0.55)
-	prompt.outline_modulate = Color(0.15, 0.1, 0.06)
-	prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	prompt.position = anchor + Vector3(0.0, post_height + 1.05, 0.0)
-	prompt.visible = false
-	parent.add_child(prompt)
 func _setup_overlay() -> void:
 	_overlay = ActivityOverlay3D.new()
 	_overlay.name = "ActivityOverlay"
@@ -3732,6 +4079,8 @@ func _set_hud_visible(is_visible: bool) -> void:
 
 func _on_overlay_closed() -> void:
 	_set_hud_visible(true)
+	if _camera_rig != null:
+		_camera_rig.follow_paused = false
 	if _touch_pad != null:
 		_touch_pad.release_all()
 		_touch_pad.input_enabled = true
@@ -3740,20 +4089,27 @@ func _on_overlay_closed() -> void:
 		_camera_control.input_enabled = true
 	if _run_button != null:
 		_run_button.disabled = false
-	if _walk_button != null:
-		_walk_button.disabled = false
 	if _jog_button != null:
 		_jog_button.disabled = false
 	if _jump_button != null:
 		_jump_button.disabled = false
-	if _open_button != null:
-		_open_button.disabled = false
 	if _home_button != null:
 		_home_button.disabled = false
 	if _reset_button != null:
 		_reset_button.disabled = false
 	if _player == null:
 		return
+	if _road_gate_arms_suppressed:
+		# LEARN exploration may have walked the learner north of the gate
+		# line while the arms were suppressed. Before the arms re-solidify
+		# and control returns, settle them back on the south side if Step 4
+		# is still incomplete (never teleport a legitimately cleared road).
+		if not _road_gate_completed() \
+				and _player.global_position.z < -18.9:
+			_player.global_position = Vector3(
+				clampf(_player.global_position.x, -5.90, -5.25),
+				_player.global_position.y, -18.0)
+		set_road_gate_arms_suppressed(false)
 	_player.control_enabled = true
 	_player.simulate_physics = true
 	_player.external_direction = Vector2.ZERO
@@ -3761,8 +4117,6 @@ func _on_overlay_closed() -> void:
 	_player.external_walk = false
 	_player.external_jog = false
 	_player.external_sprint = false
-	if _walk_button != null:
-		_walk_button.set_pressed_no_signal(false)
 	if _jog_button != null:
 		_jog_button.set_pressed_no_signal(false)
 	if _run_button != null:
@@ -3777,7 +4131,12 @@ const LOCATION_MARKERS: Array[Dictionary] = [
 		"id": HOME_LOCATION_ID,
 		"title": "HOME",
 		"subtitle": "Day 1",
-		"anchor": COTTAGE + DOOR_CELL + Vector3(-2.4, 0.0, 4.6),
+		# Outside the koral fence (front line z = COTTAGE.z + 8.0), on the roadside
+		# verge beside the gate approach: the sign stands where approaching players
+		# see it before reaching the gate, clear of the road, gate and fence posts.
+		# (It previously sat inside the yard at the porch canopy's west edge.) The
+		# ring, prompt and camera framing travel with this anchor.
+		"anchor": COTTAGE + Vector3(-2.6, 0.0, 9.2),
 		"width": 1.70,
 		"height": 0.64,
 		"post_height": 2.25,
@@ -3888,8 +4247,38 @@ func apply_camera_framing(location_id: String) -> void:
 ## The prompt for one destination, e.g. "E - ENTER HOME". Naming the place, not just the key,
 ## is what tells a Grade 3 learner what pressing it will do before they press it.
 func _enter_prompt_text(title: String) -> String:
-	var key_hint: String = "TAP" if OS.has_feature("mobile") else "E"
-	return "%s - ENTER %s" % [key_hint, title.to_upper()]
+	return _enter_prompt_text_for(title, OS.has_feature("mobile"))
+
+
+static func _enter_prompt_text_for(title: String, is_mobile: bool) -> String:
+	return ("TAP TO ENTER %s" % title.to_upper() if is_mobile
+		else "E - ENTER %s" % title.to_upper())
+
+
+static func _start_prompt_text_for(is_mobile: bool) -> String:
+	return "TAP TO START" if is_mobile else "E - START"
+
+
+func _start_prompt_text() -> String:
+	return _start_prompt_text_for(OS.has_feature("mobile"))
+
+
+## True once Home has any durable progress (a PLAY attempt result or any
+## finished Home step record). Opening the activity without recording
+## anything still counts as initial, so START remains until progress exists.
+func _home_started() -> bool:
+	if not GameState.result_for(HOME_LOCATION_ID).is_empty():
+		return true
+	var trail: Variant = GameState.word_trail.get(HOME_LOCATION_ID, {})
+	if typeof(trail) == TYPE_DICTIONARY:
+		var steps: Variant = (trail as Dictionary).get("steps", {})
+		if typeof(steps) == TYPE_DICTIONARY and not (steps as Dictionary).is_empty():
+			return true
+	return false
+
+
+func _is_initial_home_start(location_id: String) -> bool:
+	return location_id == HOME_LOCATION_ID and not _home_started()
 
 
 ## Points both prompts at the marker the learner is standing at: the floating signpost label
@@ -3899,13 +4288,21 @@ func _update_prompt_texts(entry: Dictionary) -> void:
 	var title: String = str(entry.get("title", ""))
 	if title.is_empty():
 		return
-	var marker_prompt: Variant = entry.get("prompt", null)
-	if marker_prompt is Label3D:
-		(marker_prompt as Label3D).text = _enter_prompt_text(title)
+	var location_id: String = str(entry.get("id", ""))
+	var locked: bool = not location_id.is_empty() \
+		and not GameState.progression().can_start_session(
+			location_id, GameState.unlocked_locations)
 	if _prompt != null:
-		_prompt.text = _enter_prompt_text(title)
+		if locked:
+			_prompt.text = GameState.progression().access_message(
+				location_id, GameState.unlocked_locations)
+		elif _is_initial_home_start(location_id):
+			_prompt.text = _start_prompt_text()
+		else:
+			_prompt.text = _enter_prompt_text(title)
+	_fit_prompt_panel()
 ## Returns true while the learner is standing in a marker's ring. Also drives that marker's
-## prompt and pulse, and the shared ENTER button.
+## prompt and pulse.
 func _update_interaction() -> bool:
 	var closest: Dictionary = {}
 	var closest_distance: float = INTERACT_RANGE
@@ -3922,9 +4319,6 @@ func _update_interaction() -> bool:
 	if str(closest.get("id", "")) != str(previous.get("id", "")):
 		apply_camera_framing(str(closest.get("id", "")))
 		_update_prompt_texts(closest)
-	# Also the current home of the shared prompt and ring nodes, so opening an activity can
-	# take the prompt down without knowing which marker it came from.
-	_marker_prompt = closest.get("prompt", null) as Label3D
 	_marker_ring = closest.get("ring", null) as MeshInstance3D
 	# Every marker's prompt follows its own ring, so two destinations in range cannot leave two
 	# interaction labels floating in the village.
@@ -3933,13 +4327,7 @@ func _update_interaction() -> bool:
 		if ring is MeshInstance3D:
 			var pulse: float = 1.0 + 0.08 * sin(Time.get_ticks_msec() * 0.004)
 			(ring as MeshInstance3D).scale = Vector3(pulse, 1.0, pulse)
-		var prompt: Variant = entry.get("prompt", null)
-		if prompt is Label3D:
-			(prompt as Label3D).visible = entry == closest
-	if _open_button != null:
-		_open_button.visible = near
-	if _prompt != null:
-		_prompt.visible = near
+	_set_prompt_visible(near)
 	if near and not (_overlay != null and _overlay.is_open()):
 		var jump_pressed: bool = Input.is_action_just_pressed("jump")
 		if Input.is_action_just_pressed("interact") and not jump_pressed:
@@ -3951,6 +4339,10 @@ func _open_active_marker() -> void:
 	var location_id: String = str(_active_marker.get("id", ""))
 	if not GameState.progression().can_start_session(location_id, GameState.unlocked_locations):
 		push_warning("VillageWorld: '%s' is locked on this profile." % location_id)
+		if _prompt != null:
+			_prompt.text = GameState.progression().access_message(
+				location_id, GameState.unlocked_locations)
+			_set_prompt_visible(true)
 		return
 	if _overlay.open(location_id):
 		_player.control_enabled = false
@@ -3961,17 +4353,14 @@ func _open_active_marker() -> void:
 		_stop_touch_movement()
 		# The overlay owns the screen now; the village chrome was competing with it.
 		_set_hud_visible(false)
-		if _marker_prompt != null:
-			_marker_prompt.visible = false
-		if _open_button != null:
-			_open_button.visible = false
-		if _prompt != null:
-			_prompt.visible = false
+		if _camera_rig != null:
+			_camera_rig.follow_paused = true
+		_set_prompt_visible(false)
 		print("VillageWorld: opened activity overlay for '%s' at %s" % [
 			location_id, str(_player.global_position),
 		])
-func _open_button_pressed() -> void:
-	_open_active_marker()
+		print("[WQ-PERF] stage=activity_opened path=%s t_ms=%d" % [
+			location_id, Time.get_ticks_msec()])
 func _on_jump_pressed() -> void:
 	if _player == null:
 		return
@@ -3987,23 +4376,17 @@ func _on_run_toggled(pressed: bool) -> void:
 		if pressed:
 			_clear_walk_toggle()
 			_clear_jog_toggle()
+	_sync_gear_styles()
 func _on_jog_toggled(pressed: bool) -> void:
 	if _player != null:
 		_player.external_jog = pressed
 	if pressed:
 		_clear_walk_toggle()
 		_clear_run_toggle()
-func _on_walk_toggled(pressed: bool) -> void:
-	if _player != null:
-		_player.external_walk = pressed
-	if pressed:
-		_clear_run_toggle()
-		_clear_jog_toggle()
-## Switches a toggle off without emitting `toggled`, so the mutual-exclusion handlers cannot recurse
-## into each other.
+	_sync_gear_styles()
+## Clears the internal stroll gear (no HUD button any more; the walk gait
+## remains the default travel state and the desktop CTRL stroll route).
 func _clear_walk_toggle() -> void:
-	if _walk_button != null:
-		_walk_button.set_pressed_no_signal(false)
 	if _player != null:
 		_player.external_walk = false
 func _clear_jog_toggle() -> void:
@@ -4016,18 +4399,64 @@ func _clear_run_toggle() -> void:
 		_run_button.set_pressed_no_signal(false)
 	if _player != null:
 		_player.external_sprint = false
+
+
+## Village button palette (existing WQStyles infra only, pale MOBA direction):
+## gears = pale-sage family with ink text, active = muted green + gold border
+## (no text suffix/badge); JUMP = soft blue; HOME/RESET = soft ivory utility.
+## Every state key is set explicitly (no grey-flash fallback).
+func _apply_button_styles(button: Button, mode: String) -> void:
+	if button == null:
+		return
+	var text_color: Color = HUD_INK
+	var hover_style: StyleBoxFlat = null
+	for state_name: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var style: StyleBoxFlat
+		match mode:
+			"gear_on":
+				style = WQStyles.signpost(HUD_MUTED_GREEN, state_name)
+				style.border_color = WQColors.GOLD_EDGE
+				style.set_border_width_all(4)
+			"jump":
+				style = WQStyles.signpost(HUD_SOFT_BLUE, state_name)
+			"utility":
+				style = WQStyles.signpost(HUD_PALE_IVORY, state_name)
+			_:  # gear_off
+				style = WQStyles.signpost(HUD_PALE_SAGE, state_name)
+		if mode != "gear_on":
+			style.border_color = HUD_INK
+		button.add_theme_stylebox_override(state_name, style)
+		if state_name == "hover":
+			hover_style = style
+	if hover_style != null:
+		button.add_theme_stylebox_override("focus", hover_style.duplicate())
+	for state_name: String in ["font_color", "font_hover_color", "font_pressed_color",
+			"font_hover_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(state_name, text_color)
+	button.add_theme_color_override("font_disabled_color", WQColors.INK_SOFT)
+
+
+func _sync_gear_styles() -> void:
+	if _run_button != null:
+		_apply_button_styles(_run_button,
+			"gear_on" if _run_button.button_pressed else "gear_off")
+	if _jog_button != null:
+		_apply_button_styles(_jog_button,
+			"gear_on" if _jog_button.button_pressed else "gear_off")
+	_apply_hud_layout()
+
+
 ## Drops every temporary movement mode without changing the default `Player3D.WALK_SPEED`.
 func _clear_movement_modes() -> void:
 	if _player != null:
 		_player.external_walk = false
 		_player.external_jog = false
 		_player.external_sprint = false
-	if _walk_button != null:
-		_walk_button.set_pressed_no_signal(false)
 	if _jog_button != null:
 		_jog_button.set_pressed_no_signal(false)
 	if _run_button != null:
 		_run_button.set_pressed_no_signal(false)
+	_sync_gear_styles()
 func _on_home_pressed() -> void:
 	if _overlay != null and _overlay.is_open():
 		return
@@ -4043,10 +4472,15 @@ func _return_to_hub() -> void:
 	if _player != null:
 		_player.control_enabled = false
 		_player.external_direction = Vector2.ZERO
-	if not SceneRouter.goto_scene(PLAYER_HUB_SCENE):
+	if not SceneRouter.goto_scene_faded(PLAYER_HUB_SCENE):
 		_restore_after_failed_navigation()
 ## Undoes the stand-down from `_return_to_hub()` when the router could not start the change.
 ## The village is still the current scene in that case, so it has to remain playable.
+func _on_hub_nav_failed(path: String) -> void:
+	if path == PLAYER_HUB_SCENE and get_tree().current_scene == self:
+		_restore_after_failed_navigation()
+
+
 func _restore_after_failed_navigation() -> void:
 	if _touch_pad != null:
 		_touch_pad.input_enabled = true
@@ -4055,14 +4489,10 @@ func _restore_after_failed_navigation() -> void:
 		_camera_control.input_enabled = true
 	if _run_button != null:
 		_run_button.disabled = false
-	if _walk_button != null:
-		_walk_button.disabled = false
 	if _jog_button != null:
 		_jog_button.disabled = false
 	if _jump_button != null:
 		_jump_button.disabled = false
-	if _open_button != null:
-		_open_button.disabled = false
 	if _reset_button != null:
 		_reset_button.disabled = false
 	if _home_button != null:
@@ -4097,6 +4527,7 @@ func _notification(what: int) -> void:
 		_clear_movement_modes()
 		if _player != null:
 			_player.external_direction = Vector2.ZERO
+			_player.external_touch_active = false
 		_capture_player_position_if_moved()
 func _unhandled_input(event: InputEvent) -> void:
 	if hub_mode:
@@ -4118,8 +4549,36 @@ func _on_camera_look(delta: Vector2) -> void:
 	if _overlay != null and _overlay.is_open():
 		return
 	_camera_rig.look_by_pixels(delta)
+## Wheel/pinch zoom reaches the rig as a multiplicative factor. The rig owns the limits,
+## the smoothing and the collision shortening, exactly as it owns the orbit limits for look.
+func _on_camera_zoom(factor: float) -> void:
+	if _camera_rig == null:
+		return
+	if _overlay != null and _overlay.is_open():
+		return
+	_camera_rig.zoom_by_factor(factor)
 ## RESET is a camera action only. It does not move the avatar, change its facing, or leave the
 ## location; it puts the view back behind the character where it already stands.
+## Camera perspective toggle: exactly one mode change per tap, routed
+## through the player's switch API (the HUD owns no camera state itself).
+func _on_camera_toggle_pressed() -> void:
+	if _player == null:
+		return
+	if _overlay != null and _overlay.is_open():
+		return
+	_player.set_first_person_active(not bool(_player.get("first_person_active")))
+	_sync_camera_toggle_label()
+
+
+## The toggle label names the mode the NEXT tap activates, read back from
+## the player's actual state so it can never drift from the active camera.
+func _sync_camera_toggle_label() -> void:
+	if _camera_toggle_button == null or _player == null:
+		return
+	_camera_toggle_button.text = "3RD\nPERSON" \
+		if bool(_player.get("first_person_active")) else "1ST\nPERSON"
+
+
 func _on_reset_camera_pressed() -> void:
 	if _camera_rig == null:
 		return
@@ -4138,20 +4597,17 @@ func _stop_touch_movement() -> void:
 	_clear_movement_modes()
 	if _run_button != null:
 		_run_button.disabled = true
-	if _walk_button != null:
-		_walk_button.disabled = true
 	if _jog_button != null:
 		_jog_button.disabled = true
 	if _jump_button != null:
 		_jump_button.disabled = true
-	if _open_button != null:
-		_open_button.disabled = true
 	if _home_button != null:
 		_home_button.disabled = true
 	if _reset_button != null:
 		_reset_button.disabled = true
 	if _player != null:
 		_player.external_direction = Vector2.ZERO
+		_player.external_touch_active = false
 # --- HUD --------------------------------------------------------------------
 func _setup_hud() -> void:
 	var layer: CanvasLayer = CanvasLayer.new()
@@ -4209,21 +4665,39 @@ func _setup_hud() -> void:
 	# Renaming the child in Settings, loading another save or starting a new profile updates
 	# this heading in place: the village never has to reload to show the right name.
 	GameState.profile_changed.connect(_refresh_welcome_heading)
+	_prompt_panel = PanelContainer.new()
+	_prompt_panel.name = "InteractPrompt"
+	var prompt_style: StyleBoxFlat = WQStyles.wooden()
+	prompt_style.bg_color = HUD_PALE_CREAM
+	prompt_style.border_color = HUD_INK
+	prompt_style.content_margin_left = UIKit.px(24.0)
+	prompt_style.content_margin_right = UIKit.px(24.0)
+	prompt_style.content_margin_top = UIKit.px(10.0)
+	prompt_style.content_margin_bottom = UIKit.px(10.0)
+	_prompt_panel.add_theme_stylebox_override("panel", prompt_style)
+	_prompt_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_prompt_panel.anchor_top = 0.66
+	_prompt_panel.anchor_bottom = 0.66
+	_prompt_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_prompt_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	# The prompt IS the enter control now (the corner button was removed), so the panel
+	# takes clicks itself; the label stays ignore so the whole panel is one hit area.
+	_prompt_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_prompt_panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_prompt_panel.gui_input.connect(_on_prompt_input)
+	_prompt_panel.visible = false
 	_prompt = Label.new()
+	_prompt.name = "InteractPromptLabel"
 	_prompt.text = _action_prompt_text()
-	_prompt.visible = false
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_prompt.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	# Its own band above the bottom edge. Anchored with the preset's zero offsets it sat at the
-	# bottom edge itself, i.e. off the visible canvas entirely.
-	_prompt.offset_top = -UIKit.px(52.0)
-	_prompt.offset_bottom = -UIKit.px(20.0)
+	_prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_prompt.add_theme_font_size_override("font_size", UIKit.sfont(28))
-	_prompt.add_theme_color_override("font_color", Color(1.0, 0.93, 0.6))
-	_prompt.add_theme_color_override("font_outline_color", Color(0.2, 0.12, 0.06))
-	_prompt.add_theme_constant_override("outline_size", 8)
+	_prompt.add_theme_color_override("font_color", HUD_INK)
+	_prompt.add_theme_constant_override("outline_size", 0)
 	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud.add_child(_prompt)
+	_prompt_panel.add_child(_prompt)
+	_hud.add_child(_prompt_panel)
 	# TEMPORARY: a visible marker whenever review mode is active, so an open village can
 	# never be mistaken for real progression.
 	if ActivityReviewMode.is_enabled():
@@ -4234,6 +4708,7 @@ func _setup_hud() -> void:
 	_camera_control.name = "CameraLook"
 	UIKit.full_rect(_camera_control)
 	_camera_control.look.connect(_on_camera_look)
+	_camera_control.zoom.connect(_on_camera_zoom)
 	_hud.add_child(_camera_control)
 	# The movement pad. Added before the action buttons so the reading order matches the
 	# screen: walk on the left, act on the right.
@@ -4251,16 +4726,6 @@ func _setup_hud() -> void:
 	_run_button.toggled.connect(_on_run_toggled)
 	PressFeedback.attach(_run_button)
 	_hud.add_child(_run_button)
-	_walk_button = Button.new()
-	_walk_button.name = "WalkButton"
-	_walk_button.text = "WALK"
-	_walk_button.toggle_mode = true
-	_walk_button.focus_mode = Control.FOCUS_NONE
-	_walk_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_walk_button.tooltip_text = "Stroll at 1.2 m/s"
-	_walk_button.toggled.connect(_on_walk_toggled)
-	PressFeedback.attach(_walk_button)
-	_hud.add_child(_walk_button)
 	_jog_button = Button.new()
 	_jog_button.name = "JogButton"
 	_jog_button.text = "JOG"
@@ -4278,17 +4743,7 @@ func _setup_hud() -> void:
 	_jump_button.tooltip_text = "Hop"
 	_jump_button.button_down.connect(_on_jump_pressed)
 	_hud.add_child(_jump_button)
-	# Touch equivalent of the E key. Hidden until the learner is actually in the ring, so it
-	# never competes with the movement pad for attention.
-	_open_button = Button.new()
-	_open_button.name = "EnterButton"
-	_open_button.text = "ENTER"
-	_open_button.visible = false
-	_open_button.focus_mode = Control.FOCUS_NONE
-	_open_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_open_button.pressed.connect(_open_button_pressed)
-	PressFeedback.attach(_open_button, -1, false)
-	_hud.add_child(_open_button)
+	_apply_button_styles(_jump_button, "jump")
 	_home_button = UIKit.button("HOME", false, Vector2(96.0, 96.0), 20)
 	_home_button.name = "HomeButton"
 	_home_button.focus_mode = Control.FOCUS_NONE
@@ -4296,6 +4751,7 @@ func _setup_hud() -> void:
 	_home_button.tooltip_text = "Return to the Player Hub"
 	_home_button.pressed.connect(_on_home_pressed)
 	_hud.add_child(_home_button)
+	_apply_button_styles(_home_button, "utility")
 	_reset_button = UIKit.button("RESET", false, Vector2(96.0, 96.0), 20)
 	_reset_button.name = "ResetCameraButton"
 	_reset_button.focus_mode = Control.FOCUS_NONE
@@ -4303,12 +4759,29 @@ func _setup_hud() -> void:
 	_reset_button.tooltip_text = "Put the camera back behind the player"
 	_reset_button.pressed.connect(_on_reset_camera_pressed)
 	_hud.add_child(_reset_button)
+	_apply_button_styles(_reset_button, "utility")
+	# Camera perspective toggle (Phase 11E): switches between the third-person
+	# rig and the player's first-person camera via the player's own switch
+	# API. The label names the NEXT mode a tap will activate; it is synced
+	# from the player's actual state on every press.
+	_camera_toggle_button = Button.new()
+	_camera_toggle_button.name = "CameraToggleButton"
+	_camera_toggle_button.text = "1ST\nPERSON"
+	_camera_toggle_button.focus_mode = Control.FOCUS_NONE
+	_camera_toggle_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_camera_toggle_button.tooltip_text = "Switch between first-person and third-person view"
+	_camera_toggle_button.pressed.connect(_on_camera_toggle_pressed)
+	PressFeedback.attach(_camera_toggle_button)
+	_hud.add_child(_camera_toggle_button)
+	_apply_button_styles(_camera_toggle_button, "utility")
 	# A drag that begins on any of these belongs to that control, not to the camera. Registered
 	# after construction because the rects and visibility are what the hit test reads.
 	_camera_control.blocked_controls = [
-		_touch_pad, _run_button, _walk_button, _jog_button, _jump_button, _open_button,
-		_home_button, _reset_button,
+		_touch_pad, _run_button, _jog_button, _jump_button, _prompt_panel,
+		_home_button, _reset_button, _camera_toggle_button,
 	]
+	_sync_camera_toggle_label()
+	_sync_gear_styles()
 
 
 ## Informational chip for review mode. It takes no input and is not created at all when
@@ -4390,12 +4863,77 @@ func _action_prompt_text() -> String:
 	return "TAP ENTER TO GO IN" if OS.has_feature("mobile") else "PRESS E OR TAP ENTER"
 
 
+## Minimum height of the interact prompt on touch platforms, in logical UI units: the
+## logical size whose PHYSICAL height still meets the 88 px floor at the current window
+## height (UIKit.touch_size_for_window_height). Desktop keeps the prompt's original
+## dimensions, so it returns 0 there. Window height is a parameter so a headless test can
+## prove the mobile rule without a device.
+static func _prompt_touch_height_for(is_mobile: bool, window_height: float) -> float:
+	if not is_mobile:
+		return 0.0
+	return UIKit.touch_size_for_window_height(window_height)
+
+
+## The prompt itself is the enter control (desktop: mouse, mobile: touch). The keyboard
+## path stays in _update_interaction(); this handler only mirrors it for a press on the
+## panel. Mouse and touch are split the way TouchCameraControl splits them, so a touch
+## cannot double-fire through Godot's emulated mouse events on mobile.
+func _on_prompt_input(event: InputEvent) -> void:
+	if _overlay != null and _overlay.is_open():
+		return
+	if event is InputEventMouseButton and not OS.has_feature("mobile"):
+		var mouse: InputEventMouseButton = event as InputEventMouseButton
+		if mouse.button_index == MOUSE_BUTTON_LEFT and mouse.pressed:
+			_open_active_marker()
+			_prompt_panel.accept_event()
+	elif event is InputEventScreenTouch:
+		if (event as InputEventScreenTouch).pressed:
+			_open_active_marker()
+			_prompt_panel.accept_event()
+
+
+func _set_prompt_visible(shown: bool) -> void:
+	if _prompt_panel != null and is_instance_valid(_prompt_panel):
+		_prompt_panel.visible = shown
+
+
+## Sizes the centred interact prompt to its current text: width clamped to the
+## safe margins, height from the (possibly wrapped) label. Anchored at
+## (0.5, 0.66) so the panel reads as one centred instruction, never duplicated
+## at the signpost or the bottom edge.
+func _fit_prompt_panel() -> void:
+	if _prompt == null or _prompt_panel == null:
+		return
+	var canvas: Vector2 = get_viewport().get_visible_rect().size
+	var margin_x: float = UIKit.safe_inset(canvas.x, true)
+	var font: Font = _prompt.get_theme_font("font")
+	var font_size: int = _prompt.get_theme_font_size("font")
+	var text_width: float = 0.0
+	if font != null:
+		text_width = font.get_string_size(
+			_prompt.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var max_width: float = minf(UIKit.px(560.0), canvas.x - margin_x * 2.0)
+	var desired: float = clampf(
+		text_width + UIKit.px(48.0), UIKit.px(320.0), max_width)
+	_prompt.custom_minimum_size = Vector2(maxf(desired - UIKit.px(48.0), 0.0), 0.0)
+	# The prompt is the only enter control now: on touch platforms its panel must be a
+	# legal 88 x 88 physical target (logical units, viewport-scaled). Desktop keeps the
+	# original dimensions exactly.
+	_prompt_panel.custom_minimum_size.y = _prompt_touch_height_for(
+		OS.has_feature("mobile"), float(DisplayServer.window_get_size().y))
+	var panel_size: Vector2 = _prompt_panel.get_combined_minimum_size()
+	_prompt_panel.offset_left = -panel_size.x * 0.5
+	_prompt_panel.offset_right = panel_size.x * 0.5
+	_prompt_panel.offset_top = -panel_size.y * 0.5
+	_prompt_panel.offset_bottom = panel_size.y * 0.5
+
+
 func _apply_hud_layout() -> void:
 	if _hud == null:
 		return
 	_fit_welcome_heading()
 	var canvas: Vector2 = get_viewport().get_visible_rect().size
-	var target: float = UIKit.touch_size()
+	var target: float = maxf(UIKit.touch_size(), UIKit.px(96.0))
 	# Clearance grows with the target so the gap stays proportionate: 16 px at the 720p design
 	# height, ~24 px on a 480p phone, where the targets themselves are larger.
 	var gap: float = maxf(
@@ -4404,7 +4942,7 @@ func _apply_hud_layout() -> void:
 	var margin_x: float = UIKit.safe_inset(canvas.x, true)
 	var margin_y: float = UIKit.safe_inset(canvas.y, false)
 	if _touch_pad != null:
-		_touch_pad.apply_layout(target, gap)
+		_touch_pad.apply_layout(maxf(target, UIKit.px(104.0)), gap)
 		var edge: float = _touch_pad.extent()
 		_touch_pad.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 		_touch_pad.offset_left = margin_x
@@ -4422,44 +4960,19 @@ func _apply_hud_layout() -> void:
 		_run_button.offset_left = action_right - run_width
 		_run_button.offset_top = -(margin_y + target)
 		_run_button.offset_bottom = -margin_y
-		# WALK stacks directly above RUN: same width, same right edge, one clearance between.
-		# It adds no width to the action row, so RUN/JUMP/ENTER keep their positions on every
-		# aspect ratio.
-		if _walk_button != null:
-			_walk_button.custom_minimum_size = Vector2(target, target)
-			_walk_button.add_theme_font_size_override(
-				"font_size", maxi(20, int(round(target * 0.26)))
-			)
-			var walk_width: float = maxf(target, _walk_button.get_combined_minimum_size().x)
-			_walk_button.offset_right = action_right
-			_walk_button.offset_left = action_right - walk_width
-			_walk_button.offset_top = -(margin_y + target * 2.0 + gap)
-			_walk_button.offset_bottom = -(margin_y + target + gap)
-		# JOG fills the cell one step left of WALK, directly above ENTER, rather than stacking a
-		# third target upward: on the shortest phone canvas a three-high stack would reach the HOME
-		# row, and this keeps the right column two buttons tall on every aspect ratio.
+		# JOG stacks directly above RUN: same width, same right edge, one clearance
+		# between. The right column stays two buttons tall on every aspect ratio.
 		if _jog_button != null:
 			_jog_button.custom_minimum_size = Vector2(target, target)
 			_jog_button.add_theme_font_size_override(
 				"font_size", maxi(20, int(round(target * 0.26)))
 			)
 			var jog_width: float = maxf(target, _jog_button.get_combined_minimum_size().x)
-			_jog_button.offset_right = action_right - run_width - gap
+			_jog_button.offset_right = action_right
 			_jog_button.offset_left = _jog_button.offset_right - jog_width
 			_jog_button.offset_top = -(margin_y + target * 2.0 + gap)
 			_jog_button.offset_bottom = -(margin_y + target + gap)
 		action_right -= run_width + gap
-	if _open_button != null:
-		_open_button.custom_minimum_size = Vector2(target, target)
-		_open_button.add_theme_font_size_override(
-			"font_size", maxi(20, int(round(target * 0.26)))
-		)
-		var enter_width: float = maxf(target, _open_button.get_combined_minimum_size().x)
-		_open_button.offset_right = action_right
-		_open_button.offset_left = action_right - enter_width
-		_open_button.offset_top = -(margin_y + target)
-		_open_button.offset_bottom = -margin_y
-		action_right -= enter_width + gap
 	if _jump_button != null:
 		_jump_button.custom_minimum_size = Vector2(target, target)
 		_jump_button.add_theme_font_size_override(
@@ -4472,6 +4985,7 @@ func _apply_hud_layout() -> void:
 		_jump_button.offset_bottom = -margin_y
 	var top: float = UIKit.px(HUD_TOP_CONTROLS_TOP) + gap
 	var home_width: float = 0.0
+	var reset_width: float = 0.0
 	if _home_button != null:
 		_home_button.custom_minimum_size = Vector2(target, target)
 		_home_button.add_theme_font_size_override(
@@ -4489,7 +5003,7 @@ func _apply_hud_layout() -> void:
 		)
 		# Beside HOME with the same clearance as the action row, but always to its left so the
 		# two never cover each other on a narrow canvas.
-		var reset_width: float = maxf(target, _reset_button.get_combined_minimum_size().x)
+		reset_width = maxf(target, _reset_button.get_combined_minimum_size().x)
 		var reset_right: float = -(margin_x + gap)
 		if _home_button != null:
 			reset_right -= home_width
@@ -4497,8 +5011,37 @@ func _apply_hud_layout() -> void:
 		_reset_button.offset_left = reset_right - reset_width
 		_reset_button.offset_top = top
 		_reset_button.offset_bottom = top + target
+	if _camera_toggle_button != null:
+		_camera_toggle_button.custom_minimum_size = Vector2(target, target)
+		_camera_toggle_button.add_theme_font_size_override(
+			"font_size", maxi(20, int(round(target * 0.22)))
+		)
+		# Left of RESET in the same top row, same clearance chain: the row
+		# grows leftward from the right edge and never covers HOME/RESET.
+		var cam_width: float = maxf(
+			target, _camera_toggle_button.get_combined_minimum_size().x)
+		var cam_right: float = -margin_x - gap
+		if _home_button != null:
+			cam_right -= home_width
+		if _reset_button != null:
+			cam_right -= reset_width + gap
+		_camera_toggle_button.offset_right = cam_right
+		_camera_toggle_button.offset_left = cam_right - cam_width
+		_camera_toggle_button.offset_top = top
+		_camera_toggle_button.offset_bottom = top + target
+	_fit_prompt_panel()
 static func _road_clear(point: Vector3) -> bool:
 	return absf(point.x) >= ROAD_KEEP_CLEAR
+## True when a tree planted at `point` would grow through the roadside conductors: the
+## pole line plus a canopy's reach, over the length the line covers. Ring and scatter
+## trees use it the same way they already use `_road_clear`.
+static func _electrical_verge_clear(point: Vector3) -> bool:
+	var first_z: float = ElectricalLineManager.ROAD_POLE_Z[0]
+	var last_z: float = ElectricalLineManager.ROAD_POLE_Z[
+		ElectricalLineManager.ROAD_POLE_Z.size() - 1]
+	if point.z > first_z + 4.0 or point.z < last_z - 4.0:
+		return true
+	return absf(point.x - ElectricalLineManager.ROAD_POLE_X) >= 3.6
 static func _in_site_clearing(point: Vector2) -> bool:
 	for index: int in SITE_ORDER.size():
 		var radius: float = SITE_SCATTER_CLEAR[index]

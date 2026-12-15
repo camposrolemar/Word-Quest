@@ -19,7 +19,11 @@ signal direction_changed(direction: Vector2)
 @export var radius: float = 88.0
 ## Fraction of `radius` that is ignored. A thumb resting near the centre produces
 ## no movement, which stops accidental drift.
-@export_range(0.0, 0.45, 0.01) var dead_zone: float = 0.18
+@export_range(0.0, 0.45, 0.01) var dead_zone: float = 0.14
+## Press-acquisition radius as a multiple of the visible radius: generous
+## enough for a thumb landing slightly off the drawn base, still far inside
+## the left control zone so camera touches on the right are never stolen.
+const ACQUISITION_FACTOR: float = 1.30
 
 ## Compatibility with the older directional pad: four logical directions, used by the
 ## existing touch tests and by callers that still ask for a cardinal direction.
@@ -114,6 +118,13 @@ func value() -> Vector2:
 	return _direction
 
 
+## True while a finger (or the desktop mouse hold) owns the joystick, even
+## when the knob sits inside the dead zone and direction() is zero. Lets the
+## player distinguish a still-held thumb crossing centre from a release.
+func is_touch_active() -> bool:
+	return _active_touch != -1 or _mouse_active
+
+
 func release_all() -> void:
 	_active_touch = -1
 	_mouse_active = false
@@ -137,7 +148,7 @@ func _can_start(position: Vector2) -> bool:
 	var centre: Vector2 = global_position + size * 0.5
 	# A slightly generous hit area keeps the thumb usable on a small screen without
 	# stealing taps that clearly belong to the empty canvas beside it.
-	return (position - centre).length() <= radius * 1.15
+	return (position - centre).length() <= radius * ACQUISITION_FACTOR
 
 
 func _update_from_position(position: Vector2) -> void:
@@ -150,6 +161,11 @@ func _update_from_position(position: Vector2) -> void:
 		magnitude = vector.length() / radius
 	if magnitude < dead_zone:
 		magnitude = 0.0
+	else:
+		# Rescale the remaining travel to 0..1 so output grows continuously
+		# from zero at the dead-zone edge instead of jumping to dead_zone.
+		magnitude = clampf(
+			(magnitude - dead_zone) / maxf(1.0 - dead_zone, 0.0001), 0.0, 1.0)
 	var output: Vector2 = Vector2.ZERO
 	if vector.length() > 0.0 and magnitude > 0.0:
 		output = vector.normalized() * magnitude
@@ -207,12 +223,12 @@ func apply_layout(target: float, gap: float) -> void:
 
 func _draw() -> void:
 	var centre: Vector2 = size * 0.5
-	# Outer base. Semi-transparent so the village shows through.
-	draw_circle(centre, radius, Color(0.12, 0.08, 0.05, 0.35))
-	draw_arc(centre, radius, 0.0, TAU, 64, Color(0.95, 0.88, 0.72, 0.75), maxf(3.0, radius * 0.05))
+	# Outer base. Pale translucent ink so the village shows through.
+	draw_circle(centre, radius, Color(0.286, 0.239, 0.188, 0.30))
+	draw_arc(centre, radius, 0.0, TAU, 64, Color(0.961, 0.933, 0.863, 0.85), maxf(3.0, radius * 0.05))
 	# Dead-zone ring, so a learner can see where movement starts.
-	draw_arc(centre, radius * dead_zone, 0.0, TAU, 48, Color(0.95, 0.88, 0.72, 0.28), 2.0)
+	draw_arc(centre, radius * dead_zone, 0.0, TAU, 48, Color(0.961, 0.933, 0.863, 0.35), 2.0)
 	# Thumb.
-	var knob_radius: float = radius * 0.34
-	draw_circle(centre + _knob, knob_radius, Color(0.95, 0.88, 0.72, 0.95))
-	draw_arc(centre + _knob, knob_radius, 0.0, TAU, 48, Color(0.24, 0.14, 0.07, 0.9), 3.0)
+	var knob_radius: float = radius * 0.36
+	draw_circle(centre + _knob, knob_radius, Color(0.961, 0.933, 0.863, 0.96))
+	draw_arc(centre + _knob, knob_radius, 0.0, TAU, 48, Color(0.286, 0.239, 0.188, 0.95), 3.0)

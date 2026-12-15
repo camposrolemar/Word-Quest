@@ -28,13 +28,18 @@ const PLAY_SRC: Rect2 = Rect2(0.479, 0.585, 0.389, 0.186)
 const SETTINGS_SRC: Rect2 = Rect2(0.835, 0.016, 0.063, 0.111)
 const SOUND_SRC: Rect2 = Rect2(0.900, 0.015, 0.073, 0.112)
 
-var _bg: TextureRect = null
+var _bg: TitleBackground = null
 var _play_button: Button = null
 var _settings_button: Button = null
 var _sound_button: Button = null
 var _sound_on: bool = true
+var _play_in_flight: bool = false
+var _feedback_label: Label = null
 
 func _ready() -> void:
+	# The bus is the authority; a private bool drifting from it let the button
+	# unmute a profile that Settings had muted.
+	_sound_on = not AudioManager.is_muted()
 	UIKit.fill(self)
 	UIKit.begin_for(self)
 	var legacy: Node = get_node_or_null("Backdrop")
@@ -45,17 +50,26 @@ func _ready() -> void:
 	_layout_controls()
 	if not get_viewport().size_changed.is_connected(_on_resized):
 		get_viewport().size_changed.connect(_on_resized)
+	print("[WQ-PERF] stage=title_ready t_ms=%d" % Time.get_ticks_msec())
+	call_deferred("_prewarm_character_select")
+
+
+func _prewarm_character_select() -> void:
+	# Phase 12E: the chained VillageWorld prewarm is gone. On a cold script cache the
+	# second threaded load failed while recompiling Player3D from VillageWorld's Player
+	# node ("Parse Error: Failed ... VillageWorld.tscn:31"), which spammed errors and
+	# still fell back to a direct load. CharacterSelect already starts the same threaded
+	# prewarm from _obtain_village_scene() and waits on it behind its loading card.
+	SceneRouter.prewarm_scene(CHARACTER_SELECT_SCENE)
 
 func _install_background() -> void:
 	var tex: Texture2D = load(BG_PATH) as Texture2D
 	if tex == null:
 		push_error("TitleScreen: could not load '%s'" % BG_PATH)
 		return
-	_bg = TextureRect.new()
+	_bg = TitleBackground.new()
 	_bg.name = "TitleBackground"
 	_bg.texture = tex
-	_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UIKit.full_rect(_bg)
 	add_child(_bg)
@@ -70,6 +84,21 @@ func _install_controls() -> void:
 	_play_button = _make_transparent_button("PlayButton", _on_play_pressed, container)
 	_settings_button = _make_transparent_button("SettingsButton", _on_settings_pressed, container)
 	_sound_button = _make_transparent_button("SoundButton", _on_sound_pressed, container)
+	_play_button.button_down.connect(func() -> void:
+		print("[WQ-TITLE] PLAY button_down"))
+	SceneRouter.scene_change_failed.connect(_on_scene_change_failed)
+	_feedback_label = Label.new()
+	_feedback_label.name = "PlayFeedback"
+	_feedback_label.text = "Could not start — tap PLAY again."
+	_feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_feedback_label.add_theme_font_size_override("font_size", UIKit.sfont(20))
+	_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.80))
+	_feedback_label.add_theme_color_override("font_outline_color", Color(0.2, 0.12, 0.06))
+	_feedback_label.add_theme_constant_override("outline_size", 6)
+	_feedback_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_feedback_label.visible = false
+	container.add_child(_feedback_label)
 
 func _make_transparent_button(name_text: String, callback: Callable, parent: Node = null) -> Button:
 	var btn: Button = Button.new()
@@ -105,7 +134,10 @@ func _cover_rect(src: Rect2, view: Vector2) -> Rect2:
 	var disp_w: float = IMG_W * scale
 	var disp_h: float = IMG_H * scale
 	var off_x: float = (view.x - disp_w) * 0.5
-	var off_y: float = (view.y - disp_h) * 0.5
+	# Crop bias toward the top: on wider-than-16:9 phones the vertical overflow
+	# is taken mostly from the bottom (grass/foreground), so the painted title
+	# and top-right icons are never cut off. Must match TitleBackground._draw.
+	var off_y: float = (view.y - disp_h) * 0.15
 	var x: float = (off_x + src.position.x * IMG_W * scale) / view.x
 	var y: float = (off_y + src.position.y * IMG_H * scale) / view.y
 	var w: float = (src.size.x * IMG_W * scale) / view.x
@@ -153,6 +185,15 @@ func _layout_controls() -> void:
 		clampf(play_r.position.y, 0.0, 1.0 - play_r.size.y),
 		play_r.size.x, play_r.size.y)
 	_apply_rect(_play_button, play_r)
+	if _feedback_label != null:
+		_feedback_label.anchor_left = play_r.position.x
+		_feedback_label.anchor_right = play_r.position.x + play_r.size.x
+		_feedback_label.anchor_top = play_r.position.y + play_r.size.y + 0.01
+		_feedback_label.anchor_bottom = _feedback_label.anchor_top + 0.07
+		_feedback_label.offset_left = 0.0
+		_feedback_label.offset_right = 0.0
+		_feedback_label.offset_top = 0.0
+		_feedback_label.offset_bottom = 0.0
 	_apply_rect(_settings_button, _clamp_single(settings_r))
 	_apply_rect(_sound_button, _clamp_single(sound_r))
 
@@ -208,15 +249,68 @@ func _on_resized() -> void:
 	_layout_controls()
 
 func _on_play_pressed() -> void:
-	SceneRouter.goto_scene_faded(CHARACTER_SELECT_SCENE)
+	print("[WQ-TITLE] PLAY pressed disabled=%s in_flight=%s" % [
+		str(_play_button.disabled if _play_button != null else true),
+		str(_play_in_flight)])
+	if _play_in_flight:
+		return
+	_play_in_flight = true
+	if _play_button != null:
+		_play_button.disabled = true
+	if _feedback_label != null:
+		_feedback_label.visible = false
+	var ok: bool = SceneRouter.goto_scene_faded(CHARACTER_SELECT_SCENE)
+	print("[WQ-TITLE] PLAY goto result=%s" % str(ok))
+	if not ok:
+		_play_in_flight = false
+		if _play_button != null:
+			_play_button.disabled = false
+		if _feedback_label != null:
+			_feedback_label.visible = true
+
+
+func _on_scene_change_failed(path: String) -> void:
+	if path != CHARACTER_SELECT_SCENE:
+		return
+	print("[WQ-TITLE] PLAY transition failed path=%s" % path)
+	_play_in_flight = false
+	if _play_button != null:
+		_play_button.disabled = false
+	if _feedback_label != null:
+		_feedback_label.visible = true
 
 func _on_settings_pressed() -> void:
 	SceneRouter.goto_scene(SETTINGS_SCENE)
 
 func _on_sound_pressed() -> void:
-	_sound_on = not _sound_on
-	var idx: int = AudioServer.get_bus_index("Master")
-	if idx >= 0:
-		AudioServer.set_bus_mute(idx, not _sound_on)
+	# Go through AudioManager so muting also stops in-flight OS TTS, which the
+	# Master bus cannot silence.
+	AudioManager.set_muted(not AudioManager.is_muted())
+	_sound_on = not AudioManager.is_muted()
 	if _sound_button != null:
 		_sound_button.tooltip_text = "Sound %s" % ("on" if _sound_on else "off")
+
+
+## Full-bleed title artwork with a top-biased cover crop: on wider-than-16:9
+## phones the vertical overflow is taken mostly from the bottom of the image
+## (foreground grass), so the painted title and top-right icons are never cut
+## off. Must stay in sync with `_cover_rect`'s offset math.
+class TitleBackground extends Control:
+	const IMG_W: float = 1672.0
+	const IMG_H: float = 941.0
+	const TOP_BIAS: float = 0.15
+
+	var texture: Texture2D = null
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		resized.connect(queue_redraw)
+
+	func _draw() -> void:
+		if texture == null or size.x <= 1.0 or size.y <= 1.0:
+			return
+		var draw_scale: float = maxf(size.x / IMG_W, size.y / IMG_H)
+		var disp: Vector2 = Vector2(IMG_W * draw_scale, IMG_H * draw_scale)
+		var off: Vector2 = Vector2(
+			(size.x - disp.x) * 0.5, (size.y - disp.y) * TOP_BIAS)
+		draw_texture_rect(texture, Rect2(off, disp), false)

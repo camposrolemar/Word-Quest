@@ -16,6 +16,7 @@ extends Node
 ##      itself, so nothing decorative is sitting on top of it swallowing the click.
 
 const TITLE_SCENE: String = "res://scenes/ui/TitleScreen.tscn"
+const CHARACTER_SELECT_SCENE: String = "res://scenes/ui/CharacterSelect.tscn"
 
 ## mouse_filter values that let a control receive input.
 const ACCEPTING: Array[int] = [Control.MOUSE_FILTER_STOP, Control.MOUSE_FILTER_PASS]
@@ -55,6 +56,17 @@ func _ready() -> void:
 	# this test can honestly exercise. Settings lives on the Player Hub, not here.
 	await _check_clickable(title, "ButtonContainer/PlayButton", "PLAY")
 	_check_no_decorative_blockers(title)
+
+	# Teardown quiesce (not an assertion change): instantiating TitleScreen
+	# defers a threaded CharacterSelect prewarm, and Godot offers no cancel for
+	# an in-flight threaded load. Quitting mid-compile makes the loader thread
+	# emit exit-time SCRIPT ERRORs that the suite runner counts as failures,
+	# even though every assertion above passed. A real session sitting on the
+	# title screen lets that load finish; do the same before quitting.
+	var deadline_ms: int = Time.get_ticks_msec() + 20000
+	while not SceneRouter.is_scene_prewarmed(CHARACTER_SELECT_SCENE) \
+			and Time.get_ticks_msec() < deadline_ms:
+		await get_tree().process_frame
 
 	_report()
 

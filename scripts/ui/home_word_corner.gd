@@ -44,7 +44,7 @@ const TARGET_WORDS: Array = ["the", "a", "to", "is", "it"]
 ## content, which is what keeps the learning panels reading as a calm sheet on a backdrop.
 const PAGE_MARGIN_H: float = 24.0
 const PAGE_MARGIN_V: float = 14.0
-const PAGE_GAP: float = 10.0
+const PAGE_GAP: float = 8.0
 
 # --- palette (Session 1 local) ------------------------------------------------
 # Sky blue surround, white learning surfaces, deep navy ink, leaf green actions, warm gold
@@ -121,6 +121,12 @@ var _step4_tried: bool = false
 ## True when Step 4's first run of a session has just crossed into part 2, so the screen
 ## can explain the change of task instead of silently swapping the layout.
 var _step4_intro_part2: bool = false
+## Once-guards for finish recording (approved D7): a completed attempt is recorded
+## exactly once per run, never on re-render.
+var _daily_recorded: bool = false
+var _step2_recorded: bool = false
+var _step3_recorded: bool = false
+var _step4_recorded: bool = false
 
 const DAILY: Array = [
 	{"kind": "listen", "spoken": "the", "choices": ["the", "a"], "answer": "the"},
@@ -209,10 +215,13 @@ func _render() -> void:
 
 	var page: MarginContainer = MarginContainer.new()
 	UiKit.fill(page)
-	page.add_theme_constant_override("margin_left", int(UiKit.px(PAGE_MARGIN_H)))
-	page.add_theme_constant_override("margin_right", int(UiKit.px(PAGE_MARGIN_H)))
-	page.add_theme_constant_override("margin_top", int(UiKit.px(PAGE_MARGIN_V)))
-	page.add_theme_constant_override("margin_bottom", int(UiKit.px(PAGE_MARGIN_V)))
+	var view_size: Vector2 = get_viewport().get_visible_rect().size
+	var side_margin: float = UiKit.safe_inset(view_size.x, true)
+	var vertical_margin: float = UiKit.safe_inset(view_size.y, false)
+	page.add_theme_constant_override("margin_left", int(UiKit.px(side_margin)))
+	page.add_theme_constant_override("margin_right", int(UiKit.px(side_margin)))
+	page.add_theme_constant_override("margin_top", int(UiKit.px(vertical_margin)))
+	page.add_theme_constant_override("margin_bottom", int(UiKit.px(vertical_margin)))
 	add_child(page)
 
 	var column: VBoxContainer = VBoxContainer.new()
@@ -426,7 +435,7 @@ func _activity_card(item: Dictionary, icon_map: Dictionary) -> PanelContainer:
 	card.name = "Card_" + str(item["view"])
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(0.0, UiKit.px(212.0))
+	card.custom_minimum_size = Vector2(0.0, UiKit.px(208.0))
 	# No content margins on the card's own stylebox: the padding lives in the inner
 	# MarginContainer, so the tap target covers the card edge to edge.
 	card.add_theme_stylebox_override("panel", _card_box())
@@ -557,6 +566,22 @@ func _audio_controls() -> HBoxContainer:
 	return row
 
 
+## Physical-pixel touch floor (Home-only): 88 design px is NOT 88 physical px on a
+## small window under expand stretch, so convert via UiKit's helper.
+func _touch_floor() -> float:
+	var logical_height: float = get_viewport().get_visible_rect().size.y
+	var converted: float
+	if UiKit.forced_viewport_size.length_squared() > 1.0:
+		converted = 88.0 * (logical_height / 720.0)
+	else:
+		var physical_height: float = float(DisplayServer.window_get_size().y)
+		var raw: float = 88.0 * 720.0 / maxf(physical_height, 1.0)
+		converted = clampf(raw, 88.0, 144.0) * (logical_height / 720.0)
+		if physical_height > 0.0 and physical_height <= 540.0:
+			converted = minf(converted, 140.0)
+	return maxf(UiKit.px(88.0), converted)
+
+
 ## A single ON/OFF switch. Its state lives on the node as metadata rather than in a
 ## captured local: GDScript captures primitives by value, so a lambda holding `on` would
 ## repaint with the previous state every time it was pressed.
@@ -565,7 +590,7 @@ func _audio_toggle(label: String, start_on: bool, kind: String) -> Button:
 	node.focus_mode = Control.FOCUS_NONE
 	node.clip_text = false
 	node.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	node.custom_minimum_size = Vector2(UiKit.px(150.0), UiKit.px(46.0))
+	node.custom_minimum_size = Vector2(UiKit.px(150.0), maxf(UiKit.px(88.0), _touch_floor()))
 	node.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	node.add_theme_font_override("font", UiKit.font_display_face())
 	node.add_theme_font_size_override("font_size", UiKit.sfont(14))
@@ -671,6 +696,7 @@ func _reset_view_state(view: String) -> void:
 		_daily_missed.clear()
 		_daily_answered = false
 		_daily_tried = false
+		_daily_recorded = false
 	elif view == "step1":
 		_step1_explored = _saved_step1_explored()
 		_step1_word = ""
@@ -680,12 +706,14 @@ func _reset_view_state(view: String) -> void:
 		_step2_missed.clear()
 		_step2_answered = false
 		_step2_tried = false
+		_step2_recorded = false
 	elif view == "step3":
 		_step3_index = 0
 		_step3_correct = 0
 		_step3_missed.clear()
 		_step3_answered = false
 		_step3_tried = false
+		_step3_recorded = false
 		# A fresh run of Step 3 narrates its first sentence again.
 		_step3_narrated_index = -1
 	elif view == "step4":
@@ -695,6 +723,7 @@ func _reset_view_state(view: String) -> void:
 		_step4_answered = false
 		_step4_tried = false
 		_step4_intro_part2 = false
+		_step4_recorded = false
 
 
 ## Step 1's explored words, read back from GameState. The key and its shape
@@ -987,17 +1016,22 @@ func _mark_answer_card(btn: Button, state: String) -> void:
 		btn.add_theme_color_override(color_state, ink)
 
 
-## Marks the chosen card, the correct card, and every other card as spent, then disables
-## the whole row so a second tap cannot score twice or look like it was accepted.
+## Marks the answer row after a submission. Correct: correct card green, whole row
+## spent/disabled. Wrong (approved fairness fix): ONLY the chosen card is painted
+## wrong and disabled -- the correct answer is never revealed while the item is
+## live, and the remaining cards stay tappable for a genuine retry.
 func _resolve_answer_row(chosen: Button, answer: String, correct: bool) -> void:
 	for button: Button in _answer_buttons():
-		_mark_answer_card(button, "dim")
-		if button.text.strip_edges().to_lower().replace(".", "") == answer.strip_edges().to_lower().replace(".", ""):
-			_mark_answer_card(button, "correct")
-		if button == chosen:
-			_mark_answer_card(button, "correct" if correct else "wrong")
-		button.disabled = true
-		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if correct:
+			_mark_answer_card(button, "dim")
+			if button.text.strip_edges().to_lower().replace(".", "") == answer.strip_edges().to_lower().replace(".", ""):
+				_mark_answer_card(button, "correct")
+			button.disabled = true
+			button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		elif button == chosen:
+			_mark_answer_card(button, "wrong")
+			button.disabled = true
+			button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 ## Answer buttons currently on screen: every button whose caption is content rather than
@@ -1298,7 +1332,7 @@ func _normalise_word(word: String) -> String:
 func _feedback_text(correct: bool, answer: String) -> String:
 	if correct:
 		return "Great job! You found '%s'." % answer
-	return "Not quite - the answer is '%s'. Press TRY AGAIN to have another go." % answer
+	return "Not quite. Listen again, then tap the word you hear."
 
 
 func _open_hub() -> void:
@@ -1392,10 +1426,8 @@ func _on_daily_choice(chosen: Button, choice: String, answer: String) -> void:
 	if correct:
 		if not _daily_tried:
 			_daily_correct += 1
-		else:
-			# Recovered after a miss: the word is no longer worth practising, but the
-			# score keeps first-attempt accuracy, so it does not gain a point here.
-			_daily_missed.erase(answer)
+		# Missed stays ever-missed (approved D7 semantics): recovering the word
+		# completes the item but does not erase it from the practice list.
 	else:
 		_daily_tried = true
 	var fb: Label = _find_child("Feedback") as Label
@@ -1404,10 +1436,11 @@ func _on_daily_choice(chosen: Button, choice: String, answer: String) -> void:
 	var retry: Button = _find_child("Retry") as Button
 	if not correct and retry != null:
 		retry.visible = true
-	var nxt: Button = _action_button("NEXT", correct, 160.0, 16)
-	nxt.name = "NextButton"
-	nxt.pressed.connect(_next_daily_item)
-	_container.add_child(nxt)
+	if correct:
+		var nxt: Button = _action_button("NEXT", correct, 160.0, 16)
+		nxt.name = "NextButton"
+		nxt.pressed.connect(_next_daily_item)
+		_container.add_child(nxt)
 
 
 func _next_daily_item() -> void:
@@ -1419,6 +1452,9 @@ func _next_daily_item() -> void:
 
 
 func _finish_daily() -> void:
+	if _daily_recorded:
+		return
+	_daily_recorded = true
 	_play_completion("daily")
 	var missed_str: String = ", ".join(_daily_missed) if not _daily_missed.is_empty() else "none"
 	var ready: String = "Yes" if _daily_correct >= 4 else "Needs practice"
@@ -1428,12 +1464,10 @@ func _finish_daily() -> void:
 		"Ready for Step 1 - LEARN: %s" % ready,
 		"Great job! Listen carefully, read each word, and keep trying.",
 	]))
-	var d: Dictionary = GameState.home_word_corner.duplicate(true)
-	if not d.has("daily"):
-		d["daily"] = {}
-	d["daily"] = {"correct": _daily_correct, "total": 10, "missed": _daily_missed.duplicate(), "completed": true}
-	GameState.home_word_corner = d
-	GameState.save_progress()
+	# Approved D7: route through the existing record_daily() pathway (max-merge
+	# best correct + attempts, writes home_word_corner["daily"], saves once).
+	# Previously this overwrote the record latest-wins and dropped attempts.
+	GameState.record_daily("home", _daily_correct, 10, _daily_missed)
 
 # ---------- STEP 1 ----------
 func _render_step1() -> void:
@@ -1503,13 +1537,13 @@ func _step1_detail_panel(word: String) -> PanelContainer:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.name = "WordDetail"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", _panel_box(20.0, 12.0, 22.0))
+	panel.add_theme_stylebox_override("panel", _panel_box(20.0, 4.0, 22.0))
 	var column: VBoxContainer = VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", int(UiKit.px(4)))
+	column.add_theme_constant_override("separation", int(UiKit.px(2)))
 	panel.add_child(column)
 
-	var word_label: Label = _hub_title(word.to_upper(), 34)
+	var word_label: Label = _hub_title(word.to_upper(), 30)
 	word_label.name = "DetailWord"
 	word_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(word_label)
@@ -1596,8 +1630,7 @@ func _on_step2_choice(chosen: Button, choice: String, answer: String) -> void:
 	if correct:
 		if not _step2_tried:
 			_step2_correct += 1
-		else:
-			_step2_missed.erase(answer)
+		# Missed stays ever-missed (approved D7 semantics).
 	else:
 		_step2_tried = true
 	var fb: Label = _find_child("Feedback") as Label
@@ -1606,10 +1639,11 @@ func _on_step2_choice(chosen: Button, choice: String, answer: String) -> void:
 	var retry: Button = _find_child("Retry") as Button
 	if not correct and retry != null:
 		retry.visible = true
-	var nxt: Button = _action_button("NEXT", correct, 160.0, 16)
-	nxt.name = "NextButton"
-	nxt.pressed.connect(_next_step2_item)
-	_container.add_child(nxt)
+	if correct:
+		var nxt: Button = _action_button("NEXT", correct, 160.0, 16)
+		nxt.name = "NextButton"
+		nxt.pressed.connect(_next_step2_item)
+		_container.add_child(nxt)
 
 func _next_step2_item() -> void:
 	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
@@ -1619,6 +1653,9 @@ func _next_step2_item() -> void:
 	_render()
 
 func _finish_step2() -> void:
+	if _step2_recorded:
+		return
+	_step2_recorded = true
 	_play_completion("step2")
 	var missed_str: String = ", ".join(_step2_missed) if not _step2_missed.is_empty() else "none"
 	_container.add_child(_result_panel("Step 2 Complete!", [
@@ -1626,7 +1663,17 @@ func _finish_step2() -> void:
 		"Words to practise: %s" % missed_str,
 	]))
 	var d: Dictionary = GameState.home_word_corner.duplicate(true)
-	d["step2"] = {"correct": _step2_correct, "total": 10, "missed": _step2_missed.duplicate(), "completed": true}
+	var prev2: Dictionary = {}
+	var prev2_variant: Variant = d.get("step2", {})
+	if typeof(prev2_variant) == TYPE_DICTIONARY:
+		prev2 = (prev2_variant as Dictionary).duplicate(true)
+	d["step2"] = {
+		"correct": maxi(int(prev2.get("correct", 0)), _step2_correct),
+		"total": 10,
+		"attempts": int(prev2.get("attempts", 0)) + 1,
+		"missed": _step2_missed.duplicate(),
+		"completed": true,
+	}
 	GameState.home_word_corner = d
 	GameState.save_progress()
 
@@ -1652,8 +1699,8 @@ func _render_step3() -> void:
 	sentence_style.border_color = COLOR_CHIP_EDGE
 	sentence_style.content_margin_left = UiKit.px(14.0)
 	sentence_style.content_margin_right = UiKit.px(14.0)
-	sentence_style.content_margin_top = UiKit.px(10.0)
-	sentence_style.content_margin_bottom = UiKit.px(10.0)
+	sentence_style.content_margin_top = UiKit.px(6.0)
+	sentence_style.content_margin_bottom = UiKit.px(6.0)
 	sentence_box.add_theme_stylebox_override("panel", sentence_style)
 	var sentence_label: Label = _hub_text(sentence, 24, COLOR_NAVY)
 	sentence_label.name = "Sentence"
@@ -1691,8 +1738,7 @@ func _on_step3_choice(chosen: Button, choice: String, answer: String) -> void:
 	if correct:
 		if not _step3_tried:
 			_step3_correct += 1
-		else:
-			_step3_missed.erase(answer)
+		# Missed stays ever-missed (approved D7 semantics).
 	else:
 		_step3_tried = true
 	var fb: Label = _find_child("Feedback") as Label
@@ -1701,10 +1747,11 @@ func _on_step3_choice(chosen: Button, choice: String, answer: String) -> void:
 	var retry: Button = _find_child("Retry") as Button
 	if not correct and retry != null:
 		retry.visible = true
-	var nxt: Button = _action_button("NEXT", correct, 160.0, 16)
-	nxt.name = "NextButton"
-	nxt.pressed.connect(_next_step3_item)
-	_container.add_child(nxt)
+	if correct:
+		var nxt: Button = _action_button("NEXT", correct, 160.0, 16)
+		nxt.name = "NextButton"
+		nxt.pressed.connect(_next_step3_item)
+		_container.add_child(nxt)
 
 func _next_step3_item() -> void:
 	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
@@ -1714,6 +1761,9 @@ func _next_step3_item() -> void:
 	_render()
 
 func _finish_step3() -> void:
+	if _step3_recorded:
+		return
+	_step3_recorded = true
 	_play_completion("step3")
 	var missed_str: String = ", ".join(_step3_missed) if not _step3_missed.is_empty() else "none"
 	_container.add_child(_result_panel("Step 3 Complete!", [
@@ -1721,7 +1771,17 @@ func _finish_step3() -> void:
 		"Words to practise: %s" % missed_str,
 	]))
 	var d: Dictionary = GameState.home_word_corner.duplicate(true)
-	d["step3"] = {"correct": _step3_correct, "total": 20, "missed": _step3_missed.duplicate(), "completed": true}
+	var prev3: Dictionary = {}
+	var prev3_variant: Variant = d.get("step3", {})
+	if typeof(prev3_variant) == TYPE_DICTIONARY:
+		prev3 = (prev3_variant as Dictionary).duplicate(true)
+	d["step3"] = {
+		"correct": maxi(int(prev3.get("correct", 0)), _step3_correct),
+		"total": 20,
+		"attempts": int(prev3.get("attempts", 0)) + 1,
+		"missed": _step3_missed.duplicate(),
+		"completed": true,
+	}
 	GameState.home_word_corner = d
 	GameState.save_progress()
 
@@ -1835,8 +1895,7 @@ func _on_step4_choice(chosen: Button, choice: String, answer: String) -> void:
 	if correct:
 		if not _step4_tried:
 			_step4_correct += 1
-		else:
-			_step4_missed.erase(_normalise_word(answer))
+		# Missed stays ever-missed (approved D7 semantics).
 	else:
 		_step4_tried = true
 	var fb: Label = _find_child("Feedback") as Label
@@ -1845,10 +1904,11 @@ func _on_step4_choice(chosen: Button, choice: String, answer: String) -> void:
 	var retry: Button = _find_child("Retry") as Button
 	if not correct and retry != null:
 		retry.visible = true
-	var nxt: Button = _action_button("NEXT", correct, 160.0, 16)
-	nxt.name = "NextButton"
-	nxt.pressed.connect(_next_step4_item)
-	_container.add_child(nxt)
+	if correct:
+		var nxt: Button = _action_button("NEXT", correct, 160.0, 16)
+		nxt.name = "NextButton"
+		nxt.pressed.connect(_next_step4_item)
+		_container.add_child(nxt)
 
 func _next_step4_item() -> void:
 	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
@@ -1858,6 +1918,9 @@ func _next_step4_item() -> void:
 	_render()
 
 func _finish_step4() -> void:
+	if _step4_recorded:
+		return
+	_step4_recorded = true
 	var missed_str: String = ", ".join(_step4_missed) if not _step4_missed.is_empty() else "none"
 	# Step 4 owns the Home journey record. It is the activity whose score this screen shows
 	# ("Score: N / 20"), so the saved result and competency use its own 20 items. Steps 2 and
@@ -1868,7 +1931,17 @@ func _finish_step4() -> void:
 	# recorded attempt, so an unchanged total means nothing was earned.
 	var stars_before: int = GameState.stars
 	var d: Dictionary = GameState.home_word_corner.duplicate(true)
-	d["step4"] = {"correct": _step4_correct, "total": 20, "missed": _step4_missed.duplicate(), "completed": true}
+	var prev4: Dictionary = {}
+	var prev4_variant: Variant = d.get("step4", {})
+	if typeof(prev4_variant) == TYPE_DICTIONARY:
+		prev4 = (prev4_variant as Dictionary).duplicate(true)
+	d["step4"] = {
+		"correct": maxi(int(prev4.get("correct", 0)), _step4_correct),
+		"total": 20,
+		"attempts": int(prev4.get("attempts", 0)) + 1,
+		"missed": _step4_missed.duplicate(),
+		"completed": true,
+	}
 	GameState.home_word_corner = d
 	GameState.record_attempt("home", _step4_correct, 20)
 	GameState.record_competency("EN3VWK-I-1", float(_step4_correct) / 20.0)
@@ -1991,6 +2064,7 @@ func _render_progress() -> void:
 	village.pressed.connect(func():
 		Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
 		Session1Audio.stop_voice()
+		GameState.active_session_id = ""
 		SceneRouter.goto_scene(MAP_SCENE)
 	)
 	_container.add_child(village)

@@ -411,7 +411,7 @@
       "parts": [
         {
           "title": "Part 1 - Listen and Choose",
-          "instructions": "Tap the word requested by the app.",
+          "instructions": "Listen carefully to the app and choose the correct word from the three choices.",
           "items": [
             {
               "kind": "listen_choice",
@@ -447,8 +447,8 @@
               "kind": "listen_choice",
               "spoken": "said",
               "choices": [
+                "can",
                 "and",
-                "help",
                 "said"
               ],
               "answer": "said"
@@ -497,9 +497,9 @@
               "kind": "listen_choice",
               "spoken": "and",
               "choices": [
+                "can",
                 "and",
-                "help",
-                "said"
+                "help"
               ],
               "answer": "and"
             },
@@ -517,7 +517,7 @@
         },
         {
           "title": "Part 2 - Find the Word in the Sentence",
-          "instructions": "Tap the requested word inside the sentence.",
+          "instructions": "Listen to the sentence. Read it carefully and find the target word from the three choices.",
           "items": [
             {
               "kind": "find_sentence",

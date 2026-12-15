@@ -155,6 +155,9 @@ func _capture_step2() -> void:
 	_screen = (load(EXPLORE_SCENE) as PackedScene).instantiate() as Control
 	get_tree().root.add_child(_screen)
 	await _settle(10)
+	await _shot("explore_00_intro")
+	_press("START")
+	await _settle(4)
 	await _shot("explore_01_item")
 	_tap_explore_choice("a")  # wrong for item 1 (the)
 	await _shot("explore_02_wrong")
@@ -163,7 +166,7 @@ func _capture_step2() -> void:
 	if not _core:
 		_press("NEXT")
 		for index: int in range(1, 10):
-			var row: Dictionary = _item(screen_const("STEP2"), index)
+			var row: Dictionary = _item(screen_const("ITEMS"), index)
 			_tap_explore_choice(str(row["answer"]))
 			_press("NEXT")
 		await _shot("explore_04_complete")

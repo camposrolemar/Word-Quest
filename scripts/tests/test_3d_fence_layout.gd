@@ -22,12 +22,21 @@ extends Node
 const VILLAGE_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 const FENCE_FILE_PREFIX: String = "Prop_WoodenFence"
 const EXPECTED_PANELS: Dictionary = {
-	"Cottage": 3,
+	# The Cottage front fence was replaced by the house's own procedural koral fence
+	# (FilipinoHouse._perimeter, same posts/rails as its side and rear runs), so the
+	# Cottage root carries no imported panels any more; the gate and panel rays below
+	# still guard its collision (front rails are collided, gate stays open).
+	"Cottage": 0,
 	"Store": 4,
 	# The churchyard fence and gate were removed with the Church redesign: the parish church
 	# stands open to the village behind its forecourt, with no fence and no invisible collision.
 	"Church": 0,
-	"Farm": 9,
+	# The Farm's imported wooden-fence run was replaced by a procedural bamboo perimeter
+	# fence (PhilippineFarm) in the farm redesign, so the Farm root carries no catalogued
+	# fence panels any more. The count stays asserted at zero so an imported panel cannot
+	# silently return; the bamboo fence and its gate collision are covered by
+	# test_philippine_farm.
+	"Farm": 0,
 	"Gymnasium": 27,
 	# School-owned wooden fences were removed as part of the MAGLAMBING INTEGRATED SCHOOL
 	# campus redesign; the school grounds are open and must not have invisible fence collision.

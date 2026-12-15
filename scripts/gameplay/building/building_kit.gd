@@ -268,13 +268,28 @@ static func gable_panel(
 	)
 
 
+## Shared flat materials, keyed by colour. Every builder asked for its own copy per piece,
+## which minted hundreds of identical StandardMaterial3D resources per village build (each
+## one a rendering-server upload). Callers must NOT mutate the returned material -- the
+## three callers that need a variant (uv1_scale, cull_mode) duplicate it first. The stone,
+## timber and pane materials below are singletons for the same reason.
+static var _flat_cache: Dictionary = {}
+static var _stone_material: StandardMaterial3D = null
+static var _timber_material: StandardMaterial3D = null
+static var _pane_material: StandardMaterial3D = null
+static var _box_mesh_cache: Dictionary = {}
+
+
 ## A flat untextured material. Used for the gable fallback and the original in-engine geometry
 ## (signposts, marker rings, the shop's produce counter) that has no kit equivalent.
 static func flat_material(color: Color) -> StandardMaterial3D:
+	if _flat_cache.has(color):
+		return _flat_cache[color] as StandardMaterial3D
 	var material: StandardMaterial3D = StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 0.85
 	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	_flat_cache[color] = material
 	return material
 
 
@@ -282,36 +297,51 @@ static func flat_material(color: Color) -> StandardMaterial3D:
 ## foundation course, and a building that stops dead on the grass reads as a shed rather than a
 ## house, so the base is built here instead.
 static func stone_material() -> StandardMaterial3D:
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = Color(0.40, 0.385, 0.35)
-	material.roughness = 0.95
-	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	return material
+	if _stone_material == null:
+		_stone_material = StandardMaterial3D.new()
+		_stone_material.albedo_color = Color(0.40, 0.385, 0.35)
+		_stone_material.roughness = 0.95
+		_stone_material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	return _stone_material
 
 
 ## A dark timber for the gable trim and the window box, matching the kit's own dark wood
 ## (`DoorFrame_Flat_WoodDark`) rather than inventing a third brown.
 static func timber_material() -> StandardMaterial3D:
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = Color(0.28, 0.17, 0.09)
-	material.roughness = 0.8
-	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	return material
+	if _timber_material == null:
+		_timber_material = StandardMaterial3D.new()
+		_timber_material.albedo_color = Color(0.28, 0.17, 0.09)
+		_timber_material.roughness = 0.8
+		_timber_material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	return _timber_material
 
 
 ## An unlit dark pane. A kit wall with a window in it is a hole, not a window: nothing in the
 ## Medieval Village pack is glazed, so without this every opening reads as a black rectangle from
 ## outside and a see-through one from inside.
 static func pane_material() -> StandardMaterial3D:
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = Color(0.10, 0.13, 0.17)
-	material.roughness = 0.25
-	material.metallic = 0.35
-	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	# A window has to read from the inside as well as the outside, or it is a hole with a sticker on
-	## it rather than a glazed opening.
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return material
+	if _pane_material == null:
+		_pane_material = StandardMaterial3D.new()
+		_pane_material.albedo_color = Color(0.10, 0.13, 0.17)
+		_pane_material.roughness = 0.25
+		_pane_material.metallic = 0.35
+		_pane_material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		# A window has to read from the inside as well as the outside, or it is a hole with a sticker on
+		## it rather than a glazed opening.
+		_pane_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _pane_material
+
+
+## A BoxMesh of the given size, shared between every box built at that size. Plinth rings,
+## trims and window boxes repeat a handful of sizes across every building; minting a fresh
+## mesh resource per part was pure churn. Nobody mutates a shared BoxMesh afterwards.
+static func _shared_box_mesh(size: Vector3) -> BoxMesh:
+	if _box_mesh_cache.has(size):
+		return _box_mesh_cache[size] as BoxMesh
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.size = size
+	_box_mesh_cache[size] = mesh
+	return mesh
 
 
 ## A box of the given size centred on `centre`, in the parent's own space. The shared building
@@ -324,11 +354,9 @@ static func _box(
 	material: BaseMaterial3D,
 	body: StaticBody3D = null
 ) -> MeshInstance3D:
-	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = size
 	var instance: MeshInstance3D = MeshInstance3D.new()
 	instance.name = node_name
-	instance.mesh = mesh
+	instance.mesh = _shared_box_mesh(size)
 	instance.material_override = material
 	instance.position = centre
 	parent.add_child(instance)
@@ -348,8 +376,7 @@ static func _sloped_board(
 	pitch: float,
 	material: BaseMaterial3D
 ) -> MeshInstance3D:
-	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = Vector3(length, height, depth)
+	var mesh: BoxMesh = _shared_box_mesh(Vector3(length, height, depth))
 	var instance: MeshInstance3D = MeshInstance3D.new()
 	instance.name = node_name
 	instance.mesh = mesh

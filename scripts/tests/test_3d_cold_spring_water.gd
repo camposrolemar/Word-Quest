@@ -162,6 +162,9 @@ func _run_swim() -> void:
 	}
 	for label: String in directions:
 		_place(Vector3(SITE.x, FLOAT_FEET, SITE.z))
+		# Behind-camera stance: this water probe drives world directions through
+		# external_direction, so keep it out of the front-camera pad-mirror zone.
+		_player.rotation.y = PI
 		await _frames(8)
 		var from: Vector3 = _player.global_position
 		# 60 frames at SWIM_SPEED 1.1 covers well past the half-metre the check wants.

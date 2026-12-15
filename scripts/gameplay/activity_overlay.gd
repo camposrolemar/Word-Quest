@@ -81,7 +81,45 @@ const HOSTED_SCREENS: Array[String] = [
 	"res://scenes/ui/SariSariStoreDialogue.tscn",
 	# Session 4 SARI-SARI STORE / Activity 4 PLAY: Return-the-Purse Mission.
 	"res://scenes/ui/SariSariReturnPurse.tscn",
+	# Day 5 FARM / Activity 1 LEARN: The Helpful Farm Mission.
+	"res://scenes/ui/FarmWordCards.tscn",
+	# Day 5 FARM / Activity 2 EXPLORE: The Helpful Farm Mission signboards.
+	"res://scenes/ui/FarmExploreSignboards.tscn",
+	# Day 5 FARM / Activity 3 SIMULATE: The Helpful Farm Mission simulation.
+	"res://scenes/ui/FarmSimulateMission.tscn",
+	# Day 5 FARM / Activity 4 PLAY: The Farm Helper Challenge.
+	"res://scenes/ui/FarmHelperChallenge.tscn",
+	# Day 6 GYMNASIUM / Activity 1 LEARN: Gym Word Badges.
+	"res://scenes/ui/GymWordBadges.tscn",
+	# Day 6 GYMNASIUM / Activity 2 EXPLORE: Gym Word Hunt.
+	"res://scenes/ui/GymWordHunt.tscn",
+	# Day 6 GYMNASIUM / Activity 3 SIMULATE: Kind Words Challenge.
+	"res://scenes/ui/GymKindWords.tscn",
+	# Day 6 GYMNASIUM / Activity 4 PLAY: Gym Sentence Builder.
+	"res://scenes/ui/GymSentenceBuilder.tscn",
+	# Session 7 LIBUACAN / Activity 1 LEARN: Cold Spring Word Cards.
+	"res://scenes/ui/LibuacanWordCards.tscn",
+	# Session 8 SCHOOL / Activity 1 LEARN: Maglambing Word Quest Final Challenge.
+	"res://scenes/ui/SchoolWordCards.tscn",
+	# Session 8 SCHOOL / Activity 2 EXPLORE: Final Challenge - Find the Word.
+	"res://scenes/ui/SchoolWordExplore.tscn",
+	# Session 8 SCHOOL / Activity 3 SIMULATE: Maglambing Word Quest Final Challenge.
+	"res://scenes/ui/SchoolWordSimulate.tscn",
+	# Session 8 SCHOOL / Activity 4 PLAY: Maglambing Word Quest Final Challenge.
+	"res://scenes/ui/SchoolWordPlay.tscn",
+	# Session 7 LIBUACAN / Activity 2 EXPLORE: Libuacan Community Story Hunt.
+	"res://scenes/ui/LibuacanStoryHunt.tscn",
+	# Session 7 LIBUACAN / Activity 3 SIMULATE (Lost Purse screen).
+	"res://scenes/ui/LibuacanLostPurse.tscn",
+	# Session 7 LIBUACAN / Activity 4 PLAY: Libuacan Word Quest.
+	"res://scenes/ui/LibuacanWordQuest.tscn",
 ]
+
+## The one hosted screen that plays IN the live village (its live mode detects the host
+## village and builds its dressing into it; see SafeRoadWordTrail). Every other hosted
+## screen either presents its own backdrop world or is flat 2D, so while one of those is
+## on top the retained host village must not keep rendering underneath the overlay.
+const LIVE_WORLD_HOSTED_SCREEN: String = "res://scenes/ui/SafeRoadWordTrail.tscn"
 
 ## Hosted screens whose own buttons already return the learner to the village. The prototype
 ## close strip is hidden while one of these is on top, so a 88 x 88 scaffolding button cannot
@@ -120,6 +158,38 @@ const SELF_NAVIGATING_SCREENS: Array[String] = [
 	"res://scenes/ui/SariSariStoreDialogue.tscn",
 	# Session 4 SARI-SARI STORE / Activity 4 PLAY: Return-the-Purse Mission.
 	"res://scenes/ui/SariSariReturnPurse.tscn",
+	# Day 5 FARM / Activity 1 LEARN: The Helpful Farm Mission.
+	"res://scenes/ui/FarmWordCards.tscn",
+	# Day 5 FARM / Activity 2 EXPLORE: The Helpful Farm Mission signboards.
+	"res://scenes/ui/FarmExploreSignboards.tscn",
+	# Day 5 FARM / Activity 3 SIMULATE: The Helpful Farm Mission simulation.
+	"res://scenes/ui/FarmSimulateMission.tscn",
+	# Day 5 FARM / Activity 4 PLAY: The Farm Helper Challenge.
+	"res://scenes/ui/FarmHelperChallenge.tscn",
+	# Day 6 GYMNASIUM / Activity 1 LEARN: Gym Word Badges.
+	"res://scenes/ui/GymWordBadges.tscn",
+	# Day 6 GYMNASIUM / Activity 2 EXPLORE: Gym Word Hunt.
+	"res://scenes/ui/GymWordHunt.tscn",
+	# Day 6 GYMNASIUM / Activity 3 SIMULATE: Kind Words Challenge.
+	"res://scenes/ui/GymKindWords.tscn",
+	# Day 6 GYMNASIUM / Activity 4 PLAY: Gym Sentence Builder.
+	"res://scenes/ui/GymSentenceBuilder.tscn",
+	# Session 7 LIBUACAN / Activity 1 LEARN: Cold Spring Word Cards.
+	"res://scenes/ui/LibuacanWordCards.tscn",
+	# Session 8 SCHOOL / Activity 1 LEARN: Maglambing Word Quest Final Challenge.
+	"res://scenes/ui/SchoolWordCards.tscn",
+	# Session 8 SCHOOL / Activity 2 EXPLORE: Final Challenge - Find the Word.
+	"res://scenes/ui/SchoolWordExplore.tscn",
+	# Session 8 SCHOOL / Activity 3 SIMULATE: Maglambing Word Quest Final Challenge.
+	"res://scenes/ui/SchoolWordSimulate.tscn",
+	# Session 8 SCHOOL / Activity 4 PLAY: Maglambing Word Quest Final Challenge.
+	"res://scenes/ui/SchoolWordPlay.tscn",
+	# Session 7 LIBUACAN / Activity 2 EXPLORE: Libuacan Community Story Hunt.
+	"res://scenes/ui/LibuacanStoryHunt.tscn",
+	# Session 7 LIBUACAN / Activity 3 SIMULATE (Lost Purse screen).
+	"res://scenes/ui/LibuacanLostPurse.tscn",
+	# Session 7 LIBUACAN / Activity 4 PLAY: Libuacan Word Quest.
+	"res://scenes/ui/LibuacanWordQuest.tscn",
 ]
 
 var _screen: Control = null
@@ -257,6 +327,11 @@ func _close_from_navigation() -> void:
 
 
 func _shutdown() -> void:
+	# Restore the host village before the screen retires and the overlay hides, so the
+	# village's overlay-closed restore re-enables player/camera/HUD on a visible world.
+	var host := get_parent() as Node3D
+	if host != null and ("hub_mode" in host) and not bool(host.get("hub_mode")):
+		host.visible = true
 	SceneRouter.clear_return_host(self)
 	_retire_screen()
 	if _chrome != null:
@@ -289,6 +364,9 @@ func _show_screen(path: String) -> bool:
 	if _chrome != null and _chrome.get_parent() == self:
 		move_child(_chrome, get_child_count() - 1)
 	_apply_chrome_visibility()
+	# The screen's _ready (hence any live-mode detection) ran inside add_child above, so
+	# the host-visibility decision lands before the first frame is drawn.
+	_apply_host_world_visibility()
 	return true
 
 
@@ -316,6 +394,20 @@ func _apply_chrome_visibility() -> void:
 	if _screen != null and _screen.has_method("is_content_pending"):
 		pending = bool(_screen.call("is_content_pending"))
 	_chrome.visible = not _chrome_forced_hidden and not SELF_NAVIGATING_SCREENS.has(hosted_screen()) and not pending
+
+
+## Keeps exactly one world drawing. While a presentation-backed hosted screen is on top,
+## the retained live village would otherwise keep rendering to the root viewport under the
+## overlay -- frozen and occluded, but fully drawn every frame. Hiding the host root is
+## pure draw suppression: it frees nothing, disables no collision and alters no
+## processing, input or marker logic (those already gate on is_open()). The live-mode
+## Road LEARN screen is exempt: it needs the village visible. hub_mode hosts (previews)
+## are never hidden. Restored in _shutdown, before closed.emit().
+func _apply_host_world_visibility() -> void:
+	var host := get_parent() as Node3D
+	if host == null or not ("hub_mode" in host) or bool(host.get("hub_mode")):
+		return
+	host.visible = hosted_screen() == LIVE_WORLD_HOSTED_SCREEN
 
 
 ## A typo in HOSTED_SCREENS would silently turn "replay" into "you are back in the village",

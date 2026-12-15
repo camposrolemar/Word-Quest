@@ -55,6 +55,9 @@ func _ready() -> void:
 	print("== Audio playback ==")
 	await _check_playback()
 	print("")
+	print("== Narration loudness standard ==")
+	await _check_narration_loudness()
+	print("")
 	print("== Screen: Daily Word Warm-Up ==")
 	await _check_daily()
 	print("")
@@ -153,6 +156,58 @@ func _check_playback() -> void:
 	await _frames(2)
 
 
+## The narration bank must share one loudness standard: a measured trim for the
+## Joanna MP3s and one calibrated TTS volume, applied exactly once.
+func _check_narration_loudness() -> void:
+	_check(is_zero_approx(Session1Audio.narration_gain_db("not_a_file.mp3")),
+		"an unknown narration file gets no trim")
+	_check(Session1Audio.narration_gain_db("word_is.mp3") > 1.0,
+		"the quiet 'is' recording is boosted")
+	_check(Session1Audio.narration_gain_db("word_a.mp3") < 0.0,
+		"the loud 'a' recording is attenuated")
+	_check(WordTrailAudio.TTS_VOLUME == 80, "TTS uses the calibrated shared volume")
+	_check(is_equal_approx(WordTrailAudio.TTS_PITCH, 1.0)
+		and is_equal_approx(WordTrailAudio.TTS_RATE, 0.88),
+		"TTS keeps its pitch and rate")
+	var mixed_voices: Array = [
+		{"id": "david", "name": "Microsoft David", "language": "en_US"},
+		{"id": "zira", "name": "Microsoft Zira", "language": "en_US"},
+	]
+	_check(WordTrailAudio.preferred_voice_id(mixed_voices) == "zira",
+		"TTS prefers the female voice over the first listed male voice")
+	_check(WordTrailAudio.preferred_voice_id([{"id": "david", "name": "Microsoft David"}]) == "david",
+		"TTS falls back to the only available voice")
+	_check(WordTrailAudio.preferred_voice_id([]) == "", "no voices yields no id")
+
+	var voice: AudioStreamPlayer = _voice_player()
+	_check(voice != null, "the shared Voice player exists")
+	if voice == null:
+		return
+	Session1Audio.play_word("is")
+	await _frames(2)
+	_check(is_equal_approx(voice.volume_db, Session1Audio.narration_gain_db("word_is.mp3")),
+		"play_word applies its measured trim exactly once")
+	Session1Audio.play_sentence("The bag is here.")
+	await _frames(2)
+	_check(is_equal_approx(voice.volume_db,
+		Session1Audio.narration_gain_db("sentence_the_bag_is_here.mp3")),
+		"play_sentence applies its measured trim")
+	Session1Audio.play_simulate_word("was")
+	await _frames(2)
+	_check(is_equal_approx(voice.volume_db, Session1Audio.narration_gain_db("word_was.wav")),
+		"the shared SIMULATE helper applies the same standard")
+	AudioManager.stop_voice()
+	await _frames(2)
+
+
+func _voice_player() -> AudioStreamPlayer:
+	for child: Node in AudioManager.get_children():
+		var player: AudioStreamPlayer = child as AudioStreamPlayer
+		if player != null and player.bus == &"Voice":
+			return player
+	return null
+
+
 func _check_daily() -> void:
 	await _open_view("daily")
 	var all_text: String = _collect_text(_screen)
@@ -183,12 +238,14 @@ func _check_daily() -> void:
 		wrong.pressed.emit()
 		await _frames(3)
 		var fb: Label = _find_by_name(_screen, "Feedback") as Label
-		_check(fb != null and fb.text.contains(answer),
-			"the feedback names the correct word (\"%s\")" % (fb.text if fb != null else ""))
-		_check(fb != null and fb.text.contains("Not quite"), "wrong answer feedback is corrective")
+		# Approved fairness fix: wrong feedback must NOT name/reveal the answer.
+		_check(fb != null and fb.text == "Not quite. Listen again, then tap the word you hear.",
+			"wrong feedback prompts a retry without naming the answer (\"%s\")" % (fb.text if fb != null else ""))
+		_check(wrong.disabled, "the chosen wrong card is disabled after the result")
 		for button: Button in _answer_buttons():
-			_check(button.disabled, "answer cards are disabled after the result")
-		_check(_find_button_text(_screen, "NEXT") != null, "a wrong answer still offers NEXT")
+			if button != wrong:
+				_check(not button.disabled, "the other card stays tappable for a genuine retry")
+		_check(_find_button_text(_screen, "NEXT") == null, "a wrong answer offers no NEXT")
 		_check(_find_button_text(_screen, "TRY AGAIN") != null, "a wrong answer offers TRY AGAIN")
 		var stars: Array = _daily_missed()
 		_check(stars.size() == 1, "the missed word is recorded once")
@@ -203,8 +260,10 @@ func _check_daily() -> void:
 					button.pressed.emit()
 					break
 			await _frames(3)
-			_check(_daily_missed().is_empty(),
-				"a word answered correctly later leaves the practice list")
+			# Approved D7: missed is ever-missed; recovering the word completes the
+			# item but keeps it on the practice list (best-correct semantics).
+			_check(_daily_missed().has(answer),
+				"a word answered correctly later stays on the practice list")
 			_check(_daily_correct() == 0, "the retry adds no duplicate point")
 			var correct_fb: Label = _find_by_name(_screen, "Feedback") as Label
 			_check(correct_fb != null and correct_fb.text.contains("Great job"),
@@ -400,8 +459,8 @@ func _check_step4() -> void:
 			await _frames(2)
 			_check(int(_screen.get("_step4_correct")) == 0,
 				"getting it right on retry adds no duplicate point")
-			_check(not (_screen.get("_step4_missed") as Array).has("the"),
-				"the retried word leaves the words-to-practise list")
+			_check((_screen.get("_step4_missed") as Array).has("the"),
+				"the retried word stays on the words-to-practise list (ever-missed)")
 
 	# --- direct entry: a clean 20/20 must save as 20/20, not 20/50 --------------------
 	# Stale Step 2/3 counters are set on purpose. The old code summed them into the Home
@@ -456,6 +515,10 @@ func _check_step4() -> void:
 		"the per-step Step 4 record is still written as 20/20")
 
 	# --- a weaker replay must not lower the recorded best -----------------------------
+	# A genuine replay re-enters via _reset_view_state (which re-arms the once-guard),
+	# so simulate that entry path, then force the weak counters + finished index.
+	_screen.call("_reset_view_state", "step4")
+	_screen.set("_step4_index", 20)
 	_screen.set("_step4_correct", 5)
 	_screen.set("_step4_missed", ["the", "is"])
 	_screen.call("_render")

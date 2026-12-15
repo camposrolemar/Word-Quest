@@ -43,8 +43,18 @@ const RUN_SPEED: float = 10.0
 ## than the ~half second the old pair needed. Still a firm (not instant) ramp, so the avatar
 ## plants between strides instead of snapping.
 const ACCELERATION: float = 18.0
+## Stop rate while no movement is commanded (thumb released): faster than the
+## launch ramp so the avatar halts promptly instead of coasting. Gear-release
+## down-ramps while still commanded keep ACCELERATION (hand-over behaviour).
+const DECELERATION: float = 36.0
 const TURN_LERP: float = 12.0
+## First-person look (Phase 11D): pitch clamp (+-75 degrees, comfortable for
+## child learners; prevents full-body flipping) and drag sensitivity matched
+## to the third-person rig's look_sensitivity so both modes turn alike.
+const FP_PITCH_LIMIT: float = 1.309
+const FP_LOOK_SENSITIVITY_DEG: float = 0.16
 const MOVING_THRESHOLD: float = 0.35
+
 ## v^2 / 2g with the gravity above puts the apex at about 1.35 m -- a hop a child would
 ## clear comfortably, and low enough that the follow camera does not have to lurch.
 const JUMP_VELOCITY: float = 8.4
@@ -259,6 +269,10 @@ const SWIM_CLIPS: Array[String] = ["SwimForward", "Swim", "Swim_Fwd", "SwimFwd"]
 ## Set by the village scene from the on-screen pad. Kept as plain properties rather than
 ## signals so the prototype has no ordering dependency between the two scripts.
 var external_direction: Vector2 = Vector2.ZERO
+## True while a finger owns the village joystick, even inside its dead zone
+## (direction zero). Set by the village beside external_direction; false for
+## keyboard-only play, which keeps the release-clears-latch behaviour.
+var external_touch_active: bool = false
 var external_jump: bool = false
 ## Touch has no SHIFT key, so the on-screen RUN toggle drives the same sprint path. Without
 ## this a tablet learner could never reach RUN_SPEED.
@@ -274,6 +288,16 @@ var external_walk: bool = false
 ## fixed world axis, once the learner has dragged the view around. Zero is the shipped
 ## behind-the-avatar stance, so a player used without a camera keeps world-relative controls.
 var camera_yaw: float = 0.0
+## Movement reference frame (Phase 11B): touch steering refreshes it from
+## the active camera every tick (_update_live_move_basis); keyboard keeps
+## the onset capture in _base_right/_base_fwd, held while its command stays
+## active (see _physics_process). The former front gate is gone: with a
+## live touch basis there is no second frame for it to flip between.
+var _move_right: Vector3 = Vector3.RIGHT
+var _move_fwd: Vector3 = Vector3(0.0, 0.0, -1.0)
+var _move_ref_active: bool = false
+var _base_right: Vector3 = Vector3.RIGHT
+var _base_fwd: Vector3 = Vector3(0.0, 0.0, -1.0)
 
 @export var character_key: String = "kenney_medium"
 @export var control_enabled: bool = true
@@ -329,8 +353,21 @@ var camera_yaw: float = 0.0
 ## Bumped to 25: SwimForward now uses the target-rig authored alternating crawl instead of the
 ## baked symmetric two-arm reference clip, whose hands move in lockstep and read as both arms
 ## swinging backward together.
-const LIBRARY_VERSION: int = 25
+## Bumped to 26: cache key hardened with bone count and a gait-constant fingerprint, the swim
+## clip list is restored on cache hits, locomotion loops freeze before publish, and the caches
+## are bounded (LIBRARY_CACHE_MAX) with hit/miss counters (library_cache_report()).
+const LIBRARY_VERSION: int = 26
+## Bounded retention for prepared libraries. Four covers the Kenney learner rig, both KayKit
+## NPC rigs and one spare; evicting only drops the cache reference (live players keep theirs),
+## so novel (rig x scale) combinations in tools/tests cannot grow the caches without bound.
+const LIBRARY_CACHE_MAX: int = 4
 static var _animation_library_cache: Dictionary = {}
+static var _cadence_cache: Dictionary = {}
+static var _authoring_cache: Dictionary = {}
+static var _library_hits: int = 0
+static var _library_misses: int = 0
+static var _cadence_hits: int = 0
+static var _cadence_misses: int = 0
 
 var _model_root: Node3D
 var _skeleton: Skeleton3D
@@ -407,6 +444,19 @@ var _hips_bone: int = -1
 var _hips_rest_height: float = 1.0
 ## Set when the gait measurement passed its own sanity checks and cadence locking is in use.
 var _cadence_measured: bool = false
+var _cache_key: String = ""
+var _clip_names_cache: PackedStringArray = PackedStringArray()
+var _clip_names_cached: bool = false
+var _animations_installed: bool = false
+## First-person camera (Phase 11D). Test-mode only for now: the inspector
+## export below starts the village in first person when checked; production
+## default (false) is the existing third-person follow camera. No save data
+## is involved either way. The HUD toggle arrives in a later phase.
+@export var first_person_test_start: bool = false
+var first_person_active: bool = false
+var _head_pivot: Node3D = null
+var _fp_camera: Camera3D = null
+var _fp_pitch: float = 0.0
 
 
 func _ready() -> void:
@@ -414,8 +464,11 @@ func _ready() -> void:
 	# dropped into any scene cannot query a missing action.
 	GameInput.install()
 	_build_model()
+	_setup_first_person()
 
 func _build_model() -> void:
+	print("[WQ-START] Player3D._build_model key=%s skin=%s cap=%s gait=%s" % [
+		character_key, skin_key, str(wear_baseball_cap), str(analyze_gait)])
 	var packed: PackedScene = ModelLibrary.character(character_key)
 	if packed == null:
 		push_error("Player3D: no model for '%s'" % character_key)
@@ -431,7 +484,89 @@ func _build_model() -> void:
 	_attach_hair()
 	_attach_skirt()
 	_attach_accessories()
+	print("[WQ-START] Player3D accessories done key=%s" % character_key)
 	_install_animations(visual)
+	print("[WQ-START] Player3D animations done key=%s" % character_key)
+
+
+## First-person camera setup (Phase 11D): measures the eye height from the
+## actual Head bone rest pose in world space (both avatars measure ~1.21 m;
+## their model-root offsets differ, so no fixed height is assumed), parks the
+## pivot there with a small forward offset, and rotates it 180 degrees so the
+## camera looks along the model's facing (+Z) instead of backward (-Z).
+## The pivot is a plain Node3D child -- never bone-attached -- so animation
+## sway cannot move the camera. The head itself sits inside the near plane
+## (0.05 m) and backface-culled, so no visibility layers are needed and the
+## torso/arms stay visible when looking down.
+func _setup_first_person() -> void:
+	_head_pivot = get_node_or_null("HeadPivot") as Node3D
+	_fp_camera = get_node_or_null("HeadPivot/FirstPersonCamera") as Camera3D
+	if _head_pivot == null or _fp_camera == null:
+		return
+	# The first Camera3D to enter the tree auto-activates, and the Player
+	# subtree enters before CameraRig -- so explicitly park this camera
+	# inactive unless test-start (below) turns it on. The rig camera carries
+	# current=true in the scene, so third person stays the default view.
+	_fp_camera.current = false
+	_head_pivot.rotation.y = PI
+	if _skeleton != null:
+		var head_bone: int = _skeleton.find_bone("Head")
+		if head_bone >= 0:
+			var head_global: Vector3 = _skeleton.to_global(
+				_skeleton.get_bone_global_rest(head_bone).origin)
+			_head_pivot.position = Vector3(0.0, head_global.y - global_position.y, 0.05)
+	if first_person_test_start:
+		set_first_person_active(true)
+
+
+## Switches between the village third-person rig camera and the first-person
+## camera. Exactly one camera is current at a time; position, velocity,
+## gears, and save state are untouched (same CharacterBody3D throughout).
+## The rig's orbit state is preserved across the switch; on return its
+## follow resumes from the player's current position via resume_follow().
+func set_first_person_active(active: bool) -> void:
+	if _fp_camera == null:
+		_setup_first_person()
+	if _fp_camera == null:
+		return
+	first_person_active = active
+	# Layered headwear (hair/cap/sombrero BoneAttachments) would intrude into
+	# the eye-level view; the skinned head itself is clipped by the near
+	# plane and backface-culled, so only these attachments need hiding.
+	# Restored verbatim on return to third person.
+	for attachment: BoneAttachment3D in [_hair_attachment, _cap_attachment, _sombrero_attachment]:
+		if attachment != null and is_instance_valid(attachment):
+			attachment.visible = not active
+	var rig: Node = get_parent().get_node_or_null("CameraRig") if get_parent() != null else null
+	if active:
+		_fp_pitch = 0.0
+		if _head_pivot != null:
+			_head_pivot.rotation.x = 0.0
+		_fp_camera.current = true
+		if rig != null:
+			rig.set("follow_paused", true)
+	else:
+		_fp_camera.current = false
+		var tp_camera: Camera3D = get_parent().get_node_or_null("CameraRig/Camera3D") as Camera3D \
+			if get_parent() != null else null
+		if tp_camera != null:
+			tp_camera.current = true
+		if rig != null and rig.has_method("resume_follow"):
+			rig.call("resume_follow")
+
+
+## First-person look input, routed from the rig's look_by_pixels while FP is
+## active: horizontal drag turns the BODY yaw (Minecraft-style), vertical
+## drag pitches the head pivot, clamped to comfortable limits.
+func fp_look_by_pixels(delta: Vector2) -> void:
+	if not first_person_active or _head_pivot == null:
+		return
+	rotation.y = wrapf(
+		rotation.y - deg_to_rad(delta.x * FP_LOOK_SENSITIVITY_DEG), -PI, PI)
+	_fp_pitch = clampf(
+		_fp_pitch - deg_to_rad(delta.y * FP_LOOK_SENSITIVITY_DEG),
+		-FP_PITCH_LIMIT, FP_PITCH_LIMIT)
+	_head_pivot.rotation.x = _fp_pitch
 
 
 ## Adds the Girl's separate hair layer to the Head bone. The Boy has `hair_style == ""`
@@ -579,9 +714,25 @@ func _install_animations(visual: Node) -> void:
 	if _skeleton == null:
 		push_warning("Player3D: '%s' has no Skeleton3D; model stays static." % character_key)
 		return
-	var cache_key: String = "%s|%s|%s|%s|%d" % [character_key, skin_key, _skeleton.name, model_scale, LIBRARY_VERSION]
+	# Skin does not affect clips (merged library is keyed by rig only), so it is
+	# deliberately not part of the key: boy/girl share one synthesis. Bone count and the
+	# gait-constant fingerprint harden the key so a rig swap or a stride/speed retune can
+	# never silently reuse clips authored for different inputs; accessories and skin stay
+	# out because they never change clips.
+	var gait_fingerprint: String = "%.2f:%.2f:%.2f:%.2f:%.2f:%.2f:%.2f" % [
+		WALK_SPEED, TRAVEL_STRIDE, STROLL_SPEED, STROLL_STRIDE, JOG_SPEED, JOG_STRIDE, JOG_DUTY,
+	]
+	var cache_key: String = "%s|%s|%d|%.4f|%s|%d" % [
+		character_key, _skeleton.name, _skeleton.get_bone_count(), model_scale,
+		gait_fingerprint, LIBRARY_VERSION,
+	]
+	_cache_key = cache_key
 	var library: AnimationLibrary = _animation_library_cache.get(cache_key) as AnimationLibrary
 	var first_build: bool = library == null
+	if first_build:
+		_library_misses += 1
+	else:
+		_library_hits += 1
 	print("Player3D: cache_key=%s first_build=%s" % [cache_key, str(first_build)])
 	if first_build:
 		library = ModelLibrary.merged_animation_library(character_key, _skeleton.name)
@@ -595,6 +746,7 @@ func _install_animations(visual: Node) -> void:
 	# parent rather than on the character root.
 	_animation_player.root_node = _animation_player.get_path_to(_skeleton.get_parent())
 	_animation_player.add_animation_library("", library)
+	_clip_names_cached = false
 	_resolve_leg_bones()
 	if first_build:
 		print("Player3D: synthesizing walk for %s" % character_key)
@@ -605,13 +757,56 @@ func _install_animations(visual: Node) -> void:
 		_strip_ik_controls_from_jump(library)
 		_add_swim_clips(library)
 		_restore_ground_upper_body_pose(library)
+		_freeze_locomotion_loops(library)
+		_evict_oldest_library_entry()
 		_animation_library_cache[cache_key] = library
+		_authoring_cache[cache_key] = {
+			"walk": _walk_authoring.duplicate(),
+			"stroll": _stroll_authoring.duplicate(),
+			"jog": _jog_authoring.duplicate(),
+			"swim": _authored_swim_clips.duplicate(),
+		}
 		print("Player3D: library cached, clips=%s" % str(library.get_animation_list()))
 	else:
 		print("Player3D: using cached library, clips=%s" % str(library.get_animation_list()))
+		if _authoring_cache.has(cache_key):
+			var saved_authoring: Dictionary = _authoring_cache[cache_key] as Dictionary
+			_walk_authoring = (saved_authoring.get("walk", {}) as Dictionary).duplicate()
+			_stroll_authoring = (saved_authoring.get("stroll", {}) as Dictionary).duplicate()
+			_jog_authoring = (saved_authoring.get("jog", {}) as Dictionary).duplicate()
+			_authored_swim_clips.clear()
+			for swim_clip: Variant in saved_authoring.get("swim", []) as Array:
+				_authored_swim_clips.append(str(swim_clip))
 	if analyze_gait:
 		_measure_cadence()
 	_play_first_available(IDLE_CLIPS)
+	_clip_names_cache = _compute_clip_names()
+	_clip_names_cached = true
+	_animations_installed = true
+
+
+## Freezes the locomotion loop mode on the shared library BEFORE it is published to the
+## cache, so per-instance playback never mutates a shared Animation resource afterwards.
+## The jump stays one-shot; see _looped_locomotion.
+func _freeze_locomotion_loops(library: AnimationLibrary) -> void:
+	if library == null:
+		return
+	for clip_id: String in library.get_animation_list():
+		if _looped_locomotion(clip_id):
+			var animation: Animation = library.get_animation(clip_id)
+			if animation != null and animation.loop_mode != Animation.LOOP_LINEAR:
+				animation.loop_mode = Animation.LOOP_LINEAR
+
+
+## Drops the oldest cached library (and its authoring/cadence entries) before a new one is
+## stored, keeping the static caches bounded by LIBRARY_CACHE_MAX. Live players keep their
+## own reference to the resource, so eviction never frees an in-use library.
+func _evict_oldest_library_entry() -> void:
+	while _animation_library_cache.size() >= LIBRARY_CACHE_MAX:
+		var oldest: String = str(_animation_library_cache.keys()[0])
+		_animation_library_cache.erase(oldest)
+		_authoring_cache.erase(oldest)
+		_cadence_cache.erase(oldest)
 
 
 ## The Jump clip drives Kenney's IK controllers (`LeftFootCtrl`, `LeftKneeCtrl` and the mirrors)
@@ -1237,6 +1432,15 @@ func _measure_cadence() -> void:
 	_cadence_measured = false
 	if _foot_bones.size() != 2 or _hip_bones[0] < 0:
 		return
+	if not _cache_key.is_empty() and _cadence_cache.has(_cache_key):
+		var cached: Dictionary = _cadence_cache[_cache_key] as Dictionary
+		_ground_speeds = (cached.get("speeds", {}) as Dictionary).duplicate()
+		_authored_speeds = (cached.get("authored", {}) as Dictionary).duplicate()
+		_cadence_measured = bool(cached.get("measured", false))
+		_cadence_hits += 1
+		print("[WQ-START] Player3D: cadence restored from cache key=%s" % _cache_key)
+		return
+	var measure_started_ms: int = Time.get_ticks_msec()
 	var walk_clip: String = _find_clip(WALK_CLIPS)
 	var run_clip: String = _find_clip(RUN_CLIPS)
 	var stroll_clip: String = _find_clip(STROLL_CLIPS)
@@ -1250,6 +1454,15 @@ func _measure_cadence() -> void:
 			_ground_speeds[clip] = speed
 		_authored_speeds[clip] = measured
 	_cadence_measured = _ground_speeds.has(walk_clip) and walk_clip != ""
+	if not _cache_key.is_empty():
+		_cadence_cache[_cache_key] = {
+			"speeds": _ground_speeds.duplicate(),
+			"authored": _authored_speeds.duplicate(),
+			"measured": _cadence_measured,
+		}
+		_cadence_misses += 1
+	print("[WQ-START] Player3D: cadence measured in %d ms key=%s" % [
+		Time.get_ticks_msec() - measure_started_ms, _cache_key])
 
 
 ## Measures what ground speed `clip` is authored for by watching its ankles, in world metres.
@@ -1424,18 +1637,80 @@ func _lock_cadence() -> void:
 	_animation_player.speed_scale = rate
 
 
+## Live ground-plane camera basis [right, forward] from the ACTIVE camera:
+## projected screen-right (+basis.x) and screen-forward (-basis.z), normalized
+## so camera pitch can never change horizontal speed or direction. Reading the
+## camera itself (not the orbit_yaw scalar) keeps movement exact even where a
+## framing's look_offset skews the true basis away from orbit_yaw. Falls back
+## to the village-fed scalar yaw when no camera exists (unit scenes w/o a rig).
+func _live_move_basis() -> Array:
+	var cam: Camera3D = null
+	if is_inside_tree():
+		cam = get_viewport().get_camera_3d()
+	if cam != null:
+		var right: Vector3 = cam.global_transform.basis.x
+		right.y = 0.0
+		var forward: Vector3 = -cam.global_transform.basis.z
+		forward.y = 0.0
+		if right.length_squared() > 0.0001 and forward.length_squared() > 0.0001:
+			return [right.normalized(), forward.normalized()]
+	return [
+		Vector3.RIGHT.rotated(Vector3.UP, camera_yaw),
+		Vector3(0.0, 0.0, -1.0).rotated(Vector3.UP, camera_yaw),
+	]
+
+
+## Captures the onset (base) movement basis for a new command. Rear/side play
+## holds this basis for the whole command; the front gate may later catch up
+## to the live basis, and gate exit restores this onset basis unchanged.
+func _capture_move_basis() -> void:
+	var basis: Array = _live_move_basis()
+	_move_right = basis[0] as Vector3
+	_move_fwd = basis[1] as Vector3
+	_base_right = _move_right
+	_base_fwd = _move_fwd
+
+
+## Touch steering basis: the ACTIVE camera's basis, refreshed every tick so
+## joystick directions stay screen-relative while the camera orbits mid-hold
+## (Phase 11B). No capture/hold, no front gate -- the basis simply follows
+## the view, and _face() turns the character along the resulting wish.
+func _update_live_move_basis() -> void:
+	var basis: Array = _live_move_basis()
+	_move_right = basis[0] as Vector3
+	_move_fwd = basis[1] as Vector3
+
+
 func _physics_process(delta: float) -> void:
 	if not simulate_physics:
+		# No tick observes wish while physics is off (overlay), so clear the latch
+		# here: a stale basis must never survive into the next command after the gap.
+		_move_ref_active = false
 		return
 	var direction: Vector2 = _read_direction()
 	var wish: Vector3 = Vector3(direction.x, 0.0, direction.y)
 	if wish.length_squared() > 1.0:
 		wish = wish.normalized()
-	# The pad is screen-relative: UP is toward the top of the screen. Rotating the wish by the
-	# camera's orbit makes it walk toward the top of the screen whichever way the view points.
-	# A zero yaw is a no-op, so keyboard-only play without a rig is unchanged.
-	if not is_zero_approx(camera_yaw):
-		wish = wish.rotated(Vector3.UP, camera_yaw)
+	# The pad is screen-relative: UP is toward the top of the screen. Touch
+	# commands refresh the basis from the active camera every tick below;
+	# keyboard commands keep the onset basis held for the whole command.
+	# A zero direction while the touch stays active (knob inside the dead
+	# zone mid-slide) keeps the latch: clearing it there would recapture
+	# basis+facing at the wrong moment.
+	if wish.length_squared() > MOVING_THRESHOLD * MOVING_THRESHOLD:
+		# Touch steering is relative to the ACTIVE camera every tick (Phase
+		# 11B): orbiting mid-hold steers with the view instead of snapping
+		# against a stale onset basis or flipping at the old front gate.
+		# Keyboard keeps the original onset hold, unchanged.
+		if external_touch_active or external_direction.length_squared() > 0.0:
+			_update_live_move_basis()
+		elif not _move_ref_active:
+			_capture_move_basis()
+		_move_ref_active = true
+	elif not (external_touch_active and _move_ref_active):
+		_move_ref_active = false
+	if _move_ref_active:
+		wish = _move_right * wish.x - _move_fwd * wish.z
 	_swim_input_active = wish.length_squared() > MOVING_THRESHOLD * MOVING_THRESHOLD
 
 	_update_water_state()
@@ -1457,7 +1732,8 @@ func _physics_process(delta: float) -> void:
 		# dry-land gear is, so the water feel and its frame budgets do not change.
 		target_speed = WADE_SPEED
 	var target: Vector3 = wish * target_speed
-	var acceleration: float = WATER_ACCELERATION if is_wading else ACCELERATION
+	var acceleration: float = WATER_ACCELERATION if is_wading else (
+		ACCELERATION if wish.length_squared() > 0.0 else DECELERATION)
 	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
 
@@ -1557,6 +1833,9 @@ func _swim(delta: float, wish: Vector3) -> void:
 
 
 func _face(wish: Vector3, delta: float, rate: float) -> void:
+	# In first person the look drag owns body yaw; _face must not fight it.
+	if first_person_active:
+		return
 	if face_movement and wish.length_squared() > 0.01:
 		var target_yaw: float = atan2(wish.x, wish.z)
 		rotation.y = lerp_angle(rotation.y, target_yaw, minf(1.0, rate * delta))
@@ -1773,13 +2052,22 @@ func _jog_requested() -> bool:
 
 
 func _read_direction() -> Vector2:
+	# The touch pad is a direction control, not a throttle (digital response):
+	# past the joystick's deadzone the pad vector is normalised to unit
+	# length, so any valid deflection commands the full gear speed while
+	# direction stays proportional to the stick vector. Normalising as a
+	# whole (never per-axis) keeps diagonals at straight speed. The keyboard
+	# vector is untouched, exactly as before, so desktop input is unchanged.
+	var pad: Vector2 = external_direction
+	if pad.length_squared() > 0.0:
+		pad = pad.normalized()
 	if not control_enabled:
-		return external_direction
+		return pad
 	var keyboard: Vector2 = Vector2(
 		Input.get_axis("move_left", "move_right"),
 		Input.get_axis("move_up", "move_down"),
 	)
-	return (keyboard + external_direction).limit_length(1.0)
+	return (keyboard + pad).limit_length(1.0)
 
 
 func _update_animation() -> void:
@@ -2148,6 +2436,20 @@ func cadence_report() -> String:
 	]
 
 
+## Animation-cache counters for probes/tests: synthesis is paid once per cache key per
+## process, so a cold launch should show exactly one library miss (plus one cadence miss
+## for the gait-analysing learner) and hits for every later avatar on the same rig.
+static func library_cache_report() -> Dictionary:
+	return {
+		"library_hits": _library_hits,
+		"library_misses": _library_misses,
+		"cadence_hits": _cadence_hits,
+		"cadence_misses": _cadence_misses,
+		"cached_libraries": _animation_library_cache.size(),
+		"keys": _animation_library_cache.keys(),
+	}
+
+
 ## How far the knee bends at its most bent over one cycle of `clip`, in degrees. Measured
 ## geometrically -- the angle between the thigh and the shin -- rather than from a bone's own
 ## rotation, because a rig can park an unkeyed IK control bone anywhere along the leg and a
@@ -2258,6 +2560,12 @@ func animation_report() -> String:
 
 
 func _animation_clip_names() -> PackedStringArray:
+	if _animations_installed and _clip_names_cached:
+		return _clip_names_cache
+	return _compute_clip_names()
+
+
+func _compute_clip_names() -> PackedStringArray:
 	var names: PackedStringArray = PackedStringArray()
 	if _animation_player == null:
 		return names

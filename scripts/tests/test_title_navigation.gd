@@ -28,7 +28,13 @@ extends Node
 const TITLE_SCENE: String = "res://scenes/ui/TitleScreen.tscn"
 const CHARACTER_SELECT_SCENE: String = "res://scenes/ui/CharacterSelect.tscn"
 const HUB_SCENE: String = "res://scenes/ui/PlayerHub.tscn"
-const MAX_SETTLE_FRAMES: int = 240
+## Settle budget in process frames. The START transition is an async threaded load plus a
+## full hub-village build, whose wall-clock cost is machine-dependent while headless
+## frames are uncapped -- 240 frames can elapse in well under a second on a fast or
+## AV-loaded desktop, failing the transition check spuriously (measured Phase 3.1: passes
+## at 1,200, fails at 240 under load, behavior identical). The budget guards against a
+## stuck router, not against a slow disk.
+const MAX_SETTLE_FRAMES: int = 1200
 
 var _failures: int = 0
 var _harness_path: String = ""
@@ -122,6 +128,43 @@ func _run() -> void:
 		SceneRouter.current_scene_path() == TITLE_SCENE,
 		"BACK: current_scene_path() == '%s' (got '%s')" % [TITLE_SCENE, SceneRouter.current_scene_path()]
 	)
+	await _test_wide_layout()
+
+
+## Wide-phone layout (1600x720 logical = 2.22:1): with the top-biased cover
+## crop every title hit area must stay fully inside the viewport and the PLAY
+## hit area must sit over the painted button, not shifted off it.
+func _test_wide_layout() -> void:
+	print("")
+	print("-- Wide 2.22:1 layout (1600x720 logical) --")
+	var sub: SubViewport = SubViewport.new()
+	sub.size = Vector2i(1600, 720)
+	sub.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(sub)
+	var inst: Node = (load(TITLE_SCENE) as PackedScene).instantiate()
+	sub.add_child(inst)
+	for frame: int in 20:
+		await get_tree().process_frame
+	for button_name: String in ["PlayButton", "SettingsButton", "SoundButton"]:
+		var btn: Button = inst.find_child(button_name, true, false) as Button
+		_check(btn != null, "wide layout exposes %s" % button_name)
+		if btn != null:
+			var rect: Rect2 = btn.get_global_rect()
+			_check(
+				rect.position.x >= -0.5 and rect.position.y >= -0.5
+					and rect.end.x <= 1600.5 and rect.end.y <= 720.5
+					and rect.size.x > 40.0 and rect.size.y > 40.0,
+				"wide layout keeps %s fully inside the viewport (%s)" % [button_name, str(rect)]
+			)
+	var play: Button = inst.find_child("PlayButton", true, false) as Button
+	if play != null:
+		var center: Vector2 = play.get_global_rect().get_center()
+		_check(
+			center.x > 1600.0 * 0.55 and center.x < 1600.0 * 0.85,
+			"wide PLAY hit area sits over the painted button (center x=%.0f)" % center.x
+		)
+	sub.queue_free()
+	await get_tree().process_frame
 
 
 ## Drives the whole Character Selection screen the way a player does: a real click on a

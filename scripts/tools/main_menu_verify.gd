@@ -26,17 +26,19 @@ const MIN_TOUCH: float = 56.0
 const NAV_TARGETS: Dictionary = {
 	"HomeButton": TITLE_SCENE,
 	"AdventureMapButton": MAP_SCENE,
-	"ContinueAdventureButton": MAP_SCENE,
 	"DailyTaskButton": DAILY_WARMUP_SCENE,
-	"ProgressTile": PROGRESS_SCENE,
-	"RewardTile": "",
-	"SettingsTile": SETTINGS_SCENE,
+	"ProgressButton": PROGRESS_SCENE,
+	"RewardsButton": "",
+	"SettingsButton": SETTINGS_SCENE,
 }
 
 var _save: TestSaveGuard = null
 var _capture_path: String = ""
 var _run_test: bool = false
 var _character_override: String = ""
+## --completed seeds a finished journey so the hero's completion copy is exercised
+## instead of its next-destination copy. Disposable save only, like everything here.
+var _completed_journey: bool = false
 var _failures: int = 0
 var _nav_log: Array[String] = []
 var _hub: Control = null
@@ -51,11 +53,24 @@ func _ready() -> void:
 			_run_test = true
 		elif argument.begins_with("--character="):
 			_character_override = argument.substr(12)
+		elif argument == "--completed":
+			_completed_journey = true
 
 	# GameState already loaded the real save during autoload boot. The override is
 	# in-memory only: set_profile() never writes, and the guard covers even that.
 	if not _character_override.is_empty() and GameState.player_name.strip_edges() != "":
 		GameState.set_profile(GameState.player_name, _character_override)
+	if GameState.player_name.strip_edges().is_empty():
+		# An isolated test save starts profile-less, and the hub redirects a
+		# profile-less arrival to Character Select -- which frees this tool mid-run
+		# and leaves its window open forever. Seed the same synthetic profile the
+		# capture tools use; set_profile never writes and the guard covers the rest.
+		var seed_character: String = _character_override if not _character_override.is_empty() else "girl"
+		GameState.set_profile("Ana", seed_character)
+		GameState.record_attempt("home", 5, 5)
+	if _completed_journey:
+		for entry: Location in GameState.progression().ordered_locations():
+			GameState.record_attempt(entry.id, 5, 5)
 
 	print("VERIFY profile name='%s' character='%s' level=%d stars=%d hearts=%d" % [
 		GameState.player_name, GameState.character_id, GameState.level, GameState.stars, GameState.hearts])
@@ -129,24 +144,58 @@ func _exercise() -> void:
 		"wide" if wide else "compact", int(window_size.x), int(window_size.y),
 		viewport_size.x, viewport_size.y])
 
-	# Profile truth: the displayed name is the stored name, the mission line is the real
-	# next mission from progression.
-	var mission_id: String = GameState.current_mission_id()
-	var entry: Location = GameState.progression().find(mission_id) if not mission_id.is_empty() else null
-	var mission_label: Label = _hub.find_child("MissionLabel", true, false) as Label
-	if entry != null:
-		_check(mission_label != null and mission_label.text == "Day %d: %s" % [entry.day_index, entry.display_name],
-			"mission line shows the real next mission ('%s')" % (mission_label.text if mission_label != null else "<missing>"))
+	# Profile truth: the displayed name is the stored name.
 	var expected_name: String = GameState.player_name.strip_edges()
 	expected_name = expected_name if not expected_name.is_empty() else "Young Explorer"
 	_check(_label_with_text(expected_name), "the profile card displays '%s'" % expected_name)
 
-	# The dashboard's required hierarchy is present as separate, readable labels.
+	# Journey truth: the hero's one line comes from the same progression state the
+	# hub reads. The completion message is expected ONLY when GameState reports a
+	# genuinely finished journey -- every session completed, not merely an empty
+	# current mission -- and while the journey runs the line names the real next
+	# destination. Nothing destination-shaped is hardcoded on either side.
+	var expected_line: String = ""
+	var mission_id: String = GameState.current_mission_id()
+	var progression: ProgressionService = GameState.progression()
+	if GameState.is_journey_complete():
+		expected_line = "ALL SESSIONS COMPLETED!"
+		_check(GameState.location_count() > 0 \
+				and GameState.completed_count() == GameState.location_count(),
+			"all %d sessions are genuinely completed in this seed" % GameState.location_count())
+	elif not mission_id.is_empty():
+		var entry: Location = progression.find(mission_id) if progression != null else null
+		expected_line = "Next destination: %s" % entry.display_name \
+			if entry != null else ""
+	_check(expected_line.is_empty() or _label_with_text(expected_line),
+		"the hero shows the real location line '%s'" % expected_line)
+	if progression != null and not progression.final_location_id().is_empty():
+		var final_entry: Location = progression.find(progression.final_location_id())
+		if final_entry != null:
+			_check(_find_by_text(_hub, "Label", "Last destination: %s" % final_entry.display_name) == null,
+				"the hero no longer shows a last-destination line")
+
+	# The removed hero copy stays removed: no welcome sentence, no journey-status
+	# caption or completion sentence, and the old long title is gone.
+	for forbidden: String in [
+		"ADVENTURE MAP",
+		"Explore the village and discover new words!",
+		"CONTINUE YOUR JOURNEY",
+		"JOURNEY COMPLETE",
+		"COMPLETE ALL SESSIONS!",
+		"All eight places are finished!",
+	]:
+		_check(_find_by_text(_hub, "Label", forbidden) == null,
+			"the hero no longer shows '%s'" % forbidden)
+
+	# The menu's required hierarchy is present as separate, readable labels: the PLAY
+	# title, the four tile titles, and the character speech bubble.
 	for required: String in [
-		"YOUR NEXT ADVENTURE",
-		"READY FOR YOUR NEXT QUEST?",
-		"Continue your learning adventure and discover new words!",
+		"PLAY",
 		"DAILY TASK",
+		"MY PROGRESS",
+		"MY REWARDS",
+		"SETTINGS",
+		"Explore the village and find new words!",
 	]:
 		_check(_label_with_text(required), "the dashboard shows '%s'" % required)
 
@@ -171,21 +220,33 @@ func _exercise() -> void:
 			xp_label.get_global_rect().position.x, xp_label.get_global_rect().end.x,
 			profile_rect.position.x, profile_rect.end.x])
 
-	# Daily Task is a card inside the quest card, and the secondary navigation is its own
-	# row below it -- the hierarchy the redesign is built around.
-	var quest: Control = _hub.find_child("QuestBoard", true, false) as Control
-	var task: Control = _hub.find_child("DailyTaskCard", true, false) as Control
-	var nav: Control = _hub.find_child("UtilityRow", true, false) as Control
-	_check(quest != null and task != null, "the quest card contains a Daily Task card")
-	if quest != null and task != null:
-		_check(quest.is_ancestor_of(task), "Daily Task is integrated inside the quest card")
-		var quest_box: StyleBoxFlat = quest.get_theme_stylebox("panel") as StyleBoxFlat
-		var task_box: StyleBoxFlat = task.get_theme_stylebox("panel") as StyleBoxFlat
-		_check(quest_box != null and task_box != null and quest_box.bg_color != task_box.bg_color,
-			"Daily Task uses a contrasting surface from the quest card")
-	if quest != null and nav != null:
-		_check(nav.get_global_rect().position.y >= quest.get_global_rect().end.y - 0.5,
-			"the secondary navigation sits in its own row below the quest card")
+	# The hierarchy the redesign is built around: one tall full-width hero, then four
+	# equal tiles in a 2x2 grid, each on its own pastel surface.
+	var hero: Button = _hub.find_child("AdventureMapButton", true, false) as Button
+	var daily: Button = _hub.find_child("DailyTaskButton", true, false) as Button
+	var progress: Button = _hub.find_child("ProgressButton", true, false) as Button
+	var rewards: Button = _hub.find_child("RewardsButton", true, false) as Button
+	var settings_tile: Button = _hub.find_child("SettingsButton", true, false) as Button
+	_check(hero != null and daily != null and progress != null \
+			and rewards != null and settings_tile != null,
+		"the hero and all four tiles exist")
+	if hero != null and daily != null and progress != null \
+			and rewards != null and settings_tile != null:
+		_check(hero.size.y > daily.size.y + 4.0 and hero.size.x > daily.size.x + 4.0,
+			"the hero is taller and wider than a tile (hero %.0fx%.0f, tile %.0fx%.0f)" % [
+				hero.size.x, hero.size.y, daily.size.x, daily.size.y])
+		_check(absf(daily.global_position.y - progress.global_position.y) <= 2.0 \
+				and rewards.global_position.y > daily.global_position.y + 4.0 \
+				and absf(rewards.global_position.y - settings_tile.global_position.y) <= 2.0,
+			"the tiles form two rows of two (Daily/Progress over Rewards/Settings)")
+		var fills: Array[Color] = []
+		for tile: Button in [daily, progress, rewards, settings_tile]:
+			var box: StyleBoxFlat = tile.get_theme_stylebox("normal") as StyleBoxFlat
+			fills.append(box.bg_color if box != null else Color.BLACK)
+		var distinct: bool = fills[0] != fills[1] and fills[0] != fills[2] \
+			and fills[0] != fills[3] and fills[1] != fills[2] \
+			and fills[1] != fills[3] and fills[2] != fills[3]
+		_check(distinct, "each tile has its own pastel surface")
 
 	# Every control, pressed for real.
 	for button_name: String in NAV_TARGETS:

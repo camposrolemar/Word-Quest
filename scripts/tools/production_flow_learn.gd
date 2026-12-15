@@ -4,7 +4,7 @@ extends Node
 ## Launched by scenes/tools/capture_production_learn.tscn. It adds itself to the root so it
 ## survives SceneRouter's scene changes, then opens the shipped main scene and walks the
 ## normal player path, pressing the shipped controls (PlayButton, BoyButton, NameInput,
-## StartButton, AdventureMapButton, the village's EnterButton, the hub's LEARN card, the five
+## StartButton, AdventureMapButton, the village's interact prompt, the hub's LEARN card, the five
 ## word cards and speakers, and the lesson's HOME button). Every screenshot is read back from
 ## the live window framebuffer, not from a mock or a SubViewport.
 
@@ -87,11 +87,15 @@ func _step_village() -> void:
 		return
 	player.global_position = (anchor as Vector3) + Vector3(0.0, 0.05, 0.0)
 	await _settle(12)
-	var enter: Button = village.find_child("EnterButton", true, false) as Button
-	if enter == null:
-		_check(false, "VILLAGE: EnterButton exists")
+	var prompt: Control = village.find_child("InteractPrompt", true, false) as Control
+	if prompt == null:
+		_check(false, "VILLAGE: InteractPrompt exists")
 		return
-	enter.pressed.emit()
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = prompt.get_global_rect().get_center()
+	prompt.gui_input.emit(click)
 	await _settle(20)
 	_check(_hosted_path() == HOME_SELECT_SCENE,
 		"VILLAGE: HOME door opens Session 1 selection (%s)" % _hosted_path().get_file())

@@ -70,6 +70,7 @@ const HUD_NODE: String = "HUD"
 ## taken `SETTLE_FRAMES` later -- the state `/02` and `/03` were shot in.
 const WORLD_READY_SPREAD: int = 24
 const WORLD_READY_MAX_FRAMES: int = 900
+const CENTER_SPREAD_MIN: int = 32
 
 ## How far up the street the learner stands for the approach shot, matching `capture_world.gd` so
 ## the two tools frame a location the same way.
@@ -125,6 +126,173 @@ const DETAIL_VIEWS: Dictionary = {
 			"eye": Vector3(-2.5, 2.4, -103.5),
 			"look": Vector3(-11.0, 1.7, -110.0),
 			"player": Vector3(2.0, 0.0, -100.0),
+		},
+	],
+	"farm": [
+		{
+			# Vegetable garden from its south-east corner: the bed rows run away to
+			# the trellis on the path side, with the squash patch in the foreground.
+			"name": "garden",
+			"eye": Vector3(-16.5, 3.0, -63.0),
+			"look": Vector3(-29.0, 0.5, -66.5),
+			"player": Vector3(2.0, 0.0, -60.0),
+		},
+		{
+			# Fruit orchard from the road side: mango, papaya and calamansi around
+			# the barn, shot from the east so the barn does not hide the trees.
+			"name": "orchard",
+			"eye": Vector3(-3.5, 4.2, -70.0),
+			"look": Vector3(-12.0, 1.0, -84.0),
+			"player": Vector3(2.0, 0.0, -84.0),
+		},
+		{
+			# Traditional block: coconut row, nipa shelter, corn and pineapple,
+			# from the east-west path looking north-west across all of it.
+			"name": "traditional",
+			"eye": Vector3(-17.5, 3.6, -72.5),
+			"look": Vector3(-24.5, 1.0, -85.5),
+			"player": Vector3(2.0, 0.0, -66.0),
+		},
+		{
+			"name": "eggplant_tomato",
+			"eye": Vector3(-25.5, 1.7, -65.6),
+			"look": Vector3(-32.0, 0.5, -67.5),
+			"player": Vector3(2.0, 0.0, -62.0),
+		},
+		{
+			"name": "okra_pechay",
+			"eye": Vector3(-26.0, 1.5, -60.8),
+			"look": Vector3(-31.0, 0.5, -59.3),
+			"player": Vector3(2.0, 0.0, -58.0),
+		},
+		{
+			"name": "trellis",
+			"eye": Vector3(-25.5, 1.8, -67.8),
+			"look": Vector3(-31.0, 1.1, -70.2),
+			"player": Vector3(2.0, 0.0, -66.0),
+		},
+		{
+			"name": "roots",
+			"eye": Vector3(-26.5, 2.5, -74.8),
+			"look": Vector3(-34.0, 0.3, -80.5),
+			"player": Vector3(2.0, 0.0, -76.0),
+		},
+		{
+			"name": "mango_papaya",
+			"eye": Vector3(-5.2, 2.8, -83.5),
+			"look": Vector3(-11.0, 1.6, -85.0),
+			"player": Vector3(2.0, 0.0, -82.0),
+		},
+		{
+			# Lanzones from the north-south path west of the barn (the barn hides
+			# it from the road side); rambutan clusters are heroed in the
+			# mango_papaya view above.
+			"name": "lanzones",
+			"eye": Vector3(-23.0, 2.8, -71.0),
+			"look": Vector3(-18.5, 2.2, -77.5),
+			"player": Vector3(2.0, 0.0, -74.0),
+		},
+		{
+			"name": "coconut_banana",
+			"eye": Vector3(-18.5, 2.6, -74.5),
+			"look": Vector3(-24.0, 2.0, -82.0),
+			"player": Vector3(2.0, 0.0, -78.0),
+		},
+		{
+			"name": "pineapple_close",
+			"eye": Vector3(-24.5, 1.3, -73.8),
+			"look": Vector3(-25.5, 0.5, -77.5),
+			"player": Vector3(2.0, 0.0, -72.0),
+		},
+		{
+			"name": "cassava_close",
+			"eye": Vector3(-29.5, 1.8, -81.0),
+			"look": Vector3(-32.5, 1.0, -83.0),
+			"player": Vector3(2.0, 0.0, -80.0),
+		},
+		{
+			"name": "gabi_close",
+			"eye": Vector3(-31.5, 1.6, -74.2),
+			"look": Vector3(-34.8, 0.5, -76.8),
+			"player": Vector3(2.0, 0.0, -73.0),
+		},
+		{
+			"name": "papaya_front",
+			"eye": Vector3(-7.6, 2.7, -75.4),
+			"look": Vector3(-7.6, 2.6, -80.0),
+			"player": Vector3(2.0, 0.0, -76.0),
+		},
+		{
+			"name": "papaya_side",
+			"eye": Vector3(-3.2, 2.4, -80.0),
+			"look": Vector3(-7.6, 2.2, -80.0),
+			"player": Vector3(2.0, 0.0, -82.0),
+		},
+		{
+			"name": "papaya_threequarter",
+			"eye": Vector3(-4.6, 3.2, -76.2),
+			"look": Vector3(-7.6, 2.4, -80.0),
+			"player": Vector3(2.0, 0.0, -76.0),
+		},
+		{
+			"name": "squash_close",
+			"eye": Vector3(-19.8, 1.7, -61.5),
+			"look": Vector3(-22.8, 0.4, -64.8),
+			"player": Vector3(2.0, 0.0, -60.0),
+		},
+		{
+			"name": "mango_orchard",
+			"eye": Vector3(-4.8, 3.0, -82.5),
+			"look": Vector3(-8.6, 2.6, -85.5),
+			"player": Vector3(2.0, 0.0, -82.0),
+		},
+		{
+			"name": "calamansi_orchard",
+			"eye": Vector3(-9.8, 2.2, -84.8),
+			"look": Vector3(-12.4, 1.6, -87.2),
+			"player": Vector3(2.0, 0.0, -84.0),
+		},
+		{
+			"name": "rambutan_orchard",
+			"eye": Vector3(-6.2, 2.6, -79.8),
+			"look": Vector3(-9.3, 2.4, -82.6),
+			"player": Vector3(2.0, 0.0, -80.0),
+		},
+		{
+			"name": "lanzones_orchard",
+			"eye": Vector3(-15.2, 2.6, -73.8),
+			"look": Vector3(-18.1, 2.4, -76.8),
+			"player": Vector3(2.0, 0.0, -74.0),
+		},
+		{
+			"name": "jackfruit_orchard",
+			"eye": Vector3(-8.2, 2.8, -80.8),
+			"look": Vector3(-11.4, 2.4, -84.2),
+			"player": Vector3(2.0, 0.0, -81.0),
+		},
+		{
+			"name": "pechay_close",
+			"eye": Vector3(-28.0, 1.4, -61.2),
+			"look": Vector3(-30.5, 0.5, -59.5),
+			"player": Vector3(2.0, 0.0, -58.0),
+		},
+		{
+			"name": "kamote_overhead",
+			"eye": Vector3(-34.5, 5.5, -79.0),
+			"look": Vector3(-34.5, 0.0, -83.0),
+			"player": Vector3(2.0, 0.0, -78.0),
+		},
+		{
+			"name": "pineapple_side",
+			"eye": Vector3(-21.5, 1.1, -77.5),
+			"look": Vector3(-25.5, 0.5, -77.5),
+			"player": Vector3(2.0, 0.0, -74.0),
+		},
+		{
+			"name": "pineapple_overhead",
+			"eye": Vector3(-25.5, 4.6, -75.6),
+			"look": Vector3(-25.5, 0.0, -78.2),
+			"player": Vector3(2.0, 0.0, -74.0),
 		},
 	],
 	"sari_sari_store": [
@@ -200,7 +368,10 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	await _wait_for_world()
+	if not await _wait_for_world():
+		push_error("capture_location: world never became ready; aborting captures.")
+		_finish(1)
+		return
 	if _world == null:
 		push_error("capture_location: world node went away before capture.")
 		_finish(1)
@@ -251,7 +422,26 @@ func _set_hud_visible(shown: bool) -> void:
 
 ## Hides the HUD and waits for a frame that actually contains the world, then shows the HUD again.
 ## See `WORLD_READY_SPREAD` for why the wait is ended on evidence rather than on a frame count.
-func _wait_for_world() -> void:
+func _wait_for_world() -> bool:
+	# Authoritative readiness first: build steps AND static batching complete.
+	# Progress alone is not enough in hub-deferred mode (it reports 1.0 while
+	# the deferred batch is still pending), hence the pending check alongside.
+	var build_frames: int = 0
+	var built: bool = false
+	while build_frames < WORLD_READY_MAX_FRAMES:
+		_set_hud_visible(false)
+		await process_frame
+		build_frames += 1
+		var progress: float = float(_world.call("get_loading_progress"))
+		var batch_pending: bool = bool(_world.call("is_pending_batch_active"))
+		if progress >= 1.0 and not batch_pending:
+			built = true
+			break
+	if not built:
+		push_error("capture_location: build not finished after %d frames." % WORLD_READY_MAX_FRAMES)
+		_set_hud_visible(true)
+		return false
+	print("capture_location: build ready after %d frames." % build_frames)
 	var frames: int = 0
 	while frames < WORLD_READY_MAX_FRAMES:
 		# Re-hidden every frame: the layer is created by the world's own first frame, so the frame
@@ -266,9 +456,10 @@ func _wait_for_world() -> void:
 		if _pixel_spread(image) > WORLD_READY_SPREAD:
 			_set_hud_visible(true)
 			print("capture_location: world on screen after %d frames." % frames)
-			return
-	push_warning("capture_location: no world frame after %d frames; shooting anyway." % WORLD_READY_MAX_FRAMES)
+			return true
+	push_error("capture_location: no rendered world frame after %d frames." % WORLD_READY_MAX_FRAMES)
 	_set_hud_visible(true)
+	return false
 
 
 func _detail_views() -> Array:
@@ -373,6 +564,12 @@ func _settle_and_write(shot_name: String) -> void:
 		push_error("capture_location: '%s' looks blank (channel spread %d)." % [shot_name, spread])
 		_blank += 1
 		return
+	var center_spread: int = _center_spread(image)
+	print("capture_location: %s centre spread %d" % [shot_name, center_spread])
+	if center_spread < CENTER_SPREAD_MIN:
+		push_error("capture_location: '%s' centre looks empty (centre spread %d)." % [shot_name, center_spread])
+		_blank += 1
+		return
 	print("capture_location: wrote %s  (%dx%d, channel spread %d)" % [
 		path, image.get_width(), image.get_height(), spread,
 	])
@@ -388,6 +585,28 @@ func _pixel_spread(image: Image) -> int:
 	var step_y: int = maxi(1, image.get_height() / 18)
 	for y: int in range(0, image.get_height(), step_y):
 		for x: int in range(0, image.get_width(), step_x):
+			var c: Color = image.get_pixel(x, y)
+			for channel: float in [c.r, c.g, c.b]:
+				var value: int = int(channel * 255.0)
+				min_v = mini(min_v, value)
+				max_v = maxi(max_v, value)
+	return max_v - min_v
+
+
+## Same sampling as `_pixel_spread`, restricted to the central region
+## (x 25%-75%, y 35%-75%) where every declared pose frames its subject.
+## Secondary content check only: build readiness above is authoritative.
+func _center_spread(image: Image) -> int:
+	var min_v: int = 255
+	var max_v: int = 0
+	var x0: int = image.get_width() / 4
+	var x1: int = image.get_width() * 3 / 4
+	var y0: int = int(image.get_height() * 0.35)
+	var y1: int = int(image.get_height() * 0.75)
+	var step_x: int = maxi(1, (x1 - x0) / 16)
+	var step_y: int = maxi(1, (y1 - y0) / 12)
+	for y: int in range(y0, y1, step_y):
+		for x: int in range(x0, x1, step_x):
 			var c: Color = image.get_pixel(x, y)
 			for channel: float in [c.r, c.g, c.b]:
 				var value: int = int(channel * 255.0)

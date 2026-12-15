@@ -81,7 +81,8 @@
       "title": "Libuacan Community Story Hunt",
       "content_status": "source_verified",
       "status_notes": [
-        "EXPLORE item 8 in the source offers two sentences that both contain 'the' (options A and C). The validated answer is option C and the ambiguity is flagged for teacher review."
+        "EXPLORE item 8 option A was revised from 'The guide said welcome.' to 'Our guide said welcome.' so that only option C contains the target word 'the'.",
+        "EXPLORE item 16 option A was revised from 'We enjoy the view.' to 'We enjoy our visit.' so that only option B contains the target word 'the'."
       ],
       "instructions": "Welcome to the Libuacan Community Story Hunt! Sentence strips appear beside the cold spring, cottages, and stone pathways. Listen to the target word spoken by the app. Read the three sentence choices carefully. Tap the sentence that contains the spoken word. Read the selected sentence aloud. If your answer is incorrect, try again. Complete all 20 items. Challenge: Find the hidden word in every sentence!",
       "remember": "If your answer is incorrect, try again.",
@@ -97,7 +98,7 @@
             { "kind": "sentence_choice", "spoken": "said", "choices": ["The visitor said hello.", "We visit the spring.", "The water was clear."], "answer": "The visitor said hello." },
             { "kind": "sentence_choice", "spoken": "we", "choices": ["The rocks are smooth.", "Mother said be careful.", "We keep the place clean."], "answer": "We keep the place clean." },
             { "kind": "sentence_choice", "spoken": "and", "choices": ["The cottages are beautiful.", "We saw trees and flowers.", "The spring was peaceful."], "answer": "We saw trees and flowers." },
-            { "kind": "sentence_choice", "spoken": "the", "choices": ["The guide said welcome.", "We walked together.", "The water was clear."], "answer": "The water was clear." },
+            { "kind": "sentence_choice", "spoken": "the", "choices": ["Our guide said welcome.", "We walked together.", "The water was clear."], "answer": "The water was clear." },
             { "kind": "sentence_choice", "spoken": "said", "choices": ["We read and learn.", "The path was clean.", "The guide said follow me."], "answer": "The guide said follow me." },
             { "kind": "sentence_choice", "spoken": "was", "choices": ["We visit the spring.", "The day was sunny.", "Trees and flowers grow."], "answer": "The day was sunny." },
             { "kind": "sentence_choice", "spoken": "we", "choices": ["We enjoy the view.", "The water was clear.", "The visitor said hello."], "answer": "We enjoy the view." },
@@ -105,7 +106,7 @@
             { "kind": "sentence_choice", "spoken": "and", "choices": ["The path was clean.", "Trees and flowers grow nearby.", "We keep the place clean."], "answer": "Trees and flowers grow nearby." },
             { "kind": "sentence_choice", "spoken": "was", "choices": ["The spring was peaceful.", "We read and learn.", "The guide said welcome."], "answer": "The spring was peaceful." },
             { "kind": "sentence_choice", "spoken": "said", "choices": ["The water was blue.", "We visit the spring.", "Mother said be careful."], "answer": "Mother said be careful." },
-            { "kind": "sentence_choice", "spoken": "the", "choices": ["We enjoy the view.", "The rocks are near the water.", "We walked slowly."], "answer": "The rocks are near the water." },
+            { "kind": "sentence_choice", "spoken": "the", "choices": ["We enjoy our visit.", "The rocks are near the water.", "We walked slowly."], "answer": "The rocks are near the water." },
             { "kind": "sentence_choice", "spoken": "we", "choices": ["The path was clean.", "The guide said hello.", "We walk on the path."], "answer": "We walk on the path." },
             { "kind": "sentence_choice", "spoken": "was", "choices": ["The day was sunny.", "We saw flowers.", "The visitor said hello."], "answer": "The day was sunny." },
             { "kind": "sentence_choice", "spoken": "and", "choices": ["The spring was beautiful.", "We read and learn.", "The guide said welcome."], "answer": "We read and learn." },

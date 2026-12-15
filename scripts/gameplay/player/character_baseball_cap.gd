@@ -6,10 +6,17 @@ extends Node3D
 ## blue crown/visor, red side/back panels (via per-vertex colour on the crown),
 ## cream button, yellow mountain emblem on the front.
 
-const GLB_PATH: String = "res://assets/models/hats/hat_set.glb"
+## Colours applied by Player3D (cap_crown_color etc.); declared here so those
+## set() calls actually configure this cap instead of silently no-oping.
+@export var crown_color: Color = Color(0.22, 0.42, 0.76)
+@export var panel_color: Color = Color(0.78, 0.18, 0.18)
+@export var brim_color: Color = Color(0.18, 0.36, 0.70)
+@export var emblem_color: Color = Color(0.95, 0.78, 0.15)
+
+const GLB_SCENE: PackedScene = preload("res://assets/models/hats/hat_set.glb")
 
 var _built: bool = false
-static var _glb_cache: PackedScene = null
+static var _mesh_cache: Dictionary = {}
 
 
 func _ready() -> void:
@@ -20,18 +27,43 @@ func _build() -> void:
 	if _built:
 		return
 	_built = true
-	if _glb_cache == null:
-		_glb_cache = load(GLB_PATH) as PackedScene
-	if _glb_cache == null:
-		push_error("CharacterBaseballCap: could not load " + GLB_PATH)
+	var cache_key: String = "%s|%s|%s|%s" % [crown_color, panel_color, brim_color, emblem_color]
+	var meshes: Dictionary = _mesh_cache.get(cache_key, {}) as Dictionary
+	if meshes.is_empty():
+		meshes = _build_meshes()
+		if meshes.is_empty():
+			return
+		_mesh_cache[cache_key] = meshes
+	_add_part("Crown", meshes.get("crown") as Mesh, _vertex_material())
+	_add_part("Brim", meshes.get("visor") as Mesh, _solid_material(brim_color))
+	_add_part("Button", meshes.get("button") as Mesh, _solid_material(Color(0.95, 0.92, 0.85)))
+	_add_part("Emblem", meshes.get("emblem") as Mesh, _solid_material(emblem_color))
+
+
+func _add_part(part_name: String, mesh: Mesh, material: Material) -> void:
+	if mesh == null:
 		return
-	var inst: Node = _glb_cache.instantiate()
-	# Do NOT add to the tree — keep the GLB off-tree so its extra meshes
-	# (fedora, top hat, panel seams) never render as stray specks on the cap.
+	var inst: MeshInstance3D = MeshInstance3D.new()
+	inst.name = part_name
+	inst.mesh = mesh
+	inst.material_override = material
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(inst)
+
+
+func _build_meshes() -> Dictionary:
+	print("[WQ-START] CharacterBaseballCap: building cap meshes (first build)")
+	# Do NOT add the instance to the tree — keep the GLB off-tree so its extra
+	# meshes (fedora, top hat, panel seams) never render as stray specks.
+	var inst: Node = GLB_SCENE.instantiate()
 
 	var crown_mi: MeshInstance3D = _find(inst, "Cloth cap open crown")
 	var visor_mi: MeshInstance3D = _find(inst, "Cap curved attached visor")
 	var button_mi: MeshInstance3D = _find(inst, "Cap crown button")
+	if crown_mi == null or crown_mi.mesh == null:
+		push_error("CharacterBaseballCap: crown mesh missing in hat_set.glb "
+			+ "(expected 'Cloth cap open crown' / 'Cap curved attached visor' / 'Cap crown button')")
+		return {}
 
 	# common center + scale based on the crown mesh
 	var crown_arrays: Array = crown_mi.mesh.surface_get_arrays(0)
@@ -50,43 +82,15 @@ func _build() -> void:
 	var sweatband_local_y: float = cmin.y - common_center.y  # negative
 	var y_offset: float = 0.008 - sweatband_local_y * common_scale
 
-	# --- crown (with per-vertex blue/red colouring) ---
-	if crown_mi != null and crown_mi.mesh != null:
-		var crown_mesh: ArrayMesh = _convert(crown_mi, true, common_center, common_scale, y_offset)
-		var crown_inst: MeshInstance3D = MeshInstance3D.new()
-		crown_inst.name = "Crown"
-		crown_inst.mesh = crown_mesh
-		crown_inst.material_override = _vertex_material()
-		crown_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(crown_inst)
-
-	# --- visor ---
+	var meshes: Dictionary = {}
+	meshes["crown"] = _convert(crown_mi, true, common_center, common_scale, y_offset)
 	if visor_mi != null and visor_mi.mesh != null:
-		var visor_mesh: ArrayMesh = _convert(visor_mi, false, common_center, common_scale, y_offset)
-		var visor_inst: MeshInstance3D = MeshInstance3D.new()
-		visor_inst.name = "Brim"
-		visor_inst.mesh = visor_mesh
-		visor_inst.material_override = _solid_material(Color(0.18, 0.36, 0.70))
-		visor_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(visor_inst)
-
-	# --- button ---
+		meshes["visor"] = _convert(visor_mi, false, common_center, common_scale, y_offset)
 	if button_mi != null and button_mi.mesh != null:
-		var button_mesh: ArrayMesh = _convert(button_mi, false, common_center, common_scale, y_offset)
-		var button_inst: MeshInstance3D = MeshInstance3D.new()
-		button_inst.name = "Button"
-		button_inst.mesh = button_mesh
-		button_inst.material_override = _solid_material(Color(0.95, 0.92, 0.85))
-		button_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# Place flush on the crown's highest point (not the GLB's offset).
-		button_inst.position = Vector3(0.0, 0.0120, 0.0)
-		add_child(button_inst)
-
-	# --- yellow emblem (procedural) ---
-	var emblem: MeshInstance3D = _make_emblem()
-	add_child(emblem)
-
-	# inst was never added to the tree, so nothing to free.
+		meshes["button"] = _convert(button_mi, false, common_center, common_scale, y_offset)
+	meshes["emblem"] = _make_emblem().mesh
+	print("[WQ-START] CharacterBaseballCap: cap meshes ready")
+	return meshes
 
 
 func _find(root: Node, mesh_name: String) -> MeshInstance3D:
@@ -124,9 +128,7 @@ func _convert(mi: MeshInstance3D, colorize: bool, common_center: Vector3, common
 				t = 1.0
 			elif frontness > -0.01:
 				t = (frontness + 0.01) / 0.02
-			var blue: Color = Color(0.22, 0.42, 0.76)
-			var red: Color = Color(0.78, 0.18, 0.18)
-			new_cols.append(red.lerp(blue, t))
+			new_cols.append(panel_color.lerp(crown_color, t))
 		else:
 			new_cols.append(Color.WHITE)
 
@@ -183,6 +185,6 @@ func _make_emblem() -> MeshInstance3D:
 	var instance: MeshInstance3D = MeshInstance3D.new()
 	instance.name = "Emblem"
 	instance.mesh = mesh
-	instance.material_override = _solid_material(Color(0.95, 0.78, 0.15))
+	instance.material_override = _solid_material(emblem_color)
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return instance

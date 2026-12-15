@@ -1,15 +1,14 @@
 ﻿extends Control
 ## Player Hub: the menu between Character Select and the village.
 ##
-## Composed around one obvious hierarchy (dashboard redesign): a short cream header
-## carrying the house emblem, the game title and Adventure Map; a compact profile card;
-## one prominent green CONTINUE ADVENTURE action with the real next mission beneath it; a
-## pale-sky Daily Task card nested inside the quest card; and three secondary reference
-## destinations in their own row under it. The selected character stands cardless in the
-## scene on wide screens and below the menu on short or portrait ones, which collapse into
-## one scrollable column instead of being squeezed. Journey progress is shown exactly once
-## (the XP block in the profile card) -- the old duplicated "YOUR JOURNEY" panel was removed
-## by the redesign.
+## Composed around one obvious hierarchy (mobile-first redesign): a short cream header
+## carrying the house emblem and the game title; a compact profile card; one tall green
+## ADVENTURE MAP hero that spans the menu width; and the four secondary destinations as
+## equal pastel tiles in a 2x2 grid (Daily Task, My Progress, My Rewards, Settings).
+## The selected character stands cardless in the scene on wide screens, with a small
+## speech bubble above it, and below the menu on short or portrait ones, which collapse
+## into one scrollable column instead of being squeezed. Journey progress is shown
+## exactly once (the XP block in the profile card).
 ##
 ## EVERY number on this screen is read from GameState at _ready(). Nothing is hardcoded and
 ## nothing is invented: a fresh save therefore shows Level 1, an empty experience bar,
@@ -56,6 +55,15 @@ const COLOR_TASK_EDGE: Color = Color(0.502, 0.788, 0.910, 0.70)
 const COLOR_SUCCESS_GREEN: Color = Color(0.184, 0.561, 0.275)
 const COLOR_CORAL: Color = Color(0.910, 0.365, 0.322)
 
+## Pastel tile fills for the 2x2 secondary menu (mobile-first redesign): golden Daily
+## Task, sky-blue My Progress, pink My Rewards, lavender Settings. Dark-brown ink and
+## edge stay shared so every tile reads at Grade 3 sizes over the village.
+const COLOR_TILE_DAILY: Color = Color(0.988, 0.890, 0.631)
+const COLOR_TILE_PROGRESS: Color = Color(0.749, 0.890, 0.969)
+const COLOR_TILE_REWARD: Color = Color(0.984, 0.827, 0.878)
+const COLOR_TILE_SETTINGS: Color = Color(0.867, 0.839, 0.961)
+const COLOR_TILE_EDGE: Color = Color(0.40, 0.28, 0.16, 0.55)
+
 ## My Rewards palette. The collection is part of the same dashboard family as the cards
 ## above it, so it borrows the hub's cream, brown edge and muted ink; the gold band and the
 ## pale green completed rows are the only additions, and both are tints of approved hues
@@ -91,6 +99,9 @@ var _backdrop_art: TextureRect = null
 var _world_backdrop: Node3D = null
 ## Off-screen viewport holding the showcase figure's little 3D scene.
 var _character_viewport: SubViewport = null
+## Change-guarded update state for the two small hub viewports above: while a modal
+## overlay covers the hub they switch to UPDATE_DISABLED. See _set_hub_viewports_active.
+var _hub_viewports_active: bool = true
 var _rewards_overlay: Control = null
 ## Live references so the popup always shows the saved state at the moment it is opened,
 ## even though it is built once with the hub. Each entry: id / row / icon / status /
@@ -103,11 +114,16 @@ var _loading_overlay: Control = null
 var _loading_bar: ProgressBar = null
 var _loading_status: Label = null
 var _loading_percent: Label = null
+## Windowed builds defer the heavy avatar/backdrop construction past the first
+## painted frame (see _ready); headless tests keep the synchronous path.
+var _defer_heavy_builds: bool = false
+var _portrait_char_id: String = "boy"
 
 
 func _ready() -> void:
 	UIKit.fill(self)
 	UIKit.begin_for(self)
+	_defer_heavy_builds = DisplayServer.get_name() != "headless" and not Engine.is_editor_hint()
 	add_child(_build_backdrop())
 
 	if not GameState.has_profile():
@@ -175,8 +191,14 @@ func _ready() -> void:
 	SceneRouter.scene_change_failed.connect(_on_scene_change_failed)
 	_refresh_profile()
 	_animate_in()
+	if _defer_heavy_builds:
+		# Avatar models build on later frames so the hub itself paints first;
+		# building them inside _ready froze the previous screen on Android.
+		_build_portrait_avatar()
+		_build_showcase_avatar()
 	_schedule_village_prewarm()
 	_start_village_backdrop()
+	print("[WQ-PERF] stage=playerhub_ready t_ms=%d" % Time.get_ticks_msec())
 
 
 ## The real 3D village behind everything, with the school illustration kept as a dormant
@@ -230,9 +252,35 @@ func _start_village_backdrop() -> void:
 		# cost to every layout test that instantiates this screen.
 		_show_backdrop_fallback()
 		return
-	if _build_village_backdrop():
-		return
+	# Windowed: show the illustrated fallback behind the freshly painted hub and
+	# build the live village backdrop on later frames. Building it synchronously
+	# here froze the previous screen (CharacterSelect) for the whole build on
+	# low-end Android — the tap appeared to do nothing.
 	_show_backdrop_fallback()
+	call_deferred("_build_backdrop_deferred")
+
+
+func _build_backdrop_deferred() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	# Let the threaded village prewarm (started in _ready) finish instead of
+	# paying a synchronous ResourceLoader.load() on the main thread here: that
+	# load froze the hub for seconds on low-end Android while it raced the
+	# prewarm and lost. The illustrated fallback stays visible meanwhile, and
+	# the wait ends immediately if the prewarm fails or was never started, so
+	# the synchronous path below remains the fallback either way.
+	var waited: int = 0
+	while waited < 600 and not SceneRouter.is_scene_prewarmed(MAP_SCENE) \
+			and SceneRouter.is_prewarm_in_progress(MAP_SCENE):
+		await get_tree().process_frame
+		waited += 1
+		if not is_inside_tree():
+			return
+	if _build_village_backdrop():
+		if _backdrop_art != null and is_instance_valid(_backdrop_art):
+			_backdrop_art.visible = false
 
 
 ## Reveals the illustrated fallback at full opacity. Only reached when the live world could
@@ -289,14 +337,14 @@ func _build_header() -> Control:
 	var card: PanelContainer = PanelContainer.new()
 	card.name = "HeaderCard"
 	card.add_theme_stylebox_override("panel", _card_box(
-		COLOR_CARD, 20.0, 14.0, 6.0, 0.16))
+		COLOR_CARD, 20.0, 14.0, 8.0, 0.16))
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UIKit.px(12.0)))
 	card.add_child(row)
 
-	var home_size: float = maxf(UIKit.px(60.0), MIN_TOUCH_SCALED)
+	var home_size: float = maxf(UIKit.px(64.0), MIN_TOUCH_SCALED)
 	row.add_child(_build_home_button(home_size))
 
 	var text: VBoxContainer = VBoxContainer.new()
@@ -435,7 +483,7 @@ func _build_profile_panel() -> Control:
 		COLOR_CARD, 22.0, 18.0, 10.0, 0.15))
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	panel.custom_minimum_size = Vector2(0.0, UIKit.px(128.0))
+	panel.custom_minimum_size = Vector2(0.0, UIKit.px(112.0))
 
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UIKit.px(14.0)))
@@ -501,7 +549,7 @@ func _build_portrait() -> Control:
 	var slot: Control = Control.new()
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var diameter: Vector2 = Vector2(UIKit.px(86.0), UIKit.px(86.0))
+	var diameter: Vector2 = Vector2(UIKit.px(76.0), UIKit.px(76.0))
 	slot.custom_minimum_size = diameter
 
 	var frame: TextureRect = ArtLibrary.sprite(ArtLibrary.UI_AVATAR_FRAME, diameter)
@@ -553,16 +601,36 @@ func _build_portrait() -> Control:
 	var char_id: String = GameState.character_id.strip_edges()
 	if char_id.is_empty():
 		char_id = "boy"
+	if _defer_heavy_builds:
+		_portrait_char_id = char_id
+	else:
+		var avatar: Player3D = Player3D.new()
+		VillageWorld.configure_avatar(avatar, char_id)
+		avatar.control_enabled = false
+		avatar.face_movement = false
+		avatar.simulate_physics = false
+		avatar.analyze_gait = false
+		viewport.add_child(avatar)
+		avatar.position = Vector3.ZERO
+		avatar.rotation.y = 0.0
+	return slot
+
+
+## Deferred portrait avatar (windowed only): the model build runs after the hub's
+## first frame instead of inside _ready's synchronous chain.
+func _build_portrait_avatar() -> void:
+	await get_tree().process_frame
+	if not is_inside_tree() or _profile_viewport == null or not is_instance_valid(_profile_viewport):
+		return
 	var avatar: Player3D = Player3D.new()
-	VillageWorld.configure_avatar(avatar, char_id)
+	VillageWorld.configure_avatar(avatar, _portrait_char_id)
 	avatar.control_enabled = false
 	avatar.face_movement = false
 	avatar.simulate_physics = false
 	avatar.analyze_gait = false
-	viewport.add_child(avatar)
+	_profile_viewport.add_child(avatar)
 	avatar.position = Vector3.ZERO
 	avatar.rotation.y = 0.0
-	return slot
 
 
 ## Green level pill. The number is filled by _refresh_profile() from GameState.level.
@@ -612,7 +680,7 @@ func _counter_chip(icon: Texture2D, kind: String) -> PanelContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UIKit.px(5.0)))
 	chip.add_child(row)
-	row.add_child(ArtLibrary.sprite(icon, Vector2(UIKit.px(18.0), UIKit.px(18.0))))
+	row.add_child(ArtLibrary.sprite(icon, Vector2(UIKit.px(20.0), UIKit.px(20.0))))
 
 	var value: Label = UIKit.display_label("0", 14, UITheme.COLOR_TEXT_DARK)
 	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -632,7 +700,7 @@ func _build_xp_bar() -> Control:
 	track_box.border_color = UITheme.COLOR_WOOD_DARK
 	track_box.set_corner_radius_all(int(UIKit.px(8.0)))
 	track.add_theme_stylebox_override("panel", track_box)
-	track.custom_minimum_size = Vector2(0.0, UIKit.px(15.0))
+	track.custom_minimum_size = Vector2(0.0, UIKit.px(18.0))
 	track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	track.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -668,58 +736,66 @@ func _build_menu_panel(expand_vertical: bool) -> Control:
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", int(UIKit.px(6.0)))
+	box.add_theme_constant_override("separation", int(UIKit.px(16.0)))
 	panel.add_child(box)
 
-	var kicker: Label = UIKit.display_label("MENU", 12, COLOR_MUTED)
-	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	box.add_child(kicker)
+	# One obvious first action: the full-width green hero. The whole card is the
+	# button, wired to the same village flow as before (_goto -> _open_village).
+	box.add_child(_menu_row("AdventureMapButton", "PLAY",
+		_journey_line(),
+		ArtLibrary.UI_ICON_MAP, _goto.bind(MAP_SCENE), true))
 
-	var next_text: String = _mission_subtitle_text()
-	box.add_child(_menu_row("AdventureMapButton", "ADVENTURE MAP",
-		next_text, ArtLibrary.UI_ICON_MAP, _goto.bind(MAP_SCENE), true))
+	# The four secondary destinations in a 2x2 grid of equal pastel tiles. Same
+	# node names and the same callbacks the old rows used; only the layout and
+	# surfaces changed, so no destination can be lost in the redesign.
+	var top_row: HBoxContainer = HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", int(UIKit.px(16.0)))
+	top_row.add_child(_menu_tile("DailyTaskButton", "DAILY TASK",
+		_daily_status_text(), ArtLibrary.UI_ICON_TASK, _open_daily_warmup,
+		COLOR_TILE_DAILY))
+	top_row.add_child(_menu_tile("ProgressButton", "MY PROGRESS", "",
+		ArtLibrary.UI_ICON_PROGRESS, _goto.bind(PROGRESS_SCENE),
+		COLOR_TILE_PROGRESS))
+	box.add_child(top_row)
 
-	var daily_subtitle: String = _daily_status_text()
-	box.add_child(_menu_row("DailyTaskButton", "DAILY TASK",
-		daily_subtitle, ArtLibrary.UI_ICON_TASK, _open_daily_warmup, false))
-
-	box.add_child(_menu_row("ProgressButton", "MY PROGRESS", "",
-		ArtLibrary.UI_ICON_PROGRESS, _goto.bind(PROGRESS_SCENE), false))
-
-	box.add_child(_menu_row("RewardsButton", "MY REWARDS", "",
-		ArtLibrary.UI_ICON_REWARD, _toggle_rewards, false))
-
-	box.add_child(_menu_row("SettingsButton", "SETTINGS", "",
-		ArtLibrary.UI_ICON_SETTINGS, _goto.bind(SETTINGS_SCENE), false))
+	var bottom_row: HBoxContainer = HBoxContainer.new()
+	bottom_row.add_theme_constant_override("separation", int(UIKit.px(16.0)))
+	bottom_row.add_child(_menu_tile("RewardsButton", "MY REWARDS", "",
+		ArtLibrary.UI_ICON_REWARD, _toggle_rewards, COLOR_TILE_REWARD))
+	bottom_row.add_child(_menu_tile("SettingsButton", "SETTINGS", "",
+		ArtLibrary.UI_ICON_SETTINGS, _goto.bind(SETTINGS_SCENE),
+		COLOR_TILE_SETTINGS))
+	box.add_child(bottom_row)
 
 	return panel
 
 
-## One consistent horizontal navigation row: icon on the left, title (and optional
-## subtitle) in the middle, chevron on the right. Primary rows get the green accent.
+## The hero action card: a tall horizontal button with a large map icon on the left,
+## the PLAY title and its one dynamic location line in the middle, and a chevron on
+## the right. This is the first control a child should notice, so it is the only card
+## at full menu width and the only green one. `primary` is kept in the signature
+## for the existing call site; the hero is now its only caller. Title and location
+## line are vertically centred as one block inside the unchanged card height.
 func _menu_row(button_name: String, title: String, subtitle: String,
 		icon: Texture2D, action: Callable, primary: bool) -> Button:
 	var button: Button = Button.new()
 	button.name = button_name
-	button.custom_minimum_size = Vector2(0.0, maxf(UIKit.px(58.0), MIN_TOUCH_SCALED))
+	button.custom_minimum_size = Vector2(0.0, maxf(UIKit.px(138.0), MIN_TOUCH_SCALED))
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_ALL
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	if primary:
-		_apply_hub_button_styles(button, "primary")
-	else:
-		_apply_hub_button_styles(button, "secondary")
+	_apply_card_styles(button, UITheme.COLOR_GREEN_PRIMARY, 22.0)
 
 	var row: HBoxContainer = HBoxContainer.new()
 	UIKit.full_rect(row)
-	row.offset_left = UIKit.px(10.0)
-	row.offset_right = -UIKit.px(10.0)
+	row.offset_left = UIKit.px(16.0)
+	row.offset_right = -UIKit.px(16.0)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", int(UIKit.px(10.0)))
+	row.add_theme_constant_override("separation", int(UIKit.px(14.0)))
 	button.add_child(row)
 
-	var glyph_size: float = maxf(UIKit.px(26.0), 18.0)
+	var glyph_size: float = maxf(UIKit.px(52.0), 18.0)
 	var glyph: TextureRect = ArtLibrary.sprite(icon, Vector2(glyph_size, glyph_size))
 	glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(glyph)
@@ -727,39 +803,128 @@ func _menu_row(button_name: String, title: String, subtitle: String,
 	var text_col: VBoxContainer = VBoxContainer.new()
 	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	text_col.add_theme_constant_override("separation", 0)
+	text_col.add_theme_constant_override("separation", int(UIKit.px(2.0)))
 	row.add_child(text_col)
 
-	var label: Label = UIKit.display_label(title, 17, UITheme.COLOR_TEXT_LIGHT if primary else UITheme.COLOR_TEXT_DARK)
+	var label: Label = UIKit.display_label(title, 32, UITheme.COLOR_TEXT_LIGHT)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	if primary:
-		label.add_theme_color_override("font_outline_color", Color(0.12, 0.30, 0.14))
-		label.add_theme_constant_override("outline_size", 2)
+	label.clip_text = true
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.add_theme_color_override("font_outline_color", Color(0.12, 0.30, 0.14))
+	label.add_theme_constant_override("outline_size", 2)
 	text_col.add_child(label)
 	if not subtitle.is_empty():
-		var sub: Label = UIKit.body_medium_label(subtitle, 12, true)
+		var sub: Label = UIKit.body_medium_label(subtitle, 16, true)
 		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		sub.add_theme_color_override("font_color", UITheme.COLOR_TEXT_LIGHT if primary else COLOR_MUTED)
+		sub.add_theme_color_override("font_color", UITheme.COLOR_TEXT_LIGHT)
+		sub.clip_text = true
+		sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		text_col.add_child(sub)
 
-	var chevron: Label = UIKit.display_label(">", 20, UITheme.COLOR_TEXT_LIGHT if primary else COLOR_MUTED)
+	var chevron: Label = UIKit.display_label(">", 20, UITheme.COLOR_TEXT_LIGHT)
 	chevron.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(chevron)
 
 	button.pressed.connect(action)
-	PressFeedback.attach(button, int(UIKit.px(18.0)))
+	PressFeedback.attach(button, int(UIKit.px(22.0)))
 	return button
 
 
-func _mission_subtitle_text() -> String:
-	var mission_id: String = GameState.current_mission_id()
-	if GameState.is_journey_complete():
-		return "Journey complete - well done!"
-	var progression: ProgressionService = GameState.progression()
-	var entry: Location = progression.find(mission_id) if progression != null else null
-	if entry != null:
-		return "Continue: %s" % entry.display_name
-	return "Continue your adventure"
+## One secondary destination tile: icon over title (and the Daily status line when
+## there is one), centred in a tall pastel card. The whole card is the button;
+## every decorative child ignores the mouse so a tap anywhere lands on it.
+func _menu_tile(button_name: String, title: String, subtitle: String,
+		icon: Texture2D, action: Callable, fill: Color) -> Button:
+	var button: Button = Button.new()
+	button.name = button_name
+	button.custom_minimum_size = Vector2(0.0, maxf(UIKit.px(110.0), MIN_TOUCH_SCALED))
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	button.focus_mode = Control.FOCUS_ALL
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_apply_card_styles(button, fill, 20.0)
+
+	var stack: VBoxContainer = VBoxContainer.new()
+	UIKit.full_rect(stack)
+	stack.offset_left = UIKit.px(10.0)
+	stack.offset_right = -UIKit.px(10.0)
+	stack.offset_top = UIKit.px(8.0)
+	stack.offset_bottom = -UIKit.px(8.0)
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.add_theme_constant_override("separation", int(UIKit.px(4.0)))
+	button.add_child(stack)
+
+	var glyph_size: float = maxf(UIKit.px(42.0), 18.0)
+	var glyph: TextureRect = ArtLibrary.sprite(icon, Vector2(glyph_size, glyph_size))
+	glyph.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stack.add_child(glyph)
+
+	var label: Label = UIKit.display_label(title, 20, UITheme.COLOR_TEXT_DARK)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.clip_text = true
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stack.add_child(label)
+
+	if not subtitle.is_empty():
+		var sub: Label = UIKit.body_medium_label(subtitle, 12, true)
+		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sub.add_theme_color_override("font_color", COLOR_MUTED)
+		sub.clip_text = true
+		sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stack.add_child(sub)
+
+	button.pressed.connect(action)
+	PressFeedback.attach(button, int(UIKit.px(20.0)))
+	return button
+
+
+## Button states for the hero and tile cards, built locally so the shared hub
+## styles (and every other screen using them) stay untouched. Hover lightens and
+## pressed darkens with a smaller shadow; focus gets a thicker dark edge instead
+## of the invisible empty focus box the text rows used.
+func _apply_card_styles(button: Button, fill: Color, radius: float) -> void:
+	var normal: StyleBoxFlat = StyleBoxFlat.new()
+	normal.bg_color = fill
+	normal.set_border_width_all(2)
+	normal.border_color = COLOR_TILE_EDGE
+	normal.set_corner_radius_all(int(UIKit.px(radius)))
+	normal.content_margin_left = UIKit.px(14.0)
+	normal.content_margin_right = UIKit.px(14.0)
+	normal.content_margin_top = UIKit.px(10.0)
+	normal.content_margin_bottom = UIKit.px(10.0)
+	normal.shadow_color = Color(0.12, 0.08, 0.04, 0.18)
+	normal.shadow_size = int(UIKit.px(6.0))
+	normal.shadow_offset = Vector2(0.0, UIKit.px(3.0))
+
+	var hover: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+	hover.bg_color = fill.lightened(0.06)
+	hover.shadow_size = int(UIKit.px(8.0))
+	hover.shadow_offset = Vector2(0.0, UIKit.px(4.0))
+
+	var pressed: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = fill.darkened(0.10)
+	pressed.shadow_size = int(UIKit.px(3.0))
+	pressed.shadow_offset = Vector2(0.0, UIKit.px(1.0))
+
+	var disabled: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+	disabled.bg_color = fill.lerp(Color(0.85, 0.82, 0.75), 0.55)
+	disabled.shadow_size = 0
+	disabled.shadow_offset = Vector2.ZERO
+
+	var focus: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
+	focus.set_border_width_all(3)
+	focus.border_color = Color(0.224, 0.153, 0.098, 0.90)
+
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("hover_pressed", pressed.duplicate())
+	button.add_theme_stylebox_override("disabled", disabled)
+	button.add_theme_stylebox_override("focus", focus)
 
 
 func _daily_status_text() -> String:
@@ -771,6 +936,26 @@ func _daily_status_text() -> String:
 	if GameState.daily_requires_main(target) and not GameState.word_trail_completed(target):
 		return "Finish the mission to unlock"
 	return "Tap to play"
+
+
+## The hero's one dynamic line, from the same progression reads the rest of the
+## hub uses -- never a hardcoded destination. The completion message appears only
+## when GameState.is_journey_complete() is genuinely true (final place finished);
+## an empty current mission alone never implies completion. While the journey
+## runs, the line names the real next place. Missing progression data degrades to
+## no line at all, never to an invented place or an unearned completion claim.
+func _journey_line() -> String:
+	if GameState.is_journey_complete():
+		return "ALL SESSIONS COMPLETED!"
+	var progression: ProgressionService = GameState.progression()
+	if progression == null:
+		return ""
+	var mission_id: String = GameState.current_mission_id()
+	if not mission_id.is_empty():
+		var entry: Location = progression.find(mission_id)
+		if entry != null:
+			return "Next destination: %s" % entry.display_name
+	return ""
 
 
 ## Shared dashboard surface: warm cream, one 2px contour, one consistent rounded corner and
@@ -1151,6 +1336,36 @@ func _build_showcase() -> Control:
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(stack)
 
+	# The speech bubble sits ABOVE the figure in the stack, never over it, so it
+	# can invite the learner in without covering the character's face.
+	var bubble: PanelContainer = PanelContainer.new()
+	bubble.name = "SpeechBubble"
+	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bubble.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var bubble_box: StyleBoxFlat = StyleBoxFlat.new()
+	bubble_box.bg_color = Color(1.0, 0.985, 0.950)
+	bubble_box.set_border_width_all(2)
+	bubble_box.border_color = COLOR_CARD_EDGE
+	bubble_box.set_corner_radius_all(int(UIKit.px(18.0)))
+	bubble_box.content_margin_left = UIKit.px(16.0)
+	bubble_box.content_margin_right = UIKit.px(16.0)
+	bubble_box.content_margin_top = UIKit.px(10.0)
+	bubble_box.content_margin_bottom = UIKit.px(10.0)
+	bubble_box.shadow_color = Color(0.12, 0.08, 0.04, 0.16)
+	bubble_box.shadow_size = int(UIKit.px(5.0))
+	bubble_box.shadow_offset = Vector2(0.0, UIKit.px(2.0))
+	bubble.add_theme_stylebox_override("panel", bubble_box)
+	stack.add_child(bubble)
+
+	var hint: Label = UIKit.body_medium_label(
+		"Explore the village and find new words!", 16)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DARK)
+	hint.custom_minimum_size = Vector2(UIKit.px(260.0), 0.0)
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bubble.add_child(hint)
+
 	_showcase_figure = TextureRect.new()
 	_showcase_figure.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_showcase_figure.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1159,12 +1374,6 @@ func _build_showcase() -> Control:
 	_showcase_figure.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.add_child(_showcase_figure)
 	_build_character_stage()
-
-	var hint: Label = UIKit.body_medium_label(
-		"Explore the village and find new words!", 16)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stack.add_child(hint)
 	return stage
 
 
@@ -1214,15 +1423,40 @@ func _build_character_stage() -> void:
 	camera.current = true
 	viewport.add_child(camera)
 
+	if not _defer_heavy_builds:
+		# Synchronous path (headless tests): build the figure now.
+		# Display figure, not a learner-controlled one: it idles in place exactly as the village's
+		# NPCs do -- no steering, no gravity, no gait analysis -- so the idle clip keeps looping.
+		var avatar: Player3D = Player3D.new()
+		VillageWorld.configure_avatar(avatar, GameState.character_id)
+		avatar.control_enabled = false
+		avatar.face_movement = false
+		avatar.simulate_physics = false
+		avatar.analyze_gait = false
+		viewport.add_child(avatar)
+		avatar.position = Vector3.ZERO
+		avatar.rotation.y = 0.0
+	_layout_character_stage()
+
+
+## Deferred showcase figure (windowed only): model build after the hub paints.
+## Waits until two frame increments have passed — one more than the portrait's
+## single yielded frame — so the two synchronous avatar builds never land in the
+## same heavy frame (Phase 15A H2). A plain second `await process_frame` is not
+## enough: back-to-back awaits can both resume inside one frame emission.
+func _build_showcase_avatar() -> void:
+	var target_frame: int = Engine.get_process_frames() + 2
+	while Engine.get_process_frames() < target_frame:
+		await get_tree().process_frame
+	if not is_inside_tree() or _character_viewport == null or not is_instance_valid(_character_viewport):
+		return
 	var avatar: Player3D = Player3D.new()
 	VillageWorld.configure_avatar(avatar, GameState.character_id)
-	# Display figure, not a learner-controlled one: it idles in place exactly as the village's
-	# NPCs do -- no steering, no gravity, no gait analysis -- so the idle clip keeps looping.
 	avatar.control_enabled = false
 	avatar.face_movement = false
 	avatar.simulate_physics = false
 	avatar.analyze_gait = false
-	viewport.add_child(avatar)
+	_character_viewport.add_child(avatar)
 	avatar.position = Vector3.ZERO
 	avatar.rotation.y = 0.0
 	_layout_character_stage()
@@ -1712,10 +1946,36 @@ func _on_rewards_scrim_input(event: InputEvent) -> void:
 		_toggle_rewards()
 
 
+## Change-guarded SubViewport update toggle for the hub's two small viewports (profile
+## portrait + character stage). While a modal overlay (rewards or loading) covers the hub
+## those viewports are invisible but would keep rendering their idle figures every frame;
+## disable their updates until the overlay closes. Node processing continues while
+## disabled, so the next drawn frame after reactivation is current; both viewports are
+## idle-animated, so reactivation goes straight back to UPDATE_ALWAYS (never UPDATE_ONCE).
+func _set_hub_viewports_active(active: bool) -> void:
+	if _hub_viewports_active == active:
+		return
+	_hub_viewports_active = active
+	var target: int = SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
+	for viewport: SubViewport in [_profile_viewport, _character_viewport]:
+		if viewport != null and is_instance_valid(viewport):
+			viewport.render_target_update_mode = target
+
+
+## True when no modal overlay is covering the hub's small viewports.
+func _hub_viewports_should_be_active() -> bool:
+	if _rewards_overlay != null and _rewards_overlay.visible:
+		return false
+	if _loading_overlay != null and _loading_overlay.visible:
+		return false
+	return true
+
+
 func _toggle_rewards() -> void:
 	if _rewards_overlay == null:
 		return
 	_rewards_overlay.visible = not _rewards_overlay.visible
+	_set_hub_viewports_active(_hub_viewports_should_be_active())
 	if not _rewards_overlay.visible:
 		return
 	# The hub can be re-entered after a session, but the overlay is built once; refresh on
@@ -1821,17 +2081,21 @@ func _open_village() -> void:
 func _on_village_load_progress(ratio: float) -> void:
 	if _loading_bar == null:
 		return
-	var percent: int = clampi(int(round(ratio * 100.0)), 4, 100)
+	var percent: int = clampi(int(round(ratio * 100.0)), 0, 100)
 	_loading_bar.value = percent
 	if _loading_percent != null:
 		_loading_percent.text = "%d%%" % percent
 	if _loading_status != null:
+		# Stage bands mirror SceneRouter's weights (resources 0-40, activation
+		# to 50, destination build to 90, first frames to 100).
 		if percent >= 100:
 			_loading_status.text = "Opening the gate..."
-		elif percent >= 65:
-			_loading_status.text = "Waking the village..."
+		elif percent >= 85:
+			_loading_status.text = "Finalizing your world..."
+		elif percent >= 40:
+			_loading_status.text = "Preparing your village..."
 		else:
-			_loading_status.text = "Packing your adventure..."
+			_loading_status.text = "Loading game resources..."
 
 
 func _on_scene_change_failed(path: String) -> void:
@@ -1843,6 +2107,7 @@ func _set_loading_visible(is_visible: bool) -> void:
 	if _loading_overlay == null:
 		return
 	_loading_overlay.visible = is_visible
+	_set_hub_viewports_active(_hub_viewports_should_be_active())
 	if not is_visible:
 		return
 	_loading_overlay.move_to_front()

@@ -67,24 +67,23 @@ func _check_gym() -> void:
 	_check_spoken(explore, "gym explore")
 	_check_choice_counts(explore, 3, "gym explore")
 
-	# The source reuses the identical 20 EXPLORE items for SIMULATE; the two sets must match
-	# exactly, spoken word and choice order alike.
+	# The client-supplied Kind Words SIMULATE sequence: 20 fill-in-the-blank items with the
+	# three supplied choices and the exact answer key, preserved in order.
 	var simulate: Array = content.flat_items("step3")
 	_check(simulate.size() == 20, "gym SIMULATE has 20 items (got %d)" % simulate.size())
 	_check_answers(simulate, [
 		"her", "she", "said", "thank", "you", "she", "her", "you", "said", "thank",
 		"her", "she", "you", "thank", "said", "she", "her", "you", "thank", "said",
 	], "gym simulate")
-	_check_spoken(simulate, "gym simulate")
 	_check_choice_counts(simulate, 3, "gym simulate")
-	for index: int in 20:
-		var a: Dictionary = explore[index]
-		var b: Dictionary = simulate[index]
-		_check(_same(str(a.get("spoken", "")), str(b.get("spoken", ""))),
-			"gym item %d: SIMULATE repeats the EXPLORE spoken word" % (index + 1))
-		var a_choices: Array = a.get("choices", [])
-		var b_choices: Array = b.get("choices", [])
-		_check(a_choices == b_choices, "gym item %d: SIMULATE repeats the EXPLORE choice order" % (index + 1))
+	for index: int in simulate.size():
+		var item: Dictionary = simulate[index]
+		_check(str(item.get("kind", "")) == "fill_blank",
+			"gym SIMULATE item %d is fill_blank" % (index + 1))
+		_check(_sentence_has_word(str(item.get("sentence", "")), "___"),
+			"gym SIMULATE item %d has one blank" % (index + 1))
+		_check(not str(item.get("girl_line", "")).strip_edges().is_empty(),
+			"gym SIMULATE item %d has a girl clue" % (index + 1))
 
 	var play: Array = content.flat_items("step4")
 	_check(play.size() == 20, "gym PLAY has 20 items (got %d)" % play.size())
@@ -233,6 +232,23 @@ func _check_spring() -> void:
 			"libuacan explore item %d speaks a target word" % (index + 1))
 		_check(_sentence_has_word(str(item.get("answer", "")), spoken),
 			"libuacan explore item %d answer contains '%s'" % [index + 1, spoken])
+		# Word-boundary-aware: exactly one strip may carry the spoken word, or the
+		# learner would have two defensible answers.
+		var matches: int = 0
+		for choice: Variant in item.get("choices", []):
+			if _sentence_has_word(str(choice), spoken):
+				matches += 1
+		_check(matches == 1,
+			"libuacan explore item %d has exactly one sentence containing '%s' (got %d)"
+			% [index + 1, spoken, matches])
+	var item8: Dictionary = explore[7] if explore.size() > 7 else {}
+	_check(str((item8.get("choices", []) as Array)[0] if not item8.is_empty() else "")
+		== "Our guide said welcome.",
+		"libuacan explore item 8 option A is the revised unambiguous sentence")
+	var item16: Dictionary = explore[15] if explore.size() > 15 else {}
+	_check(str((item16.get("choices", []) as Array)[0] if not item16.is_empty() else "")
+		== "We enjoy our visit.",
+		"libuacan explore item 16 option A is the revised unambiguous sentence")
 	_check_spoken(explore, "libuacan explore")
 	_check_answers(explore, [
 		"We visit the spring.", "The water is blue.", "The path was clean.",
@@ -246,8 +262,7 @@ func _check_spring() -> void:
 		"The visitor said thank you.",
 	], "libuacan explore")
 	_check(content.step("step2").get("content_status", "") == WordTrailContent.STATUS_VERIFIED,
-		"libuacan explore keeps source status (its known ambiguity is only a warning)")
-	_check(content.warnings.size() > 0, "libuacan carries the item-8 ambiguity warning")
+		"libuacan explore keeps source status")
 
 	_check(content.step("step3").get("passage", "") == PURSE_PASSAGE,
 		"The Lost Purse passage is exact")

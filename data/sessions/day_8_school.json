@@ -150,7 +150,91 @@
             }
           ]
         }
-      ]
+      ],
+      "final_challenge": {
+        "title": "Maglambing Word Quest Final Challenge",
+        "story_passage": "At school, Jelian shared her story. They read how she returned the purse. 'We can help,' said Jelian. It is a good choice, and they are proud of her.",
+        "authoring_note": "The 20-item set below was authored for the SIMULATE screen from the source passage, the approved ten review words, and the established Jelian / Lola Nena story. The ten word-hunt items cover every review word exactly once; 'I' is practised in a short word-practice sentence because it does not occur in the passage. The comprehension, sequencing, character-reflection and read-aloud items use only story facts established in earlier sessions. Choice sets and pictures are PENDING TEACHER APPROVAL.",
+        "items": [
+          { "kind": "word_hunt", "word": "they", "label": "they" },
+          { "kind": "word_hunt", "word": "the", "label": "the" },
+          { "kind": "word_hunt", "word": "we", "label": "we" },
+          { "kind": "word_hunt", "word": "can", "label": "can" },
+          { "kind": "word_hunt", "word": "help", "label": "help" },
+          { "kind": "word_hunt", "word": "said", "label": "said" },
+          { "kind": "word_hunt", "word": "it", "label": "it" },
+          { "kind": "word_hunt", "word": "is", "label": "is" },
+          { "kind": "word_hunt", "word": "a", "label": "a" },
+          { "kind": "word_hunt", "word": "I", "practice_text": "I can help my friends at school.", "label": "I" },
+          {
+            "kind": "comprehension", "label": "How Jelian helped",
+            "question": "How did Jelian help at school?",
+            "choices": ["She shared her story and returned the purse.", "She kept the purse.", "She threw the purse away."],
+            "answer": "She shared her story and returned the purse.",
+            "pictures": ["sharing_story", "keeping", "throwing"]
+          },
+          {
+            "kind": "comprehension", "label": "What Jelian found",
+            "question": "What did Jelian find?",
+            "choices": ["A purse", "A ball", "A book"],
+            "answer": "A purse",
+            "pictures": ["purse", "ball", "book"]
+          },
+          {
+            "kind": "comprehension", "label": "Who received the purse",
+            "question": "Who received her purse?",
+            "choices": ["Lola Nena", "Jelian", "The shopkeeper"],
+            "answer": "Lola Nena",
+            "pictures": ["lola", "girl", "shopkeeper"]
+          },
+          {
+            "kind": "comprehension", "label": "Where the story was shared",
+            "question": "Where did Jelian share her story?",
+            "choices": ["At school", "At the market", "At the farm"],
+            "answer": "At school",
+            "pictures": ["school", "market", "farm"]
+          },
+          {
+            "kind": "comprehension", "label": "Why Jelian returned it",
+            "question": "Why did Jelian return the purse?",
+            "choices": ["It was not hers.", "It was heavy.", "She was late."],
+            "answer": "It was not hers.",
+            "pictures": ["returning", "purse", "clock"]
+          },
+          {
+            "kind": "comprehension", "label": "How Jelian showed honesty",
+            "question": "How did Jelian show honesty?",
+            "choices": ["She gave back the purse.", "She hid the purse.", "She kept the purse."],
+            "answer": "She gave back the purse.",
+            "pictures": ["returning", "hiding", "keeping"]
+          },
+          {
+            "kind": "sequence", "label": "Story events",
+            "question": "Arrange the events in the correct order.",
+            "events": [
+              { "id": "A", "text": "Jelian found the purse." },
+              { "id": "B", "text": "Jelian realized it was not hers." },
+              { "id": "C", "text": "Jelian returned it to Lola Nena." }
+            ],
+            "order": ["A", "B", "C"]
+          },
+          {
+            "kind": "reflection", "label": "Was Jelian honest?",
+            "question": "Was Jelian honest when she returned the purse?",
+            "choices": ["Yes, she gave it back.", "No, she kept it.", "No, she hid it."],
+            "answer": "Yes, she gave it back.",
+            "pictures": ["returning", "keeping", "hiding"]
+          },
+          {
+            "kind": "reflection", "label": "What should you do?",
+            "question": "What should you do if you find something that is not yours?",
+            "choices": ["Give it back.", "Keep it.", "Hide it."],
+            "answer": "Give it back.",
+            "pictures": ["returning", "keeping", "hiding"]
+          },
+          { "kind": "read_aloud", "label": "Read aloud" }
+        ]
+      }
     },
     {
       "id": "step4",
@@ -177,7 +261,34 @@
             { "kind": "fill_blank", "sentence": "It ___ a purse.", "choices": ["is", "the", "they"], "answer": "is" }
           ]
         }
-      ]
+      ],
+      "final_quest": {
+        "title": "Maglambing Word Quest Final Challenge",
+        "story_passage": "At school, Jelian shared her story. They read how she returned the purse. 'We can help,' said Jelian. She returned it to Lola Nena. It is a good choice, and they are proud of her.",
+        "authoring_note": "The 20-item PLAY set below was authored for the dedicated Step 4 screen from the source passage, the three source example question types, the approved ten review words, and the established Jelian / Lola Nena story (the same facts step3 final_challenge uses). Stage 1 Listen and Choose (5), Stage 2 Find the Word (5), Stage 3 Complete the Sentence (4), Stage 4 Read the Story (3 chunks of the passage, tap the requested word), Stage 5 Answer the Question (3 comprehension items). Every item carries its target review word so mastery is computed from actual first-attempt responses. Choice sets, new sentences and pictures are PENDING TEACHER APPROVAL. The three source example items in parts above are unchanged.",
+        "items": [
+          { "kind": "listen_choice", "stage": 1, "word": "they", "spoken": "they", "choices": ["they", "help", "can"], "answer": "they" },
+          { "kind": "listen_choice", "stage": 1, "word": "help", "spoken": "help", "choices": ["can", "help", "we"], "answer": "help" },
+          { "kind": "listen_choice", "stage": 1, "word": "I", "spoken": "I", "choices": ["it", "a", "I"], "answer": "I" },
+          { "kind": "listen_choice", "stage": 1, "word": "said", "spoken": "said", "choices": ["said", "they", "is"], "answer": "said" },
+          { "kind": "listen_choice", "stage": 1, "word": "can", "spoken": "can", "choices": ["we", "they", "can"], "answer": "can" },
+          { "kind": "find_word", "stage": 2, "word": "help", "sentence": "We can help keep our school clean.", "answer": "help" },
+          { "kind": "find_word", "stage": 2, "word": "the", "sentence": "I like the storybook at school.", "answer": "the" },
+          { "kind": "find_word", "stage": 2, "word": "is", "sentence": "It is a good place to learn.", "answer": "is" },
+          { "kind": "find_word", "stage": 2, "word": "a", "sentence": "We read a story together.", "answer": "a" },
+          { "kind": "find_word", "stage": 2, "word": "can", "sentence": "I can help my friends at school.", "answer": "can" },
+          { "kind": "fill_blank", "stage": 3, "word": "is", "sentence": "It ___ a good place.", "choices": ["is", "can", "they"], "answer": "is" },
+          { "kind": "fill_blank", "stage": 3, "word": "is", "sentence": "It ___ a purse.", "choices": ["the", "is", "they"], "answer": "is" },
+          { "kind": "fill_blank", "stage": 3, "word": "can", "sentence": "I ___ help my friends.", "choices": ["can", "is", "they"], "answer": "can" },
+          { "kind": "fill_blank", "stage": 3, "word": "we", "sentence": "___ read a story together.", "choices": ["Is", "We", "Can"], "answer": "We" },
+          { "kind": "story_find", "stage": 4, "word": "they", "text": "At school, Jelian shared her story. They read how she returned the purse.", "answer": "they", "picture": "sharing_story" },
+          { "kind": "story_find", "stage": 4, "word": "said", "text": "'We can help,' said Jelian.", "answer": "said", "picture": "girl" },
+          { "kind": "story_find", "stage": 4, "word": "it", "text": "It is a good choice, and they are proud of her.", "answer": "it", "picture": "returning" },
+          { "kind": "question", "stage": 5, "word": "help", "question": "How did Jelian help Lola Nena?", "choices": ["She kept the purse.", "She returned the purse.", "She threw the purse away."], "answer": "She returned the purse.", "pictures": ["keeping", "returning", "throwing"] },
+          { "kind": "question", "stage": 5, "word": "said", "question": "Who said, 'We can help'?", "choices": ["Lola Nena", "Jelian", "The shopkeeper"], "answer": "Jelian", "pictures": ["lola", "girl", "shopkeeper"] },
+          { "kind": "question", "stage": 5, "word": "they", "question": "What did they read about Jelian?", "choices": ["How she returned the purse.", "How she kept a ball.", "How she threw a book away."], "answer": "How she returned the purse.", "pictures": ["returning", "ball", "book"] }
+        ]
+      }
     }
   ]
 }

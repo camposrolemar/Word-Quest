@@ -80,6 +80,14 @@ var _log_sink := GameLogSink.new()
 
 
 func _ready() -> void:
+	# Word Quest (2026-12-11): never run on learner devices. The bridge dial +
+	# per-frame poll + log sink are editor-only tooling; on mobile builds stay
+	# fully dormant (no dial, no process, no log sink).
+	if OS.has_feature("mobile"):
+		set_process(false)
+		set_physics_process(false)
+		set_process_input(false)
+		return
 	# Duplicate-autoload guard (v1.9.1; found by the rpg-village heavy-game test): a project
 	# upgraded across the godot_mcp->beckett rename can carry TWO autoload entries pointing
 	# at this same script. Both twins would dial the bridge with the same valid session

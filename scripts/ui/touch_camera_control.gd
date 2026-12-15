@@ -16,8 +16,20 @@ extends Control
 ## Desktop QA uses the right mouse button. The movement pad's left-button hold is untouched,
 ## and right-click has no other meaning in the village. On Android the mouse branch is off,
 ## exactly as it is in the pad, because Android emulates a mouse from the first touch.
+##
+## Zoom shares this control: the mouse wheel on desktop, and a two-finger pinch on touch
+## (both fingers must start in the look area; a finger on the pad or a button never joins
+## a pinch). The wheel needs no button held and never rotates the camera — the cursor is
+## never captured, so it stays visible at all times, held or not.
 
 signal look(delta: Vector2)
+## Multiplicative zoom step: < 1 zooms in, > 1 zooms out. Emitted by the mouse wheel
+## (desktop) and by a two-finger pinch (touch). The rig owns the limits and smoothing.
+signal zoom(factor: float)
+
+## Arm-scale change per mouse-wheel notch. 0.90 keeps one notch a readable step without
+## making the full travel take a dozen scrolls.
+const WHEEL_ZOOM_FACTOR: float = 0.90
 
 ## Fraction of the control's width, measured from the right edge, where a touch may start.
 @export_range(0.25, 1.0, 0.01) var touch_width_fraction: float = 0.5
@@ -29,6 +41,19 @@ var input_enabled: bool = true
 
 var _active_touch: int = -1
 var _mouse_dragging: bool = false
+## Latest known position of the look finger, so a pinch can start from where the first
+## finger actually is rather than from its touchdown point.
+var _active_position: Vector2 = Vector2.ZERO
+## Two-finger pinch (touch only): the look finger plus a second finger that also started
+## in the look area. While both are down, their distance change drives `zoom` and look
+## rotation is suppressed, so a pinch never also spins the camera. Lifting either finger
+## ends the pinch and the survivor resumes as the look finger — no jump, because the
+## survivor's next drag is measured from its own motion, as a normal drag is.
+var _pinch_index_a: int = -1
+var _pinch_index_b: int = -1
+var _pinch_position_a: Vector2 = Vector2.ZERO
+var _pinch_position_b: Vector2 = Vector2.ZERO
+var _pinch_distance: float = 0.0
 
 
 func _init() -> void:
@@ -65,26 +90,76 @@ func _input(event: InputEvent) -> void:
 func release_all() -> void:
 	_active_touch = -1
 	_mouse_dragging = false
+	_pinch_index_a = -1
+	_pinch_index_b = -1
+	_pinch_distance = 0.0
 
 
 func _handle_touch(event: InputEventScreenTouch) -> void:
 	if event.pressed:
-		# One look finger only. A second finger already on the movement pad is expected; a
-		# second finger in the look area would otherwise fight the first for the same orbit.
-		if _active_touch == -1 and _can_start_touch(event.position):
-			_active_touch = event.index
+		if _active_touch == -1:
+			if _can_start_touch(event.position):
+				_active_touch = event.index
+				_active_position = event.position
+			return
+		# A second finger landing in the look area starts a pinch with the look finger.
+		# A second finger anywhere else (the movement pad, a button) is untouched, and
+		# the look drag carries on exactly as before.
+		if _pinch_index_b == -1 and _can_start_touch(event.position):
+			_pinch_index_a = _active_touch
+			_pinch_index_b = event.index
+			_pinch_position_a = _active_position
+			_pinch_position_b = event.position
+			_pinch_distance = _pinch_position_a.distance_to(_pinch_position_b)
+			if _pinch_distance < 1.0:
+				_pinch_index_a = -1
+				_pinch_index_b = -1
+				_pinch_distance = 0.0
+		return
+	if _pinch_index_b != -1 and (event.index == _pinch_index_a or event.index == _pinch_index_b):
+		# Pinch ends: the finger still down becomes the look finger, so its next drag
+		# rotates from its own motion with no positional jump.
+		if event.index == _pinch_index_a:
+			_active_touch = _pinch_index_b
+			_active_position = _pinch_position_b
+		else:
+			_active_touch = _pinch_index_a
+			_active_position = _pinch_position_a
+		_pinch_index_a = -1
+		_pinch_index_b = -1
+		_pinch_distance = 0.0
 		return
 	if event.index == _active_touch:
 		_active_touch = -1
 
 
 func _handle_drag(event: InputEventScreenDrag) -> void:
+	if _pinch_index_b != -1:
+		if event.index == _pinch_index_a:
+			_pinch_position_a = event.position
+		elif event.index == _pinch_index_b:
+			_pinch_position_b = event.position
+		else:
+			return
+		var new_distance: float = _pinch_position_a.distance_to(_pinch_position_b)
+		if _pinch_distance > 0.001 and new_distance > 0.001:
+			# Fingers apart (new > old) must zoom in (factor < 1), so invert the ratio.
+			zoom.emit(_pinch_distance / new_distance)
+		_pinch_distance = new_distance
+		return
 	if event.index != _active_touch:
 		return
+	_active_position = event.position
 	look.emit(event.relative)
 
 
 func _handle_mouse_button(event: InputEventMouseButton) -> void:
+	if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+		zoom.emit(pow(WHEEL_ZOOM_FACTOR, event.factor))
+		return
+	if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+		zoom.emit(pow(1.0 / WHEEL_ZOOM_FACTOR, event.factor))
+		return
 	if event.button_index != MOUSE_BUTTON_RIGHT:
 		return
 	if event.pressed:

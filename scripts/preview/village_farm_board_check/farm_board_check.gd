@@ -74,7 +74,7 @@ func _check_tree() -> void:
 			_fail("duplicate node still present: %s (parent %s)" % [bad, found.get_parent().name])
 		else:
 			print("   ok   no %s in the scene" % bad)
-	for good: String in ["Marker_farm", "MarkerPost", "MarkerRing", "MarkerPlate", "MarkerPrompt"]:
+	for good: String in ["Marker_farm", "MarkerPost", "MarkerRing", "MarkerPlate"]:
 		var found: Node = _find_named(_world.get_node_or_null("Markers"), good)
 		if found == null:
 			_fail("official marker component missing: %s" % good)

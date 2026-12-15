@@ -1,7 +1,9 @@
 extends Node
 ## DIAGNOSTIC TOOL - captures the real Session 2 ROAD Activity 4 PLAY states from a live window.
 ## Run: Godot.exe --path C:\Maglambing-Word-Quest --resolution 1280x720 --windowed \
-##          scenes/tools/capture_safe_road_play.tscn [-- --out=<dir>]
+##          res://scenes/tools/capture_safe_road_play.tscn \
+##          -- --test-save-dir=user://__test_saves__/capture_safe_road_play/local [--out=<dir>]
+## Save isolation is mandatory: without the argument the run is write-locked.
 ##
 ## The capture plays the activity for real: every item must be answered correctly before
 ## NEXT is available, so the completion screenshot uses the same authoritative per-item
@@ -30,7 +32,7 @@ func _ready() -> void:
 
 	_screen = (load(SCREEN) as PackedScene).instantiate() as Control
 	get_tree().root.add_child(_screen)
-	await _settle(20)
+	await _settle(45)
 	await _shot("01_introduction")
 
 	_press("StartButton")
@@ -45,26 +47,40 @@ func _ready() -> void:
 	await _shot("04_part1_correct")
 
 	# Finish Part 1 honestly, one answered item at a time.
+	var mid_part1_shot: bool = false
 	while str(_screen.get("phase")) == "part1":
 		_next()
 		if str(_screen.get("phase")) == "part1":
+			if int(_screen.get("item_index")) == 4 and not mid_part1_shot:
+				mid_part1_shot = true
+				await _settle(6)
+				await _shot("05_part1_mid_item5")
 			_answer_current()
 	await _settle(6)
-	await _shot("05_part2_initial")
+	await _shot("06_part2_initial")
 	# Item 11 asks for "we": a wrong word card first, then the correct one.
 	_press("Choice_help")
 	await _settle(6)
-	await _shot("06_part2_incorrect")
+	await _shot("07_part2_incorrect")
 	_press("Choice_we")
 	await _settle(6)
-	await _shot("07_part2_correct")
+	await _shot("08_part2_correct")
 
+	var mid_part2_shot: bool = false
 	while not bool(_screen.get("completed")):
 		_next()
 		if not bool(_screen.get("completed")):
+			if int(_screen.get("item_index")) == 14 and not mid_part2_shot:
+				mid_part2_shot = true
+				await _settle(6)
+				await _shot("09_part2_mid_item15")
 			_answer_current()
 	await _settle(8)
-	await _shot("08_completion")
+	await _shot("10_completion")
+
+	_press("ReviewWordsButton")
+	await _settle(8)
+	await _shot("11_review")
 
 	print("CAPTURE DONE - %d screenshot(s)" % _shots)
 	if not _save.finish():
@@ -90,7 +106,7 @@ func _answer_current() -> void:
 
 func _next() -> void:
 	var next: Button = _screen.find_child("NextButton", true, false) as Button
-	if next == null or not next.visible:
+	if next == null or not next.visible or next.disabled:
 		push_warning("capture: NEXT was not available")
 		return
 	next.pressed.emit()

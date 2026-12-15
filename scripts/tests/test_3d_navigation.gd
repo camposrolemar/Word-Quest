@@ -244,12 +244,11 @@ func _test_overlay_round_trip() -> void:
 				_check(overlay.is_open(), "an in-hub activity stays inside the overlay")
 				_check(GameState.attempts_for("home") == attempts_before,
 					"opening an activity records no attempt")
-				# Word Corner Play's mid-activity exit is its HOME header button
+				# Word Corner Play's mid-activity exit is its BACK header button
 				# (the same _on_home_pressed exit as the completion panel's
-				# BACK TO ACTIVITY HUB button); the old in-hub hunt's "BACK"
-				# label was retired when the dedicated screen replaced it.
-				var back_to_hub: Button = _find_button(overlay, "HOME", true)
-				_check(back_to_hub != null, "the activity offers HOME back to the hub")
+				# BACK TO ACTIVITY HUB button), upper-left in the top row.
+				var back_to_hub: Button = _find_button(overlay, "BACK", true)
+				_check(back_to_hub != null, "the activity offers BACK to the hub")
 				if back_to_hub != null:
 					back_to_hub.pressed.emit()
 					await _frames(3)
@@ -358,8 +357,8 @@ func _open_home_hunt(overlay: ActivityOverlay3D) -> bool:
 	await _frames(3)
 	var screen: Control = _hosted_screen(overlay)
 	var seen: String = _collect_text(screen) if screen != null else ""
-	_check(seen.contains("HOME WORD HUNT"), "the Home Word Hunt activity is on screen")
-	return seen.contains("HOME WORD HUNT")
+	_check(seen.contains("JELIAN'S WORD CORNER"), "the Jelian's Word Corner activity is on screen")
+	return seen.contains("JELIAN'S WORD CORNER")
 
 
 ## The Control the overlay is currently showing, or null.

@@ -25,6 +25,45 @@ Files:
   sentence_it_is_a_book.mp3     -> "It is a book."
 Voice: Joanna (en-US).
 
+SIMULATE VOICE BANK (assets/audio/session1/voice_simulate/*.wav)
+-----------------------------------------------------------------
+Generated locally 2026-12-10 with Windows System.Speech, voice
+"Microsoft Zira Desktop" (en-US, female), Rate -1, then trimmed
+(silence below -45 dBFS removed, 40 ms head / 55 ms tail pads) and
+loudness-matched per clip to -23 dBFS active RMS. Phase 4 (Session 8
+EXPLORE, 2026-12-11) renormalized all 21 word clips in place to -17 dBFS
+active RMS with a -3 dBFS soft ceiling (gain + gentle peak limiting only;
+durations, pads and voice untouched) after measurement showed the -23 dB
+master was too quiet on ordinary speakers despite 6-13 dB of peak headroom.
+The 8 sentence clips below were NOT renormalized (still the -23 dB master).
+ONE consistent female voice for every word spoken in HOME SIMULATE
+(Phase 2.2); the Joanna bank above is unchanged and still used by
+LEARN/EXPLORE/PLAY. Files (word_<lowercase>.wav):
+  word_the, word_a, word_to, word_is, word_it, word_bag, word_here,
+  word_i, word_go, word_room, word_toy, word_book, word_red, word_door
+Session 7 Libuacan LEARN (Phase 2) added word_we, word_was, word_and and
+word_said with the identical pipeline (Zira, Rate -1, same trim/gain;
+scripts/tools/generate_simulate_word_clips.ps1 +
+scripts/tools/process_simulate_word_clips.py), so all five Libuacan target
+words (the, we, was, and, said) are spoken by this one female voice in that
+activity. The Joanna bank above is not used there.
+Session 8 School LEARN added word_can, word_help and word_they with the
+identical pipeline, completing the ten-word final review set (i, a, the, we,
+can, help, said, they, is, it) in this one female voice. All 21 word clips
+were later renormalized together in Phase 4 (above) so no activity's words
+sit at a different level from another's.
+Redistribution terms for Microsoft Zira generated audio are NOT covered
+by the ttsMP3 terms above and must be verified before distribution.
+Phase 2.3 added 8 continuous sentence clips to the same bank with the
+identical pipeline (Zira, Rate -1, one Speak() per full sentence,
+same trim/gain treatment): sentence_it_is_a_bag.wav,
+sentence_the_bag_is_here.wav, sentence_i_go_to_the_room.wav,
+sentence_it_is_a_toy.wav, sentence_it_is_a_book.wav,
+sentence_the_bag_is_red.wav, sentence_i_go_to_the_door.wav,
+sentence_the_book_is_here.wav. SIMULATE narration plays these as one
+uninterrupted utterance per sentence; the Joanna sentence MP3s above
+remain reserved for LEARN/EXPLORE/PLAY and are never used by SIMULATE.
+
 SOUND EFFECTS (assets/audio/session1/sfx/*.ogg)
 -----------------------------------------------
 Kenney Interface Sounds 1.0 - https://kenney.nl/assets/interface-sounds

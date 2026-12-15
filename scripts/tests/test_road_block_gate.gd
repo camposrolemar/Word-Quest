@@ -19,9 +19,11 @@ extends Node
 ## fails loudly if the placement rule drifts. Physical test against the real
 ## `CharacterBody3D` capsule and the real physics server, but headless.
 ##
-## Run:
-##   Godot --headless --path C:\Maglambing-Word-Quest --quit-after 3000 \
-##     scenes/gameplay/test_road_block_harness.tscn
+## Run (save-isolated shape, matching the suite runner; without the isolation
+## argument this harness fails closed on its entry assertions):
+##   Godot --headless --path C:\Maglambing-Word-Quest --quit-after 60000 \
+##     res://scenes/gameplay/test_road_block_harness.tscn \
+##     -- --test-save-dir=user://__test_saves__/road_block_gate/local
 
 const WORLD_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 
@@ -46,6 +48,22 @@ var _failures: int = 0
 func _ready() -> void:
 	Engine.max_fps = 60
 	_save = TestSaveGuard.new("test_road_block_gate")
+	# Final-resolved-path isolation proof, before any mutation: the guard only narrows
+	# an already-isolated SaveSystem, so verify the resolved save_path itself (not the
+	# requested --test-save-dir) is the guard's file inside TEST_ROOT. A plain launch
+	# without isolation must fail loudly here instead of running against production.
+	_check(SaveSystem.test_isolated(), "road gate process resolves an isolated test save")
+	_check(not SaveSystem.uses_production_save(), "road gate process is not on the production save")
+	_check(_save != null and _save.is_active(), "road gate save guard is active")
+	_check(SaveSystem.save_path == _save.path,
+		"resolved save path equals the guard path (%s)" % SaveSystem.save_path)
+	_check(SaveSystem.save_path.begins_with(SaveSystem.TEST_ROOT + "/"),
+		"resolved save path lives under TEST_ROOT")
+	print("MODE test_mode=%s writes_locked=%s path=%s" % [
+		str(SaveSystem.test_isolated()), str(SaveSystem.get("writes_locked")), SaveSystem.save_path])
+	if _failures > 0:
+		_finish()
+		return
 	# This suite proves the SHIPPING progression rule. Pin review mode off so the main
 	# checks run against the real gate; the review behaviour gets its own explicit tests.
 	ActivityReviewMode.set_test_override(false)
@@ -60,17 +78,22 @@ func _ready() -> void:
 		_check(false, "the production Player exists")
 		_finish()
 		return
-	_test_fallen_tree_structure()
+	await _test_fallen_tree_structure()
 	await _test_walk_blocked("boy")
 	await _test_jog_blocked()
 	await _test_run_blocked()
 	await _test_jump_blocked()
 	await _test_ends_blocked()
+	await _test_southbound_blocked()
 	_test_partial_completion_keeps_barrier()
 	await _test_review_mode_keeps_incomplete_road_blocked()
+	await _test_step4_without_home_stays_closed()
 	await _test_step4_opens_road()
 	await _test_review_mode_does_not_change_gate()
+	await _test_real_play_finish_opens_and_return()
+	await _test_session_record_heals_gate()
 	await _test_save_round_trip()
+	await _test_fresh_process_restart()
 	await _test_blocked_again_for_girl()
 	_finish()
 
@@ -168,6 +191,7 @@ func _test_fallen_tree_structure() -> void:
 	_check(root.get_node_or_null("FallenTreeContactShadow") != null,
 		"the trunk carries a contact shadow")
 	_check(root.get_node_or_null("FallenTreeDebris") != null, "leaf and bark debris is scattered")
+	_capture("fresh_log_visible")
 
 
 ## --- blocked while incomplete ------------------------------------------------
@@ -297,8 +321,7 @@ func _test_partial_completion_keeps_barrier() -> void:
 	_check(not GameState.word_trail_completed("road"),
 		"completing steps 1-3 does not complete Road")
 	_check(_road_block().visible, "the tree is still up after steps 1-3")
-	_check(not _any_collider_disabled(),
-		"the tree colliders are still enabled after steps 1-3")
+	_assert_gate(false, "steps 1-3 (all 7 colliders enabled)")
 
 
 func _test_review_mode_keeps_incomplete_road_blocked() -> void:
@@ -313,11 +336,52 @@ func _test_review_mode_keeps_incomplete_road_blocked() -> void:
 	_check(ActivityReviewMode.is_enabled(), "review mode switch is on")
 	_check(not GameState.word_trail_completed("road"), "Road is still incomplete in review mode")
 	_check(_road_block().visible, "an incomplete Road keeps the tree visible in review mode")
-	_check(not _any_collider_disabled(),
-		"review mode does not disable the colliders of an incomplete Road")
+	_assert_gate(false, "review mode, incomplete Road")
 	ActivityReviewMode.set_test_override(false)
 	_world.call("_sync_road_block")
 	await _frames(2)
+
+
+## Mirrors Home PLAY's durable writes: the home_word_corner step4 record plus the
+## session attempt that makes is_mission_completed("home") true.
+func _complete_home() -> void:
+	var hwc: Dictionary = GameState.home_word_corner.duplicate(true)
+	hwc["step4_play"] = {"completed": true, "score": 20, "total": 20}
+	GameState.home_word_corner = hwc
+	GameState.record_attempt("home", 20, 20)
+
+
+## The gate needs Home AND Road: step4 alone (only reachable today via review-mode
+## bypass or a legacy save) must not open it.
+func _test_step4_without_home_stays_closed() -> void:
+	print("")
+	print("== step4 without Home keeps the road closed ==")
+	if _road_block() == null:
+		_check(false, "the world carries the RoadBlock root")
+		return
+	GameState.record_word_trail_step("road", "step4", 1, 1, [])
+	_check(GameState.word_trail_completed("road"), "step4 is recorded")
+	_check(not GameState.is_mission_completed("home"), "Home mission is not complete yet")
+	await _frames(2)
+	_assert_gate(false, "step4 without Home")
+
+
+func _test_southbound_blocked() -> void:
+	print("")
+	print("== southbound blocked while incomplete ==")
+	if _road_block() == null:
+		_check(false, "the world carries the RoadBlock root")
+		return
+	await _place_player(Vector3(0.0, 1.0, -35.0), 60)
+	Input.action_press("move_down")
+	for _frame in 12:
+		await _frames(40)
+	Input.action_release("move_down")
+	await _frames(10)
+	var finish: Vector3 = _player.global_position
+	print("    finish.z=%.2f" % finish.z)
+	_check(finish.z > BLOCKED_MIN_Z and finish.z < -14.0,
+		"the learner approaching from the north was held at the tree (finish.z=%.2f)" % finish.z)
 
 
 func _test_step4_opens_road() -> void:
@@ -326,10 +390,14 @@ func _test_step4_opens_road() -> void:
 	if _road_block() == null:
 		_check(false, "the world carries the RoadBlock root")
 		return
-	GameState.record_word_trail_step("road", "step4", 1, 1, [])
+	# Step4 was recorded by _test_step4_without_home_stays_closed; completing Home now
+	# must open the gate through the progression_changed signal alone (no manual sync).
+	_complete_home()
+	await _frames(2)
+	_check(GameState.is_mission_completed("home"), "Home mission completes")
 	_check(GameState.word_trail_completed("road"), "step4 completes Road")
-	_check(not _road_block().visible, "the tree disappears once step4 completes")
-	_check(_any_collider_disabled(), "the tree colliders are disabled once step4 completes")
+	_check(not _road_block().visible, "the tree disappears once Home + Road are complete")
+	_assert_gate(true, "Home + step4 complete")
 	await _place_player(Vector3(0.0, 1.0, WALK_START_Z), 10)
 	Input.action_press("move_up")
 	# Same ~42 m budget as the blocked walk: the open road has to carry the learner past
@@ -354,21 +422,95 @@ func _test_review_mode_does_not_change_gate() -> void:
 	# colliders was the bug: both must follow the same saved value in every mode.
 	_check(GameState.word_trail_completed("road"), "Road step4 is complete before review mode")
 	_check(not _road_block().visible, "the tree is hidden under the shipping rule")
-	_check(_any_collider_disabled(), "the tree is non-solid under the shipping rule")
+	_assert_gate(true, "shipping rule, completed Road")
 	ActivityReviewMode.set_test_override(true)
 	_world.call("_sync_road_block")
 	await _frames(2)
 	_check(ActivityReviewMode.is_enabled(), "review mode switch is on")
 	_check(not _road_block().visible, "a completed Road stays clear in review mode")
-	_check(_any_collider_disabled(),
-		"review mode never leaves a visible tree with disabled collision")
+	_assert_gate(true, "review mode, completed Road")
 	_check(GameState.word_trail_completed("road"),
 		"review mode did not change the saved step4 completion")
 	ActivityReviewMode.set_test_override(false)
 	_world.call("_sync_road_block")
 	await _frames(2)
 	_check(not _road_block().visible, "turning review mode off keeps the saved gate")
-	_check(_any_collider_disabled(), "colliders stay disabled after review mode is turned off")
+	_assert_gate(true, "review mode off, completed Road")
+
+
+## The full device path: finish the REAL SafeRoadPlay screen (its batched finish writes
+## step4 + the session attempt), then cross north and return south in the same live
+## village instance, through the overlay-close arms release, with no manual sync and
+## no teleport between completion and crossing.
+func _test_real_play_finish_opens_and_return() -> void:
+	print("")
+	print("== real Road PLAY finish opens the road and lets the learner return ==")
+	if _road_block() == null:
+		_check(false, "the world carries the RoadBlock root")
+		return
+	GameState.reset_progress()
+	_complete_home()
+	for step: String in ["step1", "step2", "step3"]:
+		GameState.record_word_trail_step("road", step, 1, 1, [])
+	await _place_player(Vector3(0.0, 1.0, -10.0), 30)
+	await _frames(2)
+	_assert_gate(false, "before real PLAY finish")
+	SafeRoadPlay.suppress_navigation = true
+	var viewport: SubViewport = SubViewport.new()
+	viewport.size = Vector2i(1280, 720)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(viewport)
+	var screen: Control = (load("res://scenes/ui/SafeRoadPlay.tscn") as PackedScene).instantiate() as Control
+	viewport.add_child(screen)
+	for frame: int in 6:
+		await get_tree().process_frame
+	await _play_full_local(screen)
+	SafeRoadPlay.suppress_navigation = false
+	_check(bool(screen.get("completed")), "real PLAY screen reached completion")
+	_check(GameState.word_trail_completed("road"), "real PLAY recorded step4")
+	_check(GameState.attempts_for("road") >= 1, "real PLAY recorded the session attempt")
+	viewport.queue_free()
+	await _frames(4)
+	_assert_gate(true, "immediately after real PLAY finish (signal-driven)")
+	# Overlay-close arms cycle must not re-solidify the gate.
+	_world.call("set_road_gate_arms_suppressed", true)
+	await _frames(2)
+	_assert_gate(true, "arms suppressed after completion")
+	_world.call("_on_overlay_closed")
+	await _frames(2)
+	_assert_gate(true, "after overlay-close arms release")
+	for repeat: int in 3:
+		_world.call("_sync_road_block")
+		await _frames(1)
+		_assert_gate(true, "idempotent resync %d" % repeat)
+	_capture("open_after_finish")
+	var north: Vector3 = await _cross_until(_player.global_position, "move_up", -24.0, true)
+	_check(north.z < -24.0, "learner crossed north past the old tree line (z=%.2f)" % north.z)
+	var south: Vector3 = await _cross_until(_player.global_position, "move_down", -10.0, false)
+	_check(south.z > -10.0, "learner returned south toward Home (z=%.2f)" % south.z)
+	_capture("returned_home")
+
+
+## Legacy/generic profile: Road PLAY completion exists only as the durable session
+## record (no canonical step4 — v1 migration, generic session path). The gate must
+## honour that real completion instead of locking the learner out of Church forever.
+func _test_session_record_heals_gate() -> void:
+	print("")
+	print("== session-record Road completion opens the gate ==")
+	if _road_block() == null:
+		_check(false, "the world carries the RoadBlock root")
+		return
+	GameState.reset_progress()
+	_complete_home()
+	GameState.record_attempt("road", 20, 20)
+	await _frames(2)
+	_check(not GameState.word_trail_completed("road"), "canonical step4 absent in this profile")
+	_check(GameState.is_mission_completed("road"), "durable Road session completion present")
+	_assert_gate(true, "Home + Road session record (no step4)")
+	var north: Vector3 = await _cross_until(Vector3(0.0, 1.0, -10.0), "move_up", -24.0, true)
+	_check(north.z < -24.0, "learner crossed north on the healed profile (z=%.2f)" % north.z)
+	var south: Vector3 = await _cross_until(_player.global_position, "move_down", -10.0, false)
+	_check(south.z > -10.0, "learner returned south on the healed profile (z=%.2f)" % south.z)
 
 
 func _test_save_round_trip() -> void:
@@ -378,9 +520,15 @@ func _test_save_round_trip() -> void:
 		_check(false, "the world carries the RoadBlock root")
 		return
 	_check(GameState.save_progress(), "save_progress() succeeds")
-	_check(GameState.word_trail_completed("road"), "Road completion survives save_progress()")
+	_check(bool(_world.call("_road_gate_completed")), "gate condition true after save_progress()")
 	_check(not _road_block().visible, "the tree stays hidden after save_progress()")
+	# Reload from disk (isolated file), free the old world properly, rebuild exactly one.
+	_check(GameState.load_progress(), "isolated save reloads from disk")
 	var old_world: Node3D = _world
+	remove_child(old_world)
+	old_world.free()
+	_world = null
+	await _frames(5)
 	_world = load(WORLD_SCENE).instantiate() as Node3D
 	add_child(_world)
 	await _frames(20)
@@ -388,7 +536,39 @@ func _test_save_round_trip() -> void:
 	_check(_player != null, "the reloaded world has a Player")
 	var block2: Node3D = _world.get_node_or_null("RoadBlock") as Node3D
 	_check(block2 != null and not block2.visible, "the tree is hidden in the reloaded world")
-	old_world = null
+	_assert_gate(true, "reloaded world from disk save")
+	var roots: int = 0
+	for candidate: Node in _all_nodes(get_tree().root):
+		if candidate.name == "RoadBlock":
+			roots += 1
+	_check(roots == 1, "exactly one RoadBlock exists in the whole tree after re-entry (%d)" % roots)
+	var north: Vector3 = await _cross_until(Vector3(0.0, 1.0, -10.0), "move_up", -24.0, true)
+	_check(north.z < -24.0, "reloaded profile crosses north (z=%.2f)" % north.z)
+	var south: Vector3 = await _cross_until(_player.global_position, "move_down", -10.0, false)
+	_check(south.z > -10.0, "reloaded profile returns south (z=%.2f)" % south.z)
+
+
+## Fresh-process relaunch: a separate Godot process loads the same isolated save and
+## must find the gate open and crossable (the device quit/reopen case).
+func _test_fresh_process_restart() -> void:
+	print("")
+	print("== fresh-process restart keeps the gate open ==")
+	var output: Array = []
+	var args: PackedStringArray = PackedStringArray([
+		"--headless",
+		"--path", ProjectSettings.globalize_path("res://"),
+		"--quit-after", "2400",
+		"--script", "res://scripts/tests/road_block_restart_probe.gd",
+		"--", "--test-save-dir=%s" % _save.dir,
+	])
+	var code: int = OS.execute(OS.get_executable_path(), args, output, true)
+	var combined: String = ""
+	for chunk: Variant in output:
+		combined += str(chunk)
+	_check(code == 0 and combined.contains("PROBE RESULT: PASS"),
+		"fresh process finds the gate open and crosses both ways")
+	if code != 0 or not combined.contains("PROBE RESULT: PASS"):
+		print(combined)
 
 
 func _test_blocked_again_for_girl() -> void:
@@ -396,9 +576,10 @@ func _test_blocked_again_for_girl() -> void:
 	print("== blocked again for the Girl ==")
 	GameState.reset_progress()
 	# Synthetic identity only: a real learner's registered name must never be a test fixture.
-	GameState.set_profile("Ana", "girl")
+	GameState.set_profile("TEST_PLAYER_ONLY", "girl")
 	await _frames(5)
 	_check(_road_block() != null and _road_block().visible, "the tree is back for the Girl")
+	_assert_gate(false, "fresh Girl profile")
 	await _test_walk_blocked("girl")
 	await _place_player(Vector3(5.8, 1.0, -12.0), 30)
 	Input.action_press("move_up")
@@ -458,18 +639,110 @@ func _collider_aabb(collider: CollisionShape3D) -> AABB:
 	return collider.global_transform * local
 
 
-func _any_collider_disabled() -> bool:
+## Full gate state over the LIVE body children (not a cached list): exactly 7 shapes
+## (trunk + root + 3 limbs + 2 gate arms), every one's disabled flag equal to
+## expected_open, and the root visibility the inverse. Fails loudly on a wrong count
+## so a builder change cannot silently shrink the gate.
+func _assert_gate(expected_open: bool, label: String) -> void:
 	var root: Node3D = _road_block()
+	_check(root != null, "%s: RoadBlock root exists" % label)
 	if root == null:
-		return false
+		return
 	var body: StaticBody3D = root.get_node_or_null("RoadBlockBody") as StaticBody3D
+	_check(body != null, "%s: RoadBlockBody exists" % label)
 	if body == null:
-		return true
+		return
+	var shapes: Array[CollisionShape3D] = []
 	for child: Node in body.get_children():
 		var shape: CollisionShape3D = child as CollisionShape3D
-		if shape != null and shape.disabled:
-			return true
-	return false
+		if shape != null:
+			shapes.append(shape)
+	_check(shapes.size() == 7,
+		"%s: barrier owns 7 colliders (got %d)" % [label, shapes.size()])
+	var wrong: Array[String] = []
+	for shape: CollisionShape3D in shapes:
+		if shape.disabled != expected_open:
+			wrong.append("%s[%s]" % [str(shape.name), str(shape.get_meta("road_block_part", "?"))])
+	_check(wrong.is_empty(),
+		"%s: every collider disabled=%s (wrong: %s)" % [label, str(expected_open), str(wrong)])
+	_check(root.visible == not expected_open,
+		"%s: root visible=%s" % [label, str(root.visible)])
+
+
+## Hold a movement action until the player crosses beyond_z (sampled per physics
+## frame), or the budget runs out. Returns the finish position.
+func _cross_until(from: Vector3, action: String, beyond_z: float, northbound: bool) -> Vector3:
+	await _place_player(from, 30)
+	Input.action_press(action)
+	var finish: Vector3 = _player.global_position
+	for i: int in 1500:
+		await get_tree().physics_frame
+		finish = _player.global_position
+		if northbound and finish.z < beyond_z:
+			break
+		if not northbound and finish.z > beyond_z:
+			break
+	Input.action_release(action)
+	await _frames(10)
+	return _player.global_position
+
+
+## Rendered evidence only (windowed runs): saves the live frame beside the isolated
+## save. Headless runs skip (dummy image).
+func _capture(label: String) -> void:
+	if DisplayServer.get_name() == "headless" or _save == null:
+		return
+	await get_tree().process_frame
+	var image: Image = get_viewport().get_texture().get_image()
+	if image == null:
+		return
+	var path: String = "%s/%s.png" % [_save.dir, label]
+	image.save_png(path)
+	print("   capture saved: %s" % path)
+
+
+# --- real SafeRoadPlay finish (mirrors test_safe_road_play.gd helpers) -------------
+
+const PLAY_TARGETS: Array[String] = [
+	"we", "can", "help", "said", "and", "we", "said", "can", "and", "help",
+	"we", "can", "help", "and", "said", "we", "and", "said", "can", "help",
+]
+
+
+func _find_choice_local(screen: Node, target: String) -> Button:
+	var stack: Array[Node] = [screen]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back() as Node
+		if node is Button:
+			var button: Button = node as Button
+			if button.text.strip_edges().to_lower() == target.to_lower() and button.visible and not button.disabled:
+				return button
+		for child: Node in node.get_children():
+			stack.append(child)
+	return null
+
+
+func _play_full_local(screen: Control) -> void:
+	screen.call("_reset_result_state")
+	screen.set("phase", "part1")
+	screen.set("item_index", 0)
+	screen.set("score", 0)
+	screen.set("part1_score", 0)
+	screen.set("part2_score", 0)
+	screen.set("completed", false)
+	screen.set("completion_recorded", false)
+	screen.set("wrong_choice", "")
+	screen.call("_rebuild")
+	await get_tree().process_frame
+	for index: int in 20:
+		var right: Button = _find_choice_local(screen, PLAY_TARGETS[index])
+		if right != null:
+			right.pressed.emit()
+			await get_tree().process_frame
+		var next: Button = screen.find_child("NextButton", true, false) as Button
+		if next != null and next.visible and not next.disabled:
+			next.pressed.emit()
+			await get_tree().process_frame
 
 
 func _place_player(position: Vector3, settle: int) -> void:
@@ -498,6 +771,12 @@ func _finish() -> void:
 	ActivityReviewMode.clear_test_override()
 	if _world != null and is_instance_valid(_world):
 		_world.free()
+	# Production bracket: freeing the world fires VillageWorld._exit_tree's position
+	# capture, and deferred checkpoint writes may still be queued on the worker.
+	# Flush them into the sandbox first, then prove nothing escaped to production.
+	SaveSystem.flush_pending_writes()
+	_check(not SaveSystem.has_pending_write(), "no pending async save escapes the road gate sandbox")
+	_check(SaveSystem.production_untouched(), "production save unchanged during the road gate run")
 	if _save != null:
 		if not _save.finish():
 			_failures += 1

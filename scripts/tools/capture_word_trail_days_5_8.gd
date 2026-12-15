@@ -98,11 +98,11 @@ func _ready() -> void:
 	_advance(10)
 	await _shot("farm_06_learn_round2")
 	await _open("school", "step4")
-	_advance(1)
+	_advance(5)
 	await _shot("school_06_play_find_word")
-	_advance(1)
+	_advance(5)
 	await _shot("school_07_play_fill_blank")
-	_advance(1)
+	_advance(10)
 	await _shot("school_08_final_report")
 
 	print("CAPTURE DONE - %d screenshot(s) in %s" % [_shots, _out_dir])
@@ -114,6 +114,17 @@ func _ready() -> void:
 
 func _open(location: String, view: String) -> void:
 	_clear_screen()
+	# Session 8 step4 direct entry now routes to the dedicated Final Word
+	# Quest screen (see WordTrailSession._enter_view), which would replace
+	# this tool's scene mid-run. Open that screen directly instead and drive
+	# it through its own handlers in _advance.
+	if location == "school" and view == "step4":
+		WordTrailSession.entry_location = ""
+		WordTrailSession.entry_view = "hub"
+		_screen = (load("res://scenes/ui/SchoolWordPlay.tscn") as PackedScene).instantiate() as Control
+		get_tree().root.add_child(_screen)
+		await _settle(12)
+		return
 	WordTrailSession.entry_location = location
 	WordTrailSession.entry_view = view
 	_screen = (load(SCREEN) as PackedScene).instantiate() as Control
@@ -123,12 +134,33 @@ func _open(location: String, view: String) -> void:
 
 ## Advances the hosted step renderer the way an answered NEXT does, without scoring
 ## anything, to reveal later items. Presentation only: nothing is recorded here.
+## The dedicated School PLAY screen has no unscored advance, so it is walked by
+## answering each item correctly (this tool runs on a disposable profile).
 func _advance(count: int) -> void:
 	if _screen == null or not is_instance_valid(_screen):
+		return
+	if _screen.scene_file_path == "res://scenes/ui/SchoolWordPlay.tscn":
+		for _index: int in count:
+			_solve_play_item(_screen)
+			_screen.call("_on_next_pressed")
+			await _settle(3)
 		return
 	for _index: int in count:
 		_screen.call("_next_step_item")
 	await _settle(4)
+
+
+func _solve_play_item(screen: Control) -> void:
+	match str(screen.call("current_kind")):
+		"listen_choice", "fill_blank", "question":
+			var item: Dictionary = screen.call("current_item") as Dictionary
+			screen.call("_on_choice_pressed", int(item.get("answer_index", 0)))
+		"find_word", "story_find":
+			var target: String = str((screen.call("current_item") as Dictionary).get("answer", "")).to_lower()
+			for entry: Dictionary in (screen.get("_tokens") as Array):
+				if str(entry.get("word", "")) == target:
+					screen.call("_on_token_pressed", int(entry.get("index", -1)))
+					return
 
 
 ## Scrolls the hosted page all the way down. Re-settling parallel to the value change keeps

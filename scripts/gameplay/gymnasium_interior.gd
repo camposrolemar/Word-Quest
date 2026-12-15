@@ -461,7 +461,9 @@ static func _build_structure_and_lights(parent: Node3D, c: Vector3) -> void:
 
 
 static func _sheet_material() -> StandardMaterial3D:
-	var material: StandardMaterial3D = WorldBuildingKit.flat_material(ROOF_SHEET)
+	# Duplicated: flat_material is shared across builders, and the cull change is this
+	# sheet's own variant.
+	var material: StandardMaterial3D = WorldBuildingKit.flat_material(ROOF_SHEET).duplicate() as StandardMaterial3D
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return material
 

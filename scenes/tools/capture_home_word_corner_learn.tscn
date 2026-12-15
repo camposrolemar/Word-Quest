@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/tools/capture_home_word_corner_learn.gd" id="1_root"]
+
+[node name="CaptureHomeWordCornerLearn" type="Node"]
+script = ExtResource("1_root")

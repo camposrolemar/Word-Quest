@@ -61,6 +61,38 @@ const SARI_SARI_STORE_DIALOGUE_SCENE: String = "res://scenes/ui/SariSariStoreDia
 const SARI_SARI_STORE_MESSAGES_SCENE: String = "res://scenes/ui/SariSariStoreMessages.tscn"
 ## Session 4 SARI-SARI STORE / Activity 4 PLAY has its own production Return-the-Purse Mission screen.
 const SARI_SARI_RETURN_PURSE_SCENE: String = "res://scenes/ui/SariSariReturnPurse.tscn"
+## Day 5 FARM / Activity 1 LEARN has its own production Farm Word Cards screen.
+const FARM_WORD_CARDS_SCENE: String = "res://scenes/ui/FarmWordCards.tscn"
+## Day 5 FARM / Activity 2 EXPLORE has its own production Helpful Farm Mission signboard screen.
+const FARM_EXPLORE_SCENE: String = "res://scenes/ui/FarmExploreSignboards.tscn"
+## Day 5 FARM / Activity 3 SIMULATE has its own production Helpful Farm Mission simulation screen.
+const FARM_SIMULATE_SCENE: String = "res://scenes/ui/FarmSimulateMission.tscn"
+## Day 5 FARM / Activity 4 PLAY has its own production Farm Helper Challenge screen.
+const FARM_PLAY_SCENE: String = "res://scenes/ui/FarmHelperChallenge.tscn"
+## Day 6 GYMNASIUM / Activity 1 LEARN has its own production Gym Word Badges screen.
+const GYM_WORD_BADGES_SCENE: String = "res://scenes/ui/GymWordBadges.tscn"
+## Day 6 GYMNASIUM / Activity 2 EXPLORE has its own production Gym Word Hunt screen.
+const GYM_EXPLORE_SCENE: String = "res://scenes/ui/GymWordHunt.tscn"
+## Day 6 GYMNASIUM / Activity 3 SIMULATE has its own production Kind Words Challenge screen.
+const GYM_KIND_WORDS_SCENE: String = "res://scenes/ui/GymKindWords.tscn"
+## Day 6 GYMNASIUM / Activity 4 PLAY has its own production Gym Sentence Builder screen.
+const GYM_SENTENCE_BUILDER_SCENE: String = "res://scenes/ui/GymSentenceBuilder.tscn"
+## Session 7 LIBUACAN / Activity 1 LEARN has its own production Cold Spring Word Cards screen.
+const LIBUACAN_WORD_CARDS_SCENE: String = "res://scenes/ui/LibuacanWordCards.tscn"
+## Session 8 SCHOOL / Activity 1 LEARN has its own production Final Challenge review screen.
+const SCHOOL_WORD_CARDS_SCENE: String = "res://scenes/ui/SchoolWordCards.tscn"
+## Session 8 SCHOOL / Activity 2 EXPLORE has its own production Find the Word screen.
+const SCHOOL_EXPLORE_SCENE: String = "res://scenes/ui/SchoolWordExplore.tscn"
+## Session 8 SCHOOL / Activity 3 SIMULATE has its own production Final Challenge screen.
+const SCHOOL_SIMULATE_SCENE: String = "res://scenes/ui/SchoolWordSimulate.tscn"
+## Session 8 SCHOOL / Activity 4 PLAY has its own production Final Word Quest screen.
+const SCHOOL_PLAY_SCENE: String = "res://scenes/ui/SchoolWordPlay.tscn"
+## Session 7 LIBUACAN / Activity 2 EXPLORE has its own production Community Story Hunt screen.
+const LIBUACAN_STORY_HUNT_SCENE: String = "res://scenes/ui/LibuacanStoryHunt.tscn"
+## Session 7 LIBUACAN / Activity 3 SIMULATE has its own production Community Story Hunt screen.
+const LIBUACAN_LOST_PURSE_SCENE: String = "res://scenes/ui/LibuacanLostPurse.tscn"
+## Session 7 LIBUACAN / Activity 4 PLAY has its own production Libuacan Word Quest screen.
+const LIBUACAN_WORD_QUEST_SCENE: String = "res://scenes/ui/LibuacanWordQuest.tscn"
 const STEP_ICONS: Dictionary = {
 	"step1": ArtLibrary.UI_ICON_CREDITS,
 	"step2": ArtLibrary.UI_ACTIVITY_SOUND,
@@ -107,6 +139,7 @@ var _content: WordTrailContent = null
 var _location_id: String = ""
 var _entry: Location = null
 var _view: String = "hub"
+var _road_backdrop_cache: Control = null
 
 # --- Daily Task state ---------------------------------------------------------
 var _daily_index: int = 0
@@ -186,6 +219,16 @@ func _open_requested(requested: String, requested_view: String) -> void:
 
 
 func _enter_view(view: String) -> void:
+	# Session 8 SCHOOL direct entry to step4 opens the dedicated Final Word
+	# Quest screen, exactly like the hub card route in _open_step. The call is
+	# deferred one frame: when an ActivityOverlay3D is opening this hub it
+	# shows the hub before registering itself as the SceneRouter return host,
+	# and deferring lets that registration land first so the navigation is
+	# handed to the host (hosted swap) instead of starting an async scene
+	# load that would bypass the hosting village.
+	if _location_id == "school" and view == "step4":
+		call_deferred("_open_school_play")
+		return
 	_view = view
 	if view == "daily":
 		_completion_played.erase("daily")
@@ -214,7 +257,9 @@ func _render() -> void:
 	_next_button = null
 	_score_label = null
 	_completed_sentence = null
-	add_child(_calm_backdrop())
+	var backdrop: Control = _calm_backdrop()
+	if backdrop.get_parent() == null:
+		add_child(backdrop)
 
 	var page: MarginContainer = MarginContainer.new()
 	UIKit.fill(page)
@@ -267,6 +312,8 @@ func _render() -> void:
 
 func _clear() -> void:
 	for child: Node in get_children():
+		if child == _road_backdrop_cache:
+			continue
 		remove_child(child)
 		child.queue_free()
 
@@ -285,7 +332,13 @@ func _calm_backdrop() -> Control:
 	# This keeps the composition stable and scenic both in standalone runs and when hosted over
 	# the real VillageWorld through ActivityOverlay3D.
 	if _location_id == "road":
-		return _build_village_preview_backdrop()
+		# Build the full-village preview once per screen instance and keep it
+		# across re-renders (the Road3DPresentation pattern); rebuilding it on
+		# every render re-ran the whole procedural village build per hub visit.
+		if _road_backdrop_cache != null and is_instance_valid(_road_backdrop_cache):
+			return _road_backdrop_cache
+		_road_backdrop_cache = _build_village_preview_backdrop()
+		return _road_backdrop_cache
 	return UIKit.calm_backdrop()
 
 
@@ -308,6 +361,8 @@ func _build_village_preview_backdrop() -> Control:
 	viewport.size = Vector2i(1280, 720)
 	viewport.own_world_3d = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	if OS.has_feature("mobile"):
+		viewport.scaling_3d_scale = 0.85
 	container.add_child(viewport)
 
 	var world_scene: PackedScene = load(MAP_SCENE) as PackedScene
@@ -342,9 +397,13 @@ func _build_village_preview_backdrop() -> Control:
 	# Coordinates chosen from production site layout (road x~0, z 4..-158; buildings on both sides).
 	cam.position = Vector3(42.0, 30.0, 14.0)
 	cam.fov = 50.0
+	cam.far = 400.0
 	cam.current = true
 	village_3d.add_child(cam)
-	cam.look_at(Vector3(2.0, 1.0, -58.0), Vector3.UP)
+	# This SubViewport subtree is still detached from the tree, so look_at() cannot
+	# resolve a global transform. look_at_from_position() applies the same aim from
+	# the explicit position and is safe before the node enters the tree.
+	cam.look_at_from_position(cam.position, Vector3(2.0, 1.0, -58.0), Vector3.UP)
 
 	# Light readability scrim over the 3D view; UI cards remain opaque on top.
 	var scrim: ColorRect = ColorRect.new()
@@ -2211,6 +2270,150 @@ func _open_sari_sari_word_cards() -> void:
 			% SARI_SARI_WORD_CARDS_SCENE)
 
 
+## Day 5 FARM Activity 1 LEARN -- The Helpful Farm Mission -- production route.
+func _open_farm_word_cards() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(FARM_WORD_CARDS_SCENE):
+		push_warning("[WordTrailSession] Farm Word Cards could not be opened: %s"
+			% FARM_WORD_CARDS_SCENE)
+
+
+## Day 5 FARM Activity 2 EXPLORE -- The Helpful Farm Mission signboards -- production route.
+func _open_farm_explore_signboards() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(FARM_EXPLORE_SCENE):
+		push_warning("[WordTrailSession] Farm Explore signboards could not be opened: %s"
+			% FARM_EXPLORE_SCENE)
+
+
+## Day 5 FARM Activity 3 SIMULATE -- The Helpful Farm Mission simulation -- production route.
+func _open_farm_simulate() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(FARM_SIMULATE_SCENE):
+		push_warning("[WordTrailSession] Farm Simulate Mission could not be opened: %s"
+			% FARM_SIMULATE_SCENE)
+
+
+## Day 5 FARM Activity 4 PLAY -- Farm Helper Challenge -- production route.
+func _open_farm_play() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(FARM_PLAY_SCENE):
+		push_warning("[WordTrailSession] Farm Helper Challenge could not be opened: %s"
+			% FARM_PLAY_SCENE)
+
+
+## Day 6 GYMNASIUM Activity 1 LEARN -- Gym Word Badges -- production route.
+func _open_gym_word_badges() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(GYM_WORD_BADGES_SCENE):
+		push_warning("[WordTrailSession] Gym Word Badges could not be opened: %s"
+			% GYM_WORD_BADGES_SCENE)
+
+
+## Day 6 GYMNASIUM Activity 2 EXPLORE -- Gym Word Hunt -- production route.
+func _open_gym_explore() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(GYM_EXPLORE_SCENE):
+		push_warning("[WordTrailSession] Gym Word Hunt could not be opened: %s"
+			% GYM_EXPLORE_SCENE)
+
+
+## Day 6 GYMNASIUM Activity 3 SIMULATE -- Kind Words Challenge -- production route.
+func _open_gym_kind_words() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(GYM_KIND_WORDS_SCENE):
+		push_warning("[WordTrailSession] Kind Words Challenge could not be opened: %s"
+			% GYM_KIND_WORDS_SCENE)
+
+
+## Day 6 GYMNASIUM Activity 4 PLAY -- Gym Sentence Builder -- production route.
+func _open_gym_sentence_builder() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(GYM_SENTENCE_BUILDER_SCENE):
+		push_warning("[WordTrailSession] Gym Sentence Builder could not be opened: %s"
+			% GYM_SENTENCE_BUILDER_SCENE)
+
+
+## Session 7 LIBUACAN Activity 1 LEARN -- Cold Spring Word Cards -- production route.
+func _open_libuacan_word_cards() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(LIBUACAN_WORD_CARDS_SCENE):
+		push_warning("[WordTrailSession] Libuacan Word Cards could not be opened: %s"
+			% LIBUACAN_WORD_CARDS_SCENE)
+
+
+## Session 8 SCHOOL Activity 1 LEARN -- Maglambing Word Quest Final Challenge -- production route.
+func _open_school_word_cards() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(SCHOOL_WORD_CARDS_SCENE):
+		push_warning("[WordTrailSession] School Word Cards could not be opened: %s"
+			% SCHOOL_WORD_CARDS_SCENE)
+
+
+## Session 8 SCHOOL Activity 2 EXPLORE -- Final Challenge: Find the Word -- production route.
+func _open_school_explore() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(SCHOOL_EXPLORE_SCENE):
+		push_warning("[WordTrailSession] School Explore could not be opened: %s"
+			% SCHOOL_EXPLORE_SCENE)
+
+
+## Session 8 SCHOOL Activity 3 SIMULATE -- Maglambing Word Quest Final Challenge.
+func _open_school_simulate() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(SCHOOL_SIMULATE_SCENE):
+		push_warning("[WordTrailSession] School Simulate could not be opened: %s"
+			% SCHOOL_SIMULATE_SCENE)
+
+
+## Session 8 SCHOOL Activity 4 PLAY -- Maglambing Word Quest Final Challenge.
+func _open_school_play() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(SCHOOL_PLAY_SCENE):
+		push_warning("[WordTrailSession] School Play could not be opened: %s"
+			% SCHOOL_PLAY_SCENE)
+
+
+## Session 7 LIBUACAN Activity 2 EXPLORE -- Community Story Hunt -- production route.
+func _open_libuacan_story_hunt() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(LIBUACAN_STORY_HUNT_SCENE):
+		push_warning("[WordTrailSession] Libuacan Story Hunt could not be opened: %s"
+			% LIBUACAN_STORY_HUNT_SCENE)
+
+
+## Session 7 LIBUACAN Activity 3 SIMULATE -- Libuacan Community Story Hunt -- production route.
+func _open_libuacan_lost_purse() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(LIBUACAN_LOST_PURSE_SCENE):
+		push_warning("[WordTrailSession] Libuacan Community Story Hunt could not be opened: %s"
+			% LIBUACAN_LOST_PURSE_SCENE)
+
+
+## Session 7 LIBUACAN Activity 4 PLAY -- Libuacan Word Quest -- production route.
+func _open_libuacan_word_quest() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	WordTrailAudio.stop()
+	if not SceneRouter.goto_scene_faded(LIBUACAN_WORD_QUEST_SCENE):
+		push_warning("[WordTrailSession] Libuacan Word Quest could not be opened: %s"
+			% LIBUACAN_WORD_QUEST_SCENE)
+
+
 ## SARI-SARI STORE Activity 2 EXPLORE -- Complete the Store Messages -- production route.
 func _open_sari_sari_store_messages() -> void:
 	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
@@ -2271,9 +2474,11 @@ func _open_step(step_id: String) -> void:
 	# CHURCH Activity 4 PLAY is the dedicated Kindness Words Play screen.
 	if _location_id == "church" and step_id == "step4":
 		_open_church_kindness_play()
+		return
 	# SARI-SARI STORE Activity 1 LEARN is the dedicated Store Word Cards screen.
 	if _location_id == "sari_sari_store" and step_id == "step1":
 		_open_sari_sari_word_cards()
+		return
 	# SARI-SARI STORE Activity 3 SIMULATE is the Customer and Storekeeper Dialogue.
 	if _location_id == "sari_sari_store" and step_id == "step3":
 		_open_sari_sari_store_dialogue()
@@ -2285,6 +2490,75 @@ func _open_step(step_id: String) -> void:
 	# SARI-SARI STORE Activity 4 PLAY is the dedicated Return-the-Purse Mission screen.
 	if _location_id == "sari_sari_store" and step_id == "step4":
 		_open_sari_sari_return_purse()
+		return
+	# Day 5 FARM Activity 1 LEARN is the dedicated Helpful Farm Mission screen.
+	if _location_id == "farm" and step_id == "step1":
+		_open_farm_word_cards()
+		return
+	# Day 5 FARM Activity 2 EXPLORE is the dedicated Helpful Farm Mission signboard screen.
+	if _location_id == "farm" and step_id == "step2":
+		_open_farm_explore_signboards()
+		return
+	# Day 5 FARM Activity 3 SIMULATE is the dedicated Helpful Farm Mission simulation screen.
+	if _location_id == "farm" and step_id == "step3":
+		_open_farm_simulate()
+		return
+	# Day 5 FARM Activity 4 PLAY is the dedicated Farm Helper Challenge screen.
+	if _location_id == "farm" and step_id == "step4":
+		_open_farm_play()
+		return
+	# Day 6 GYMNASIUM Activity 1 LEARN is the dedicated Gym Word Badges screen.
+	if _location_id == "gymnasium" and step_id == "step1":
+		_open_gym_word_badges()
+		return
+	# Day 6 GYMNASIUM Activity 2 EXPLORE is the dedicated Gym Word Hunt screen.
+	if _location_id == "gymnasium" and step_id == "step2":
+		_open_gym_explore()
+		return
+	# Day 6 GYMNASIUM Activity 3 SIMULATE is the dedicated Kind Words Challenge screen.
+	if _location_id == "gymnasium" and step_id == "step3":
+		_open_gym_kind_words()
+		return
+	# Day 6 GYMNASIUM Activity 4 PLAY is the dedicated Gym Sentence Builder screen.
+	if _location_id == "gymnasium" and step_id == "step4":
+		_open_gym_sentence_builder()
+		return
+	# Session 7 LIBUACAN Activity 1 LEARN is the dedicated Cold Spring Word Cards screen.
+	# The in-screen step1 view stays reachable through the documented entry_view hook.
+	if _location_id == "libuacan_cold_spring" and step_id == "step1":
+		_open_libuacan_word_cards()
+		return
+	# Session 8 SCHOOL Activity 1 LEARN is the dedicated Final Challenge review screen.
+	# The in-screen step1 view stays reachable through the documented entry_view hook.
+	if _location_id == "school" and step_id == "step1":
+		_open_school_word_cards()
+		return
+	# Session 8 SCHOOL Activity 2 EXPLORE is the dedicated Find the Word screen.
+	# The in-screen step2 view stays reachable through the documented entry_view hook.
+	if _location_id == "school" and step_id == "step2":
+		_open_school_explore()
+		return
+	# Session 8 SCHOOL Activity 3 SIMULATE is the dedicated Final Challenge screen.
+	# The in-screen step3 view stays reachable through the documented entry_view hook.
+	if _location_id == "school" and step_id == "step3":
+		_open_school_simulate()
+		return
+	# Session 8 SCHOOL Activity 4 PLAY is the dedicated Final Word Quest screen.
+	# Direct entry (entry_view = "step4") routes here too, from _enter_view.
+	if _location_id == "school" and step_id == "step4":
+		_open_school_play()
+		return
+	# Session 7 LIBUACAN Activity 2 EXPLORE is the dedicated Community Story Hunt screen.
+	if _location_id == "libuacan_cold_spring" and step_id == "step2":
+		_open_libuacan_story_hunt()
+		return
+	# Session 7 LIBUACAN Activity 3 SIMULATE is the dedicated Lost Purse screen.
+	if _location_id == "libuacan_cold_spring" and step_id == "step3":
+		_open_libuacan_lost_purse()
+		return
+	# Session 7 LIBUACAN Activity 4 PLAY is the dedicated Libuacan Word Quest screen.
+	if _location_id == "libuacan_cold_spring" and step_id == "step4":
+		_open_libuacan_word_quest()
 		return
 	_view = step_id
 	_begin_step(step_id)

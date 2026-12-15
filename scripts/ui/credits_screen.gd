@@ -72,6 +72,9 @@ const GAPS: Array = [
 const CLOSING_NOTES: Array = [
 	"Placeholder content is marked in the data as content_source: placeholder with review_status: needs_teacher_review, and is never presented as teacher-verified.",
 	"Artwork is placeholder scenery drawn in code; no production art assets are included yet.",
+	"\"Coconut Palm\", \"Banana Plant\" and \"Bamboo Clump\" by vinish.dev (https://vinish.dev/free-3d-models/jungle), CC BY 4.0; used unmodified apart from in-game scaling. See docs/ASSET_INVENTORY.md section 12.",
+	"\"Taro Plant\" and \"Pineapple\" by Polyfork (https://polyfork.dev), CC BY 4.0 for the mesh files (commercial use otherwise attribution-free); used unmodified apart from in-game scaling. See docs/ASSET_INVENTORY.md section 13.",
+	"\"Beach Ball\" by the_normalgamer via Poly Pizza (https://poly.pizza/m/4IwPTeOmq6c), CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/); used unmodified apart from in-game scaling. See docs/ASSET_INVENTORY.md section 15.",
 ]
 
 

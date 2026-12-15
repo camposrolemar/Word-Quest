@@ -1,7 +1,7 @@
 extends Node
 ## DIAGNOSTIC TOOL - captures the real Session 2 ROAD Activity 1 states from a live window.
 ## Run: Godot.exe --path C:\Maglambing-Word-Quest --resolution 1280x720 --windowed \
-##          scenes/tools/capture_safe_road.tscn
+##          scenes/tools/capture_safe_road.tscn [-- --out=<dir>]
 
 const SCREEN: String = "res://scenes/ui/SafeRoadWordTrail.tscn"
 const HUB_SCREEN: String = "res://scenes/ui/WordTrailSession.tscn"
@@ -22,13 +22,13 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(_out_dir)
 	get_tree().root.get_viewport().gui_disable_input = true
 	GameState.reset_progress()
-	GameState.set_profile("AWD", "boy")
+	GameState.set_profile("AWD", "girl")
 	if not GameState.unlocked_locations.has("road"):
 		GameState.unlocked_locations.append("road")
 	await get_tree().process_frame
 
 	_show_hub()
-	await _settle(16)
+	await _settle(24)
 	await _shot("00_road_hub_four_cards")
 	_hub.queue_free()
 	_hub = null
@@ -36,68 +36,26 @@ func _ready() -> void:
 
 	_screen = (load(SCREEN) as PackedScene).instantiate() as Control
 	get_tree().root.add_child(_screen)
-	await _settle(20)
-	await _shot("01_introduction")
+	await _settle(40)
+	await _shot("01_learn_initial")
 
-	_start()
-	await _shot("02_signpost_trail")
-	for index: int in 2:
-		var sign: Button = _screen.find_child("Signpost_%s" % TARGETS[index], true, false) as Button
-		if sign != null:
-			sign.pressed.emit()
-		await _settle(4)
-	await _shot("02b_practice_partial")
-	for index: int in range(2, TARGETS.size()):
-		var sign: Button = _screen.find_child("Signpost_%s" % TARGETS[index], true, false) as Button
-		if sign != null:
-			sign.pressed.emit()
-		await _settle(4)
-	await _shot("02c_practice_complete_continue")
-	var continue_button: Button = _screen.find_child("ContinueButton", true, false) as Button
-	if continue_button != null:
-		continue_button.pressed.emit()
-		await _settle(6)
-
-	_screen.set("phase", "part1")
-	_screen.set("part1_score", 0)
-	_screen.set("score", 0)
-	_screen.call("_rebuild")
-	await _settle(6)
-	await _shot("03_part1_initial")
-	_press("Choice_can")
-	await _settle(6)
-	await _shot("04_part1_incorrect")
-	_press("Choice_we")
-	await _settle(6)
-	await _shot("05_part1_correct")
-
-	_screen.set("phase", "part2")
-	_screen.set("item_index", 0)
-	_screen.set("part2_score", 0)
-	_screen.set("score", 0)
-	_screen.set("answered", false)
-	(screen_missed()).clear()
-	_screen.call("_rebuild")
-	await _settle(6)
-	await _shot("06_part2_initial")
-	_press("Signpost_said")
-	await _settle(6)
-	await _shot("07_part2_incorrect")
-	_press("Signpost_we")
-	await _settle(6)
-	await _shot("08_part2_correct")
-
-	_screen.set("part1_score", 10)
-	_screen.set("part2_score", 10)
-	_screen.set("score", 20)
-	_screen.set("item_index", 9)
-	_screen.call("_finish")
+	_press("Speaker_we")
 	await _settle(8)
-	await _shot("09_completion")
+	await _shot("02_speaker_only_replay")
+
+	for index: int in 2:
+		_press("Signpost_%s" % TARGETS[index])
+		await _settle(6)
+	await _shot("03_practice_partial")
+
+	for index: int in range(2, TARGETS.size()):
+		_press("Signpost_%s" % TARGETS[index])
+		await _settle(6)
+	await _shot("04_completion")
 
 	_show_hub()
-	await _settle(16)
-	await _shot("10_road_hub_after_completion")
+	await _settle(24)
+	await _shot("05_road_hub_after_completion")
 
 	print("CAPTURE DONE - %d screenshot(s)" % _shots)
 	if not _save.finish():
@@ -112,21 +70,12 @@ func _show_hub() -> void:
 	get_tree().root.add_child(_hub)
 
 
-func screen_missed() -> Array:
-	return _screen.get("missed") as Array
-
-
-func _start() -> void:
-	_press("StartButton")
-	await _settle(6)
-
-
-func _press(name: String) -> void:
+func _press(node_name: String) -> void:
 	if _screen == null:
 		return
-	var button: Button = _screen.find_child(name, true, false) as Button
+	var button: Button = _screen.find_child(node_name, true, false) as Button
 	if button == null:
-		push_warning("capture: control '%s' missing" % name)
+		push_warning("capture: control '%s' missing" % node_name)
 		return
 	button.pressed.emit()
 
