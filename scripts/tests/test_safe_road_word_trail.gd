@@ -374,7 +374,16 @@ func _check_walking() -> void:
 		var want_yaw: float = atan2(sp.x - learner.position.x, sp.z - learner.position.z)
 		var yaw_err: float = absf(wrapf(learner.rotation.y - want_yaw, -PI, PI))
 		_check(yaw_err < 0.35, "learner turns toward the tapped sign (err=%.2f rad)" % yaw_err)
-		await get_tree().create_timer(2.6).timeout
+		# Bounded wait: after the hold the group may first turn at the route
+		# end (0.9 s) before speeding up, so a fixed 2.6 s was a knife-edge.
+		# Seconds-based, because the hold and turn are game time, not frames.
+		# The assertion below still fails if it never resumes.
+		var waited: float = 0.0
+		while waited < 10.0 and not (
+			str(pres.call("walk_state_name")) == "walk"
+				and float(pres.call("walk_speed_now")) > 0.8):
+			await get_tree().create_timer(0.05).timeout
+			waited += 0.05
 		_check(float(pres.call("walk_speed_now")) > 0.8,
 			"group resumes walking after the listening hold")
 	await _release(viewport)

@@ -233,7 +233,7 @@ func _check_playthrough() -> void:
 				"Part 1 item %d speaks the sentence again" % (i + 1))
 			_check(not (screen.get("follow_ready") as bool),
 				"Part 1 item %d waits for the follow pass" % (i + 1))
-			await _wait_follow()
+			await _wait_follow(screen)
 			_check(bool(screen.get("follow_ready")),
 				"Part 1 item %d finishes the follow pass" % (i + 1))
 			var rec2: Dictionary = (screen.get("item_results") as Array)[i]
@@ -276,8 +276,10 @@ func _check_playthrough() -> void:
 					"Part 2 item %d block %d is exact" % [i + 1, slot + 1])
 		_check(_arrow_count(screen) == 4,
 			"Part 2 item %d shows left-to-right arrows" % (i + 1))
-		if i == 1:
+		if i == 1 and blocks.size() == 5:
 			# Position check: the requested word text at the wrong block must fail.
+			# Guarded by the five-block assertion above so an upstream failure
+			# reports itself instead of crashing on blocks[0].
 			var first_block: Button = blocks[0]
 			screen.call("_on_word_block_pressed", 0, "went", first_block)
 			await get_tree().create_timer(0.08).timeout
@@ -600,9 +602,17 @@ func _free_screen(screen: Control) -> void:
 			await get_tree().process_frame
 
 
-func _wait_follow() -> void:
-	await get_tree().create_timer(0.22).timeout
-	await get_tree().process_frame
+## Waits for the follow pass with a bounded budget instead of a fixed sleep.
+## The old 0.22 s was shorter than the pass under load (seven timer resumes),
+## which desynced every later item check. The cap keeps a genuinely stuck pass
+## failing: the existing assertion at the call site still checks follow_ready.
+func _wait_follow(screen: Node) -> void:
+	# 240 frames per item keeps the 10-item worst case (2,400) inside the
+	# harness's 7,200-frame budget, so a stuck pass still reaches RESULT: FAIL.
+	for _frame: int in 240:
+		await get_tree().process_frame
+		if bool(screen.get("follow_ready")):
+			return
 
 
 func _choice_buttons(screen: Node) -> Array[Button]:

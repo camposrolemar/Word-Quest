@@ -180,12 +180,8 @@ func _test_direction_change_and_latch() -> void:
 	_touch_at(centre + UP * _pad.radius * 0.5, false, 0)
 	await _physics_frames(15)
 
-	# Camera-yaw latch (C2): orbiting the camera while held must not steer the
-	# command outside the front gate. UP (travelling away from the rear
-	# camera) stays outside the gate after a 41.6-degree orbit, so the onset
-	# basis must hold. (DOWN would land inside the front cone and correctly
-	# catch up to the live basis; that behaviour is covered by the direction
-	# and continuous two-finger tests.)
+	# Live camera basis (Phase 11B): touch steering follows the active camera
+	# every tick, so orbiting while held must steer the command by the orbit.
 	_set_mode("walk")
 	await _place_player(LANE_SOUTH, 10)
 	_touch_at(centre + UP * _pad.radius * 0.5, true, 0)
@@ -196,8 +192,16 @@ func _test_direction_change_and_latch() -> void:
 		rig.call("look_by_pixels", Vector2(260.0, 0.0))
 	await _physics_frames(40)
 	var still: Vector3 = Vector3(_player.velocity.x, 0.0, _player.velocity.z).normalized()
-	_check(still.dot(latched_dir) > 0.98,
-		"camera orbit while held does not steer the latched command (dot %.2f)" % still.dot(latched_dir))
+	var cam: Camera3D = _world.get_viewport().get_camera_3d()
+	var live_fwd: Vector3 = Vector3.ZERO
+	if cam != null:
+		live_fwd = -cam.global_transform.basis.z
+		live_fwd.y = 0.0
+		live_fwd = live_fwd.normalized()
+	_check(cam != null and still.dot(live_fwd) > 0.98,
+		"camera orbit while held steers the touch command (dot %.2f)" % still.dot(live_fwd))
+	_check(still.dot(latched_dir) < 0.95,
+		"the orbit actually changed the held direction (dot %.2f)" % still.dot(latched_dir))
 	_touch_at(centre + UP * _pad.radius * 0.5, false, 0)
 	await _physics_frames(15)
 

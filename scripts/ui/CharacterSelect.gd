@@ -266,9 +266,31 @@ func _setup_interactions() -> void:
 
 func _style_ui() -> void:
 	var display_font = UIKit.font_display_face()
+	# Instruction banner: solid golden-cream panel, dark-brown text, thick border + soft shadow.
 	var header = $UI_Layer/Header
-	header.add_theme_font_override("font", display_font)
-	header.add_theme_font_size_override("font_size", 34)
+	var banner_box: StyleBoxFlat = StyleBoxFlat.new()
+	banner_box.bg_color = UITheme.COLOR_TAN_SECONDARY
+	banner_box.border_color = UITheme.COLOR_WOOD_DARK
+	banner_box.set_border_width_all(5)
+	banner_box.set_corner_radius_all(20)
+	banner_box.shadow_color = Color(0.12, 0.08, 0.04, 0.28)
+	banner_box.shadow_size = 8
+	banner_box.shadow_offset = Vector2(0.0, 4.0)
+	banner_box.content_margin_left = 36.0
+	banner_box.content_margin_right = 36.0
+	banner_box.content_margin_top = 16.0
+	banner_box.content_margin_bottom = 14.0
+	header.add_theme_stylebox_override("panel", banner_box)
+	var banner_text = $UI_Layer/Header/BannerText
+	banner_text.add_theme_constant_override("separation", int(UIKit.px(6.0)))
+	var main_text: Label = $UI_Layer/Header/BannerText/MainText
+	main_text.add_theme_font_override("font", display_font)
+	main_text.add_theme_font_size_override("font_size", UIKit.sfont(48))
+	main_text.add_theme_color_override("font_color", UITheme.COLOR_WOOD_DARKEST)
+	var instruction_text: Label = $UI_Layer/Header/BannerText/InstructionText
+	instruction_text.add_theme_font_override("font", display_font)
+	instruction_text.add_theme_font_size_override("font_size", UIKit.sfont(28))
+	instruction_text.add_theme_color_override("font_color", UITheme.COLOR_WOOD_DARKEST)
 	var name_prompt: Label = $UI_Layer/NamePrompt
 	name_prompt.add_theme_font_override("font", display_font)
 	name_prompt.add_theme_font_size_override("font_size", 24)

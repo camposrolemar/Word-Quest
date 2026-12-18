@@ -166,13 +166,14 @@ static func narration_gain_db(file_name: String) -> float:
 
 
 ## Plays a word recording. Returns false when the file is missing or voice is muted off.
-static func play_word(word: String) -> bool:
+## `extra_gain_db` is additive and defaults to 0, so every existing caller keeps its level.
+static func play_word(word: String, extra_gain_db: float = 0.0) -> bool:
 	_pending_sentence = ""
 	var stream: AudioStream = word_stream(word)
 	if stream == null:
 		return false
 	return AudioManager.play_voice(stream,
-		narration_gain_db("word_%s.mp3" % word.to_lower()))
+		narration_gain_db("word_%s.mp3" % word.to_lower()) + extra_gain_db)
 
 
 static func play_sentence(sentence: String) -> bool:

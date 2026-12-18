@@ -38,7 +38,10 @@ static func is_available() -> bool:
 	return Session1Audio.has_word("the") or _tts_available()
 
 
-static func speak_word(word: String) -> bool:
+## `tts_volume` (0-100) and `extra_gain_db` let one activity ask for a louder
+## rendition of a word without changing any other caller's level: the defaults
+## are exactly the previous behaviour.
+static func speak_word(word: String, tts_volume: int = TTS_VOLUME, extra_gain_db: float = 0.0) -> bool:
 	if word.strip_edges().is_empty() or not AudioManager.is_voice_enabled():
 		return false
 	# Stop BEFORE speaking on both backends: sequential mixed-backend passes
@@ -47,8 +50,8 @@ static func speak_word(word: String) -> bool:
 	# churn is contained behind one guarded entry point.
 	stop()
 	if Session1Audio.has_word(word):
-		return Session1Audio.play_word(word)
-	return _speak(word)
+		return Session1Audio.play_word(word, extra_gain_db)
+	return _speak(word, tts_volume)
 
 
 ## Speaks a complete sentence. The blank marker used by fill-in-the-blank items is read as
@@ -268,7 +271,7 @@ static func preferred_voice_id(voices: Array) -> String:
 	return ""
 
 
-static func _speak(text: String) -> bool:
+static func _speak(text: String, tts_volume: int = TTS_VOLUME) -> bool:
 	if not AudioManager.is_voice_enabled() or not _tts_available():
 		return false
 	var voice_id: String = _cached_generic_voice_id
@@ -283,5 +286,5 @@ static func _speak(text: String) -> bool:
 	DisplayServer.tts_stop()
 	# Slightly slower than the platform default: the target words are short and a Grade 3
 	# learner needs to hear each one cleanly.
-	DisplayServer.tts_speak(text, voice_id, TTS_VOLUME, TTS_PITCH, TTS_RATE)
+	DisplayServer.tts_speak(text, voice_id, clampi(tts_volume, 0, 100), TTS_PITCH, TTS_RATE)
 	return true

@@ -501,12 +501,14 @@ func _test_credits_content_preserved() -> void:
 const PROGRESS_SCREEN: String = "res://scenes/ui/MyProgressScreen.tscn"
 
 ## The detail lines My Progress can render, as patterns. The attempt counts are matched as
-## numbers because a completed card's line grows with them.
+## numbers because a completed card's line grows with them. A card may carry more than one
+## of these, so every line is matched, not just the last.
 const DETAIL_PATTERNS: Array = [
-	"^Best [0-9]+%  -  played [0-9]+ time\\(s\\)$",
-	"^Played [0-9]+ time\\(s\\)$",
-	"^Open - not played yet$",
-	"^Locked - finish this one first$",
+	"^Best score: [0-9]+%$",
+	"^Played [0-9]+ times?$",
+	"^Ready to play!$",
+	"^Not open yet$",
+	"^Finished!$",
 ]
 
 var _detail_regexes: Array[RegEx] = []
@@ -563,8 +565,9 @@ func _test_progress_detail_text_fits() -> void:
 					bad_drawn += 1
 				if bool(card["outside"]):
 					bad_edge += 1
-				if not _matches_detail_line(str(card["text"])):
-					unrecognised.append(str(card["text"]))
+				for line: String in (card["lines"] as Array):
+					if not _matches_detail_line(line):
+						unrecognised.append(line)
 
 			_check(cards.size() == 8, "%s: all 8 location cards measured (%d)" % [tag, cards.size()])
 			_check(unrecognised.is_empty(),
@@ -642,13 +645,17 @@ func _measure_progress_cards(size: Vector2, home_attempts: int, road_attempts: i
 	return {"cards": cards}
 
 
-## One location card's detail line, measured.
+## One location card's detail lines, measured.
 ##
 ## THE TEXT COLUMN IS FOUND STRUCTURALLY, as the VBox that actually holds the labels. The
 ## progress bar is a VBox too -- UIKit.progress_bar() returns a column whose only child is a
 ## ProgressBar -- so counting Labels is what tells the two apart. An earlier probe took the
 ## LAST VBox in the row, which is the bar's, and duly reported all eight cards as fitting
 ## while the two completed ones were being cut mid-word.
+##
+## EVERY label after the name is a detail line (score, attempt count), and each one is
+## measured. Keeping only the last would hide a clipped "Best score" behind a short
+## "Played 1 time".
 func _measure_detail_line(card: PanelContainer) -> Dictionary:
 	var row: HBoxContainer = null
 	for child: Node in card.get_children():
@@ -680,46 +687,57 @@ func _measure_detail_line(card: PanelContainer) -> Dictionary:
 		return {}
 
 	var name_label: Label = column_labels[0]
-	var detail: Label = column_labels[column_labels.size() - 1]
 
-	# The heart of the test. A Label with clip_text set reports a minimum width of 1, so its
-	# own minimum size can never reveal truncation. Clearing the clip for the measurement is
-	# the only way to ask the font how wide the line really wants to be; it is restored
-	# immediately so the screen is not left in a measured-up state.
-	var was_clipped: bool = detail.clip_text
-	detail.clip_text = false
-	var need: float = detail.get_combined_minimum_size().x
-	detail.clip_text = was_clipped
-	var have: float = detail.size.x
-
-	# The name above it shares that column, so a long location name ("Libuacan Cold Spring")
-	# can push the detail line out just as effectively.
+	# The name shares the column with every detail line, so a long location name
+	# ("Libuacan Cold Spring") can push them out just as effectively.
 	var name_need: float = name_label.get_combined_minimum_size().x
 
-	var wrapped: bool = detail.autowrap_mode != TextServer.AUTOWRAP_OFF
+	var have: float = INF
+	var need: float = 0.0
 	var drawn: float = 0.0
+	var lines: Array[String] = []
 	var drawn_over: bool = false
 	var outside: bool = false
-	var font: Font = detail.get_theme_font("font")
-	if not wrapped and font != null:
-		var font_size: int = detail.get_theme_font_size("font_size")
-		# A second, independent opinion: what the font WOULD draw, measured straight from the
-		# glyphs rather than through the label's minimum size. A stale or padded minimum
-		# cannot hide a truncation on its own.
-		drawn = font.get_string_size(detail.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
-		drawn_over = drawn > have + 0.5
-		# And against the card's own parchment interior: text that overruns the painted
-		# contour reads as a cut-off word even when the label box itself is wide enough.
-		var style: StyleBox = card.get_theme_stylebox("panel")
-		var inset: float = 0.0
-		if style != null:
-			inset = style.get_margin(SIDE_RIGHT)
-		var interior_right: float = card.global_position.x + card.size.x - inset
-		outside = (detail.global_position.x + drawn) > interior_right + 0.5
+	var wrapped: bool = false
+	var style: StyleBox = card.get_theme_stylebox("panel")
+	var inset: float = 0.0
+	if style != null:
+		inset = style.get_margin(SIDE_RIGHT)
+	var interior_right: float = card.global_position.x + card.size.x - inset
+	for index: int in range(1, column_labels.size()):
+		var detail: Label = column_labels[index]
+		lines.append(str(detail.text))
+		have = minf(have, detail.size.x)
+
+		# The heart of the test. A Label with clip_text set reports a minimum width of 1, so
+		# its own minimum size can never reveal truncation. Clearing the clip for the
+		# measurement is the only way to ask the font how wide the line really wants to be;
+		# it is restored immediately so the screen is not left in a measured-up state.
+		var was_clipped: bool = detail.clip_text
+		detail.clip_text = false
+		need = maxf(need, detail.get_combined_minimum_size().x)
+		detail.clip_text = was_clipped
+
+		var is_wrapped: bool = detail.autowrap_mode != TextServer.AUTOWRAP_OFF
+		wrapped = wrapped or is_wrapped
+		var font: Font = detail.get_theme_font("font")
+		if not is_wrapped and font != null:
+			var font_size: int = detail.get_theme_font_size("font_size")
+			# A second, independent opinion: what the font WOULD draw, measured straight
+			# from the glyphs rather than through the label's minimum size. A stale or
+			# padded minimum cannot hide a truncation on its own.
+			var width: float = font.get_string_size(
+				detail.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+			drawn = maxf(drawn, width)
+			drawn_over = drawn_over or width > detail.size.x + 0.5
+			# And against the card's own parchment interior: text that overruns the painted
+			# contour reads as a cut-off word even when the label box itself is wide enough.
+			outside = outside or (detail.global_position.x + width) > interior_right + 0.5
 
 	return {
 		"name": str(name_label.text),
-		"text": str(detail.text),
+		"text": " / ".join(lines),
+		"lines": lines,
 		"have": have,
 		"need": need,
 		"name_need": name_need,

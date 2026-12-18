@@ -560,17 +560,23 @@ func daily_correct(location_id: String) -> int:
 ## Records a finished Daily Task. Keeps the best score so a replay can never lower it,
 ## and never touches the main-session completion record, so a warm-up cannot unlock a
 ## location on its own.
-func record_daily(location_id: String, correct: int, total: int, missed: Array) -> Dictionary:
+##
+## `details` carries optional learning data (first-attempt results, per-item attempts,
+## word recognition, readiness). It is merged into the same dictionary, so it rides the
+## existing save with no schema change: old saves simply lack the keys and every reader
+## uses defaults. The five core fields are written AFTER the merge, so details can never
+## overwrite them.
+func record_daily(location_id: String, correct: int, total: int, missed: Array,
+		details: Dictionary = {}) -> Dictionary:
 	if location_id.is_empty():
 		return {}
 	var existing: Dictionary = daily_record(location_id)
-	var record: Dictionary = {
-		"completed": true,
-		"correct": maxi(int(existing.get("correct", 0)), correct),
-		"total": maxi(int(existing.get("total", 0)), total),
-		"attempts": int(existing.get("attempts", 0)) + 1,
-		"missed": missed.duplicate(),
-	}
+	var record: Dictionary = details.duplicate(true)
+	record["completed"] = true
+	record["correct"] = maxi(int(existing.get("correct", 0)), correct)
+	record["total"] = maxi(int(existing.get("total", 0)), total)
+	record["attempts"] = int(existing.get("attempts", 0)) + 1
+	record["missed"] = missed.duplicate()
 	if location_id == "home":
 		var home: Dictionary = home_word_corner.duplicate(true)
 		home["daily"] = record

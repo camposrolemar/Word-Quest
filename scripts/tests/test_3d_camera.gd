@@ -360,8 +360,9 @@ func _await_speed_near(target: float, tolerance: float, max_frames: int) -> bool
 
 
 func _test_decouple_jog_touch() -> void:
-	# Held joystick (index 80) + JOG: orbiting the camera with a second finger
-	# (index 81) must not steer the held movement command.
+	# Held joystick (index 80) + JOG: Phase 11B makes touch steering follow the
+	# live camera basis, so orbiting with a second finger (index 81) must steer
+	# the held command by exactly the orbit, while facing keeps following it.
 	await _park(Vector3(0.0, 0.2, 26.0), PI)
 	var canvas: Vector2 = _world.get_viewport().get_visible_rect().size
 	var look_start: Vector2 = Vector2(canvas.x * 0.78, canvas.y * 0.45)
@@ -379,9 +380,7 @@ func _test_decouple_jog_touch() -> void:
 		_player.current_clip() == Player3D.JOG_CLIP_NAME,
 		"jog clip playing before drag (%s)" % _player.current_clip()
 	)
-	var base_angle: float = _vel_angle()
 	var base_pos: Vector3 = _player.global_position
-	var base_facing: float = _player.rotation.y
 	_touch(look_start, true, 81)
 	_drag(look_start + Vector2(300.0, 0.0), Vector2(300.0, 0.0), 81)
 	await _frames(45)
@@ -390,28 +389,31 @@ func _test_decouple_jog_touch() -> void:
 		"camera really orbited while joystick held (%.1f degrees)" % rad_to_deg(
 			angle_difference(_camera.orbit_yaw, yaw_at_begin))
 	)
+	var live_forward: Vector3 = -_camera.global_transform.basis.z
+	live_forward.y = 0.0
+	live_forward = live_forward.normalized()
+	var held_dir: Vector3 = Vector3(_player.velocity.x, 0.0, _player.velocity.z).normalized()
 	_check(
-		absf(angle_difference(_vel_angle(), base_angle)) <= deg_to_rad(5.0),
-		"held jog direction is unchanged by camera orbit (drift %.1f degrees)" % rad_to_deg(
-			angle_difference(_vel_angle(), base_angle))
+		held_dir.dot(live_forward) >= 0.98,
+		"held jog direction follows the camera orbit (dot %.3f)" % held_dir.dot(live_forward)
 	)
 	var travelled: Vector3 = _player.global_position - base_pos
 	travelled.y = 0.0
 	_check(
-		travelled.length() > 1.0
-			and absf(angle_difference(atan2(travelled.x, travelled.z), base_angle)) <= deg_to_rad(7.5),
-		"displacement during orbit stays on the held heading (%.2f m)" % travelled.length()
+		travelled.length() > 1.0,
+		"the learner keeps travelling during the orbit (%.2f m)" % travelled.length()
 	)
+	var facing: Vector3 = Vector3(sin(_player.rotation.y), 0.0, cos(_player.rotation.y))
 	_check(
-		absf(angle_difference(_player.rotation.y, base_facing)) <= deg_to_rad(10.0),
-		"facing follows velocity, not camera (drift %.1f degrees)" % rad_to_deg(
-			angle_difference(_player.rotation.y, base_facing))
+		facing.dot(held_dir) >= 0.90,
+		"facing follows the live-camera velocity (dot %.2f)" % facing.dot(held_dir)
 	)
 	_touch(look_start + Vector2(300.0, 0.0), false, 81)
 	await _frames(30)
+	var released_dir: Vector3 = Vector3(_player.velocity.x, 0.0, _player.velocity.z).normalized()
 	_check(
-		absf(angle_difference(_vel_angle(), base_angle)) <= deg_to_rad(5.0),
-		"releasing the camera drag does not snap the held direction back"
+		released_dir.dot(live_forward) >= 0.98,
+		"releasing the camera drag keeps the live-basis heading"
 	)
 	_check(_pad.is_held(UP), "joystick still held after camera release")
 	_touch(hold_pos, false, 80)
@@ -425,13 +427,12 @@ func _test_decouple_jog_touch() -> void:
 
 func _test_decouple_run_direct() -> void:
 	# Direct rig orbit (no digitizer arbitration) + RUN tapped mid-hold: the
-	# captured reference must survive both.
+	# live touch basis follows the orbit, and the RUN tap must not steer again.
 	await _park(Vector3(0.0, 0.2, 26.0), PI)
 	var hold_pos: Vector2 = _pad.get_global_rect().get_center() + UP * _pad.extent() * 0.5
 	_touch(hold_pos, true, 80)
 	var plateau: bool = await _await_speed_near(Player3D.WALK_SPEED, 0.20, 120)
 	_check(plateau, "default travel plateau before direct orbit (%.2f m/s)" % _player.planar_speed())
-	var base_angle: float = _vel_angle()
 	var yaw_before: float = _camera.orbit_yaw
 	_camera.look_by_pixels(Vector2(300.0, 0.0))
 	await _frames(45)
@@ -440,18 +441,22 @@ func _test_decouple_run_direct() -> void:
 		"direct orbit really turned the camera (%.1f degrees)" % rad_to_deg(
 			angle_difference(_camera.orbit_yaw, yaw_before))
 	)
+	var live_forward: Vector3 = -_camera.global_transform.basis.z
+	live_forward.y = 0.0
+	live_forward = live_forward.normalized()
+	var held_dir: Vector3 = Vector3(_player.velocity.x, 0.0, _player.velocity.z).normalized()
 	_check(
-		absf(angle_difference(_vel_angle(), base_angle)) <= deg_to_rad(5.0),
-		"held direction unchanged by direct camera orbit (drift %.1f degrees)" % rad_to_deg(
-			angle_difference(_vel_angle(), base_angle))
+		held_dir.dot(live_forward) >= 0.98,
+		"held direction follows the direct camera orbit (dot %.3f)" % held_dir.dot(live_forward)
 	)
+	var angle_after_orbit: float = _vel_angle()
 	await _tap_control(_run_button, 82)
 	await _frames(45)
 	_check(_player.planar_speed() > 6.0, "RUN engages mid-hold (%.2f m/s)" % _player.planar_speed())
 	_check(
-		absf(angle_difference(_vel_angle(), base_angle)) <= deg_to_rad(5.0),
-		"RUN tap mid-hold does not recapture or steer (drift %.1f degrees)" % rad_to_deg(
-			angle_difference(_vel_angle(), base_angle))
+		absf(angle_difference(_vel_angle(), angle_after_orbit)) <= deg_to_rad(5.0),
+		"RUN tap mid-hold does not steer (drift %.1f degrees)" % rad_to_deg(
+			angle_difference(_vel_angle(), angle_after_orbit))
 	)
 	_touch(hold_pos, false, 80)
 	await _frames(45)

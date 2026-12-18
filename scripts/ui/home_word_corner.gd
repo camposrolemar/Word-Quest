@@ -28,6 +28,8 @@ const ArtLibrary = preload("res://scripts/ui/art_library.gd")
 ## Presentation and Session 1 activity logic only. Progression still goes through GameState.
 
 const MAP_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
+## Daily Word Warm-Up is launched from the Player Hub, so its BACK returns there.
+const PLAYER_HUB_SCENE: String = "res://scenes/ui/PlayerHub.tscn"
 ## Session 1 HOME / LEARN opens the illustrated Word Corner lesson as its own screen.
 ## The hub below keeps all four cards, titles and buttons; only LEARN's destination changes.
 const WORD_CORNER_SCENE: String = "res://scenes/ui/WordCornerActivity.tscn"
@@ -39,6 +41,15 @@ const SIMULATE_SCENE: String = "res://scenes/ui/WordCornerSimulate.tscn"
 const PLAY_SCENE: String = "res://scenes/ui/WordCornerPlay.tscn"
 
 const TARGET_WORDS: Array = ["the", "a", "to", "is", "it"]
+## The one existing object illustration that matches this activity's content: the bag
+## from "It is a bag.". The five target words are function words with no object of their
+## own, so Part A deliberately shows no unrelated picture.
+const ART_BAG_PICTURE: Texture2D = preload("res://assets/art/word_corner/bag_picture.svg")
+## Household-object pictures that already ship with the project. They give the
+## intro's "objects found at home" instruction something real to look at; no new
+## asset is invented.
+const ART_BOOK_PICTURE: Texture2D = preload("res://assets/art/word_corner/clue_book.svg")
+const ART_TOY_PICTURE: Texture2D = preload("res://assets/art/word_corner/toy_picture.svg")
 
 ## Page padding. Deliberately wider than the old 16px so the sky stays visible around the
 ## content, which is what keeps the learning panels reading as a calm sheet on a backdrop.
@@ -98,6 +109,25 @@ var _daily_answered: bool = false
 ## True once this item has been answered wrongly: a later correct answer resolves the word
 ## but must not add a second point.
 var _daily_tried: bool = false
+## Daily gameplay state. `_daily_started` gates the intro; the two arrays keep one
+## first-attempt result and one attempt count per official item, so first-attempt
+## accuracy is never mixed with the eventual (always correct) result.
+var _daily_started: bool = false
+var _daily_first_attempt: Array = []
+var _daily_attempts: Array = []
+var _daily_final_correct: int = 0
+## Existing production HOME presentation, built once for the daily view and spared
+## by _clear() like the LEARN hosts spare theirs. Null until the daily view opens.
+var _daily_presentation: HomeWordCornerPresentation = null
+
+
+## The logical page width. The intro's instruction list uses two columns on the
+## wide landscape canvas and one on a narrow one.
+func _page_width() -> float:
+	if not is_inside_tree():
+		return UiKit.DESIGN_SIZE.x
+	var width: float = get_viewport().get_visible_rect().size.x
+	return width if width > 1.0 else UiKit.DESIGN_SIZE.x
 var _step1_explored: Array = []
 var _step1_word: String = ""
 var _step2_index: int = 0
@@ -211,7 +241,15 @@ func _render() -> void:
 	# stopped short and left the engine's clear colour (a grey band 24px tall at 1024x600,
 	# 150px at 800x600) showing across the bottom. The calm page is drawn at `size`, so it
 	# covers the viewport at every aspect ratio.
-	add_child(_calm_page_backdrop())
+	# The Daily Warm-Up instead runs directly over the existing production HOME
+	# presentation (full-screen room, no large panel); every other view keeps the
+	# calm page exactly as before.
+	if _view == "daily":
+		_ensure_daily_presentation()
+	else:
+		if _daily_presentation != null and is_instance_valid(_daily_presentation):
+			_daily_presentation.visible = false
+		add_child(_calm_page_backdrop())
 
 	var page: MarginContainer = MarginContainer.new()
 	UiKit.fill(page)
@@ -251,6 +289,11 @@ func _render() -> void:
 	if _view == "hub":
 		_render_hub()
 		column.add_child(_hub_footer())
+	elif _view == "daily":
+		# No activity shell: the learning content sits directly on the room, with
+		# only small translucent backing where text needs it (see _render_daily).
+		_container = content
+		_render_activity()
 	else:
 		# Activity shell: one warm-white learning panel over the calm sky, so body copy,
 		# feedback and results are always dark-on-light instead of floating on the
@@ -277,6 +320,10 @@ func _match_page_height(scroll: ScrollContainer, content: Control) -> void:
 ## on top of each other.
 func _clear() -> void:
 	for child in get_children():
+		# The daily presentation is built once and spared across rebuilds, exactly
+		# like the LEARN hosts spare theirs; everything else is rebuilt per render.
+		if child.name == "HomePresentation":
+			continue
 		remove_child(child)
 		child.queue_free()
 
@@ -299,17 +346,21 @@ func _render_activity() -> void:
 
 
 ## One Back control for every activity view, in the same place: the top of the shell, above
-## the activity heading. The Word Corner hub is where these activities are launched from, so
-## that is where Back returns. Results are rendered inside the same view, so they inherit
-## this control instead of growing a second one lower down the page.
+## the activity heading. Regular activities return to the Word Corner hub; Daily Word Warm-Up
+## is launched from the Player Hub, so its Back returns there. Results are rendered inside
+## the same view, so they inherit this control instead of growing a second one lower down.
 func _activity_back_bar() -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = "ActivityBackBar"
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var back: Button = _action_button("BACK", false, 220.0, 16)
 	back.name = "BackToHub"
-	back.tooltip_text = "Back to the Word Corner hub"
-	back.pressed.connect(_open_hub)
+	if _view == "daily":
+		back.tooltip_text = "Back to the Player Hub"
+		back.pressed.connect(_back_from_daily)
+	else:
+		back.tooltip_text = "Back to the Word Corner hub"
+		back.pressed.connect(_open_hub)
 	row.add_child(back)
 	# Pushes the control to the leading edge so it cannot drift over the centred heading.
 	var spacer: Control = Control.new()
@@ -697,6 +748,14 @@ func _reset_view_state(view: String) -> void:
 		_daily_answered = false
 		_daily_tried = false
 		_daily_recorded = false
+		_daily_started = false
+		_daily_final_correct = 0
+		_daily_first_attempt = []
+		_daily_first_attempt.resize(DAILY.size())
+		_daily_first_attempt.fill(false)
+		_daily_attempts = []
+		_daily_attempts.resize(DAILY.size())
+		_daily_attempts.fill(0)
 	elif view == "step1":
 		_step1_explored = _saved_step1_explored()
 		_step1_word = ""
@@ -1122,7 +1181,7 @@ func _progress_line(current: int, total: int, caption: String = "") -> VBoxConta
 ## The listening control row, wrapped with a recovery path when voice is switched off.
 ## A muted child cannot answer a listening item at all, and the switches live on the hub,
 ## so the activity itself has to offer the way back instead of leaving them guessing.
-func _listen_row(word: String) -> VBoxContainer:
+func _listen_row(word: String, with_context: bool = true) -> VBoxContainer:
 	var block: VBoxContainer = VBoxContainer.new()
 	block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	block.add_theme_constant_override("separation", int(UiKit.px(6)))
@@ -1130,6 +1189,16 @@ func _listen_row(word: String) -> VBoxContainer:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", int(UiKit.px(14)))
 	block.add_child(row)
+	# Home context, not a translation of a function word: the spoken word is still the
+	# only thing being asked, and the picture never names an answer. Daily opts out now
+	# that the full-screen room itself is the context; other callers keep it.
+	if with_context:
+		var context: TextureRect = ArtLibrary.sprite(
+			ArtLibrary.UI_ICON_HOME, Vector2(UiKit.px(44.0), UiKit.px(44.0)))
+		context.name = "PartAContextPicture"
+		context.tooltip_text = "Things at home"
+		context.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(context)
 	if not Session1Audio.has_word(word):
 		return block
 	var play: Button = _action_button("PLAY THE WORD", true, 260.0)
@@ -1335,6 +1404,68 @@ func _feedback_text(correct: bool, answer: String) -> String:
 	return "Not quite. Listen again, then tap the word you hear."
 
 
+## Builds (once) and shows the existing production HOME presentation behind the
+## Daily view: no classroom shelf, no guide avatar, static background. The viewport
+## is parked after its first frames; a resize re-renders it once via the component's
+## own _sync_camera (static_background), so no continuous rendering happens.
+func _ensure_daily_presentation() -> void:
+	if _daily_presentation != null and is_instance_valid(_daily_presentation):
+		_daily_presentation.visible = true
+		return
+	var presentation: HomeWordCornerPresentation = HomeWordCornerPresentation.new()
+	presentation.name = "HomePresentation"
+	presentation.classroom_dressing = false
+	presentation.guide_enabled = false
+	presentation.static_background = true
+	add_child(presentation)
+	move_child(presentation, 0)
+	_daily_presentation = presentation
+	presentation.build()
+	_park_daily_presentation()
+
+
+func _park_daily_presentation() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(_daily_presentation) \
+			and _daily_presentation.backdrop_viewport != null \
+			and _daily_presentation.static_background:
+		_daily_presentation.backdrop_viewport.render_target_update_mode = \
+			SubViewport.UPDATE_DISABLED
+
+
+## Small translucent backing for daily text that must stay readable over the room.
+## Only the text blocks use it; questions and choices keep their opaque cards.
+func _daily_translucent_panel() -> PanelContainer:
+	var panel: PanelContainer = PanelContainer.new()
+	var style: StyleBoxFlat = _flat_box(
+		Color(1.0, 0.98, 0.94, 0.84), int(UiKit.px(16.0)))
+	style.set_border_width_all(1)
+	style.border_color = COLOR_PANEL_EDGE
+	style.content_margin_left = UiKit.px(14.0)
+	style.content_margin_right = UiKit.px(14.0)
+	style.content_margin_top = UiKit.px(8.0)
+	style.content_margin_bottom = UiKit.px(8.0)
+	panel.add_theme_stylebox_override("panel", style)
+	return panel
+
+
+## Cream halo behind dark daily text so it stays readable over the 3D room.
+func _daily_outline(label: Label) -> void:
+	label.add_theme_constant_override("outline_size", int(UiKit.px(6.0)))
+	label.add_theme_color_override("font_outline_color", Color(1.0, 0.98, 0.92, 0.92))
+
+
+## Daily Word Warm-Up is entered from the Player Hub, so its Back leaves this screen and
+## returns there. The router guard stops a repeated tap from starting a second transition.
+func _back_from_daily() -> void:
+	if SceneRouter.is_changing_scene():
+		return
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	Session1Audio.stop_voice()
+	SceneRouter.goto_scene(PLAYER_HUB_SCENE)
+
+
 func _open_hub() -> void:
 	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
 	Session1Audio.stop_voice()
@@ -1346,6 +1477,9 @@ func _render_daily() -> void:
 	if _daily_index >= DAILY.size():
 		_finish_daily()
 		return
+	if not _daily_started:
+		_render_daily_intro()
+		return
 	var item: Dictionary = DAILY[_daily_index]
 	var kind: String = str(item["kind"])
 	var instruction: String = "Tap the word you hear."
@@ -1353,17 +1487,55 @@ func _render_daily() -> void:
 		instruction = "Find '%s' in the sentence." % str(item["target"])
 	elif kind == "cards":
 		instruction = "Tap '%s'." % str(item["target"])
-	_container.add_child(_activity_heading("MY DAILY WORD WARM-UP", instruction))
-	_container.add_child(_progress_line(_daily_index + 1, DAILY.size()))
+	# One small translucent block carries every heading line over the room; the
+	# questions and choices below keep their own opaque cards.
+	var top: PanelContainer = _daily_translucent_panel()
+	top.name = "DailyTop"
+	var top_box: VBoxContainer = VBoxContainer.new()
+	top_box.add_theme_constant_override("separation", int(UiKit.px(4)))
+	top.add_child(top_box)
+	_container.add_child(top)
+	# Part B starts after the five listening items, with a one-line hand-off.
+	if _daily_index == 5:
+		var cheer: Label = _hub_text("Great listening! Now let's find the words!", 24, COLOR_LEAF)
+		cheer.name = "PartTransition"
+		cheer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cheer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top_box.add_child(cheer)
+	top_box.add_child(_activity_heading("MY DAILY WORD WARM-UP", instruction))
+	var part_title: String = "PART A - LISTEN AND CHOOSE"
+	if _daily_index >= 5:
+		part_title = "PART B - LOOK AND FIND"
+	var part: Label = _hub_text(part_title, 24, COLOR_NAVY)
+	part.name = "PartHeading"
+	part.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_box.add_child(part)
+	top_box.add_child(_progress_line(_daily_index + 1, DAILY.size()))
 	if kind == "listen":
 		# The prompt names no word: the old "LISTEN: THE" button printed the answer above a
 		# choice set containing THE, which made a listening task into a matching task.
 		var spoken: String = str(item["spoken"])
-		_container.add_child(_listen_row(spoken))
+		_container.add_child(_listen_row(spoken, false))
 		Session1Audio.play_word(spoken)
 		_container.add_child(_choice_row(item["choices"] as Array, str(item["answer"]), _on_daily_choice))
 	elif kind == "find":
-		_container.add_child(_sentence_choice_row(str(item["sentence"]), str(item["answer"]), _on_daily_choice))
+		# The bag illustration matches the official sentence exactly. It sits BESIDE the
+		# word row instead of above it: stacked, it pushed the feedback and NEXT/TRY
+		# AGAIN below the fold and the page scrolled. Beside the words it costs no
+		# vertical space, so every sentence item fits without scrolling.
+		var sentence_row: HBoxContainer = HBoxContainer.new()
+		sentence_row.name = "SentenceWithPicture"
+		sentence_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		sentence_row.add_theme_constant_override("separation", int(UiKit.px(12)))
+		var bag: TextureRect = ArtLibrary.sprite(
+			ART_BAG_PICTURE, Vector2(UiKit.px(72.0), UiKit.px(72.0)))
+		bag.name = "BagPicture"
+		bag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sentence_row.add_child(bag)
+		sentence_row.add_child(_sentence_choice_row(
+			str(item["sentence"]), str(item["answer"]), _on_daily_choice, true))
+		_container.add_child(sentence_row)
 	else:
 		_container.add_child(_choice_row(item["cards"] as Array, str(item["answer"]), _on_daily_choice))
 	var fb: Label = _hub_text("", 18, COLOR_NAVY, true)
@@ -1382,6 +1554,95 @@ func _render_daily() -> void:
 	_container.add_child(retry)
 
 
+## The intro: the official instructions, the five target words, the destination and one
+## START. START is guarded by `_daily_started` and the button is rebuilt away, so a double
+## tap cannot start the activity twice.
+func _render_daily_intro() -> void:
+	# Heading and target words share one small translucent block over the room;
+	# the object pictures below stay unbacked so the room shows around them.
+	var top: PanelContainer = _daily_translucent_panel()
+	top.name = "DailyTop"
+	var top_box: VBoxContainer = VBoxContainer.new()
+	top_box.add_theme_constant_override("separation", int(UiKit.px(4)))
+	top.add_child(top_box)
+	_container.add_child(top)
+	top_box.add_child(_activity_heading(
+		"MY DAILY WORD WARM-UP", "HOME - 5 MINUTES"))
+
+	var words: Label = _hub_text("the   a   to   is   it", 32, COLOR_NAVY)
+	words.name = "TargetWords"
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_box.add_child(words)
+
+	_container.add_child(_intro_pictures())
+
+	# Two columns on the wide canvas so the five official steps and START fit
+	# without scrolling; one column when the viewport is genuinely narrow.
+	var steps: Array[String] = [
+		"1. Look at the pictures of objects found at home.",
+		"2. Listen to the word spoken by the app.",
+		"3. Choose the correct word from the two choices.",
+		"4. Read the selected word aloud.",
+		"5. Try again if your answer is incorrect.",
+	]
+	var steps_panel: PanelContainer = _daily_translucent_panel()
+	steps_panel.name = "IntroStepsPanel"
+	_container.add_child(steps_panel)
+	var steps_grid: GridContainer = GridContainer.new()
+	steps_grid.name = "IntroSteps"
+	steps_grid.columns = 2 if _page_width() >= 960.0 else 1
+	steps_grid.add_theme_constant_override("h_separation", int(UiKit.px(18)))
+	steps_grid.add_theme_constant_override("v_separation", int(UiKit.px(4)))
+	steps_panel.add_child(steps_grid)
+	for step_index: int in steps.size():
+		var line: Label = _hub_text(steps[step_index], 20, COLOR_NAVY, true)
+		line.name = "IntroStep%d" % (step_index + 1)
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		steps_grid.add_child(line)
+
+	var start: Button = _action_button("START", true, 260.0, 24)
+	start.name = "StartDaily"
+	start.pressed.connect(_start_daily)
+	_container.add_child(start)
+
+
+func _start_daily() -> void:
+	if _daily_started:
+		return
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	_daily_started = true
+	_render()
+
+
+## The household objects the official instruction asks the learner to look at,
+## drawn from art the project already ships: Home, Bag, Book and Toy.
+func _intro_pictures() -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "IntroPictures"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", int(UiKit.px(18)))
+	for spec: Dictionary in [
+		{"art": ArtLibrary.LOCATIONS["home"], "label": "Home"},
+		{"art": ART_BAG_PICTURE, "label": "Bag"},
+		{"art": ART_BOOK_PICTURE, "label": "Book"},
+		{"art": ART_TOY_PICTURE, "label": "Toy"},
+	]:
+		var cell: VBoxContainer = VBoxContainer.new()
+		cell.alignment = BoxContainer.ALIGNMENT_CENTER
+		var picture: TextureRect = ArtLibrary.sprite(
+			spec["art"] as Texture2D, Vector2(UiKit.px(64.0), UiKit.px(64.0)))
+		picture.name = "IntroPicture_%s" % str(spec["label"])
+		picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cell.add_child(picture)
+		var caption: Label = _hub_text(str(spec["label"]), 18, COLOR_NAVY)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.add_child(caption)
+		row.add_child(cell)
+	return row
+
+
 ## Row of flat answer cards. The card node itself is handed to the handler so the result
 ## can be painted onto the card the pupil actually pressed.
 func _choice_row(choices: Array, answer: String, handler: Callable) -> HBoxContainer:
@@ -1398,18 +1659,25 @@ func _choice_row(choices: Array, answer: String, handler: Callable) -> HBoxConta
 	return row
 
 
-## Sentence items: one card per word. The trailing period is dropped from the tap target
-## (it never changes which word the card means) so cards in a row stay the same size.
-func _sentence_choice_row(sentence: String, answer: String, handler: Callable) -> HBoxContainer:
+## Sentence items: one card per word, in order. The value handed to the answer check is
+## always normalised, so punctuation never breaks hit detection.
+##
+## `keep_punctuation` keeps the official mark on screen ("bag.") for the Daily Warm-Up,
+## whose specification requires correct punctuation. Other callers keep the original
+## trimmed display, so no unrelated activity changes.
+func _sentence_choice_row(sentence: String, answer: String, handler: Callable,
+		keep_punctuation: bool = false) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "SentenceRow"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", int(UiKit.px(8)))
+	row.add_theme_constant_override("separation", int(UiKit.px(10)))
 	for raw: String in sentence.split(" "):
 		var word: String = raw.strip_edges()
 		if word.is_empty():
 			continue
-		var shown: String = word.trim_suffix(".").trim_suffix(",")
+		var shown: String = word if keep_punctuation else word.trim_suffix(".").trim_suffix(",")
 		var btn: Button = _answer_card(shown, 24)
+		btn.name = "SentenceWord_%s" % word.to_lower().replace(".", "").replace(",", "")
 		btn.pressed.connect(func():
 			handler.call(btn, word.to_lower().replace(".", "").replace(",", ""), answer)
 		)
@@ -1420,11 +1688,18 @@ func _sentence_choice_row(sentence: String, answer: String, handler: Callable) -
 func _on_daily_choice(chosen: Button, choice: String, answer: String) -> void:
 	if _daily_answered:
 		return
+	if _daily_index < 0 or _daily_index >= DAILY.size():
+		return
 	_daily_answered = true
+	_daily_attempts[_daily_index] = int(_daily_attempts[_daily_index]) + 1
 	var correct: bool = _same_word(choice, answer)
+	# Only the FIRST attempt decides recognition; a later retry never rewrites it.
+	if int(_daily_attempts[_daily_index]) == 1:
+		_daily_first_attempt[_daily_index] = correct
 	_resolve_answer(chosen, answer, correct, _daily_missed)
 	if correct:
-		if not _daily_tried:
+		_daily_final_correct += 1
+		if bool(_daily_first_attempt[_daily_index]):
 			_daily_correct += 1
 		# Missed stays ever-missed (approved D7 semantics): recovering the word
 		# completes the item but does not erase it from the practice list.
@@ -1437,6 +1712,14 @@ func _on_daily_choice(chosen: Button, choice: String, answer: String) -> void:
 	if not correct and retry != null:
 		retry.visible = true
 	if correct:
+		# The official instruction asks the learner to read the word aloud. This is a
+		# prompt only: no speech recognition exists, so it never blocks progression.
+		var read_prompt: Label = _hub_text("Read the word aloud!", 24, COLOR_LEAF)
+		read_prompt.name = "ReadPrompt"
+		read_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		read_prompt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_daily_outline(read_prompt)
+		_container.add_child(read_prompt)
 		var nxt: Button = _action_button("NEXT", correct, 160.0, 16)
 		nxt.name = "NextButton"
 		nxt.pressed.connect(_next_daily_item)
@@ -1444,6 +1727,9 @@ func _on_daily_choice(chosen: Button, choice: String, answer: String) -> void:
 
 
 func _next_daily_item() -> void:
+	# Guarded so a double tap advances one item, never two.
+	if not _daily_answered or _daily_index >= DAILY.size():
+		return
 	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
 	_daily_index += 1
 	_daily_answered = false
@@ -1456,18 +1742,114 @@ func _finish_daily() -> void:
 		return
 	_daily_recorded = true
 	_play_completion("daily")
-	var missed_str: String = ", ".join(_daily_missed) if not _daily_missed.is_empty() else "none"
-	var ready: String = "Yes" if _daily_correct >= 4 else "Needs practice"
-	_container.add_child(_result_panel("Daily Task Complete!", [
-		"Correct answers: %d / 10" % _daily_correct,
-		"Words to practise: %s" % missed_str,
-		"Ready for Step 1 - LEARN: %s" % ready,
-		"Great job! Listen carefully, read each word, and keep trying.",
-	]))
+	var practice: Array[String] = []
+	for word: Variant in TARGET_WORDS:
+		if not _daily_word_recognized(str(word)):
+			practice.append(str(word))
+	# The official objective: at least four of the five words recognized independently.
+	var ready: bool = (TARGET_WORDS.size() - practice.size()) >= 4
+	# Two labels for two different numbers: the first-attempt score and the items
+	# eventually completed. Neither is called "the score" on its own.
+	var lines: Array = [
+		"First-attempt correct: %d / 10" % _daily_correct,
+		"Completed items: %d / 10" % mini(_daily_final_correct, DAILY.size()),
+	]
+	lines.append("YOUR WORD PROGRESS")
+	# One wrapped line rather than five: the results must still fit 1280x720
+	# without scrolling, and every word keeps its own status.
+	var statuses: Array[String] = []
+	for word: Variant in TARGET_WORDS:
+		var mark: String = "Recognized" if _daily_word_recognized(str(word)) else "Needs practice"
+		statuses.append("%s - %s" % [str(word), mark])
+	lines.append("   ".join(statuses))
+	lines.append("Words to practice: %s" % (", ".join(practice) if not practice.is_empty() else "none"))
+	lines.append("Step 1 - LEARN: %s" % ("READY" if ready else "NEEDS PRACTICE"))
+	if ready:
+		# The official encouragement is shown verbatim only when the result really is READY.
+		lines.append("Great job! Listen carefully, read each word, and keep trying. You are ready to begin your Word Corner adventure!")
+	else:
+		# Needs practice is feedback, never a lock: CONTINUE is still offered. The
+		# official encouragement's "you are ready" would contradict the result here.
+		lines.append("Great job! Listen carefully, read each word, and keep trying. Let's practice the words that still need work. You can do it!")
+	_container.add_child(_result_panel("Daily Task Complete!", lines))
+
+	var actions: HBoxContainer = HBoxContainer.new()
+	actions.name = "DailyResultActions"
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", int(UiKit.px(12)))
+	var again: Button = _action_button("PRACTICE AGAIN", false, 240.0, 20)
+	again.name = "PracticeAgain"
+	again.pressed.connect(_practice_daily_again)
+	actions.add_child(again)
+	var cont: Button = _action_button("CONTINUE", true, 200.0, 20)
+	cont.name = "ContinueButton"
+	cont.pressed.connect(_continue_daily)
+	actions.add_child(cont)
+	_container.add_child(actions)
 	# Approved D7: route through the existing record_daily() pathway (max-merge
 	# best correct + attempts, writes home_word_corner["daily"], saves once).
 	# Previously this overwrote the record latest-wins and dropped attempts.
-	GameState.record_daily("home", _daily_correct, 10, _daily_missed)
+	# "correct" stays the FIRST-ATTEMPT score, as before; the results show both that
+	# and the eventual result.
+	#
+	# The details ride the same dictionary: additive keys in an existing saved field,
+	# so no schema change is needed and older saves simply lack them.
+	var recognized: Dictionary = {}
+	for word: Variant in TARGET_WORDS:
+		recognized[str(word)] = _daily_word_recognized(str(word))
+	var details: Dictionary = {
+		"first_attempt_correct": _daily_correct,
+		"final_correct": _daily_final_correct,
+		"first_attempt_results": _daily_first_attempt.duplicate(),
+		"item_attempts": _daily_attempts.duplicate(),
+		"recognized_words": recognized,
+		"recognized_count": TARGET_WORDS.size() - practice.size(),
+		"ready": ready,
+	}
+	GameState.record_daily("home", _daily_correct, 10, _daily_missed, details)
+
+
+## CONTINUE opens the real Step 1 - LEARN entry point: the same Word Corner scene the
+## hub's LEARN card opens. It invents no new route and bypasses no unlock (Home is the
+## always-unlocked entry point). BACK still returns to the Player Hub.
+func _continue_daily() -> void:
+	if SceneRouter.is_changing_scene():
+		return
+	_open_word_corner()
+
+
+## True only when BOTH official items for this word were right on their first attempt.
+## That is the independent-recognition rule; eventual success is reported separately.
+func _daily_word_recognized(word: String) -> bool:
+	var items: Array = _daily_items_for_word(word)
+	if items.size() < 2:
+		return false
+	for index: Variant in items:
+		if not bool(_daily_first_attempt[int(index)]):
+			return false
+	return true
+
+
+## The official item indices that assess one word, read from DAILY itself (each target
+## word appears exactly twice: once in Part A, once in Part B).
+func _daily_items_for_word(word: String) -> Array:
+	var out: Array = []
+	for index: int in DAILY.size():
+		var item: Dictionary = DAILY[index]
+		var item_word: String = str(item.get("spoken", item.get("target", "")))
+		if item_word == word:
+			out.append(index)
+	return out
+
+
+## A fresh attempt with the same ten official questions. The previous attempt's saved
+## record is kept: record_daily() merges max-best and increments attempts.
+func _practice_daily_again() -> void:
+	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
+	_completion_jingles.erase("daily")
+	_reset_view_state("daily")
+	_daily_started = true
+	_render()
 
 # ---------- STEP 1 ----------
 func _render_step1() -> void:

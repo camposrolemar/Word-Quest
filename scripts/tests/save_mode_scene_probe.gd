@@ -23,6 +23,17 @@ func _ready() -> void:
 		str(ss.get("production_read_only")),
 		str(ss.get("save_path")),
 	])
+	print("EFFECTIVE_SAVE_PATH=%s" % str(ss.get("save_path")))
+	print("ISOLATION test_dir=%s test_isolated=%s env=%s" % [
+		str(ss.get("test_dir")), str(ss.call("test_isolated")),
+		OS.get_environment("WQ_TEST_SAVE_DIR")])
+	if not bool(ss.call("is_test_mode")) and not bool(ss.get("writes_locked")):
+		# Never let this probe run as an unlocked normal launch: that shape could
+		# autosave the production profile on exit.
+		print("ISOLATION RESULT: FAIL - unlocked normal mode")
+		get_tree().quit(3)
+		return
+	print("ISOLATION RESULT: PASS")
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "--probe-write":
 			# Safety interlock: never attempt a write from an unlocked normal-mode

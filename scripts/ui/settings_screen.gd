@@ -1,12 +1,17 @@
 extends Control
-## Settings: player name, character, and sound.
+## Settings: the learner's name and the real audio controls.
 ##
-## Sound toggles genuinely drive AudioManager, so they change real behaviour. The
-## notification row is deliberately shown disabled with an explanation rather than faked,
-## because the project has no notification implementation.
+## Every visible control performs its advertised function: the toggles drive
+## AudioManager (master mute, sound effects, voice) and the slider sets the music
+## volume. There is no placeholder control and no disabled "coming soon" row.
+##
+## Presentation only. The name is saved through GameState.set_profile() and
+## GameState.save_progress(); this screen never touches the save file directly.
+##
+## Settings is opened from the Player Hub (its main menu), so BACK returns there.
+## TitleScreen also opens this screen; see the task report for that entry point.
 
-const MAP_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
-const TITLE_SCENE: String = "res://scenes/ui/TitleScreen.tscn"
+const PLAYER_HUB_SCENE: String = "res://scenes/ui/PlayerHub.tscn"
 ## The same two playable choices as CharacterSelect. Ranger and Mage are NPCs only, and
 ## the retired Ana/Bino/Carlo/Daisy roster is no longer offered.
 const ROSTER: Array = CharacterProfiles.ROSTER
@@ -21,129 +26,193 @@ func _ready() -> void:
 	UIKit.full_rect(margin)
 	margin.add_theme_constant_override("margin_left", int(UIKit.px(34)))
 	margin.add_theme_constant_override("margin_right", int(UIKit.px(34)))
-	margin.add_theme_constant_override("margin_top", int(UIKit.px(0)))
-	margin.add_theme_constant_override("margin_bottom", int(UIKit.px(0)))
+	margin.add_theme_constant_override("margin_top", int(UIKit.px(16)))
+	margin.add_theme_constant_override("margin_bottom", int(UIKit.px(16)))
 	add_child(margin)
 
 	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", int(UIKit.px(2)))
+	column.add_theme_constant_override("separation", int(UIKit.px(10)))
 	margin.add_child(column)
 
-	# Only the three sections scroll; the actions stay pinned to the bottom. Scrolling the
-	# whole column (as this used to) pushed TITLE SCREEN and BACK TO MAP below the fold,
-	# so the screen appeared to have no way out even at 1280x720.
-	#
+	column.add_child(_header())
+
+	# Only this part scrolls; the header stays visible, and there is no bottom bar.
 	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.name = "SettingsScroll"
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	# SHOW_ALWAYS, not the AUTO default. The content is still taller than the viewport even
-	# after compacting (782px against 541px at 1280x720, 530 against 361 at 854x480), so a
-	# bar that only appears on hover gave no hint that Reminders continues below the fold.
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
-	# The carved scrollbar, matching My Progress, In Progress and Credits.
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	UIKit.style_scrollbar(scroll)
 	column.add_child(scroll)
 
-	var inner: VBoxContainer = VBoxContainer.new()
-	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inner.add_theme_constant_override("separation", int(UIKit.px(2)))
-	scroll.add_child(inner)
+	var stack: VBoxContainer = VBoxContainer.new()
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("separation", int(UIKit.px(14.0)))
+	scroll.add_child(stack)
 
-	inner.add_child(UIKit.display_label("SETTINGS", 34))
+	stack.add_child(_profile_card())
+	stack.add_child(_sound_card())
 
-	# --- player ------------------------------------------------------------
-	# 44 on BOTH axes. The vertical figure was measured against the painted contour the old
-	# parchment texture drew (column by column on a real render at dx 23..27), with room left
-	# for the descenders a Label draws below its own box. The horizontal figure was 32, which
-	# cleared that contour by only 4px -- roughly one glyph side-bearing -- and that is why
-	# the section labels sat hard against the side borders. 44 matches Credits and leaves ~16px.
-	var profile_card: PanelContainer = UIKit.padded_card(44.0, 44.0)
-	inner.add_child(profile_card)
-	var profile: VBoxContainer = VBoxContainer.new()
-	profile.add_theme_constant_override("separation", int(UIKit.px(4)))
-	profile_card.add_child(profile)
-	var profile_title: Label = UIKit.display_label("PLAYER NAME", 22, UITheme.COLOR_TEXT_DARK)
-	profile_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	profile.add_child(profile_title)
 
-	# Name field and SAVE PLAYER share one 88px row instead of stacking. Both keep their
-	# full 88x88 minimum; they only stop paying for a second row of vertical space, which is
-	# what this screen needs -- the three cards were about 1.5x the viewport.
-	# Current valid choice, used only for the initial button emphasis.
-	var chosen: String = CharacterProfiles.normalize_id(GameState.character_id)
+# =============================================================================
+# HEADER
+# =============================================================================
 
-	var identity_row: HBoxContainer = HBoxContainer.new()
-	identity_row.add_theme_constant_override("separation", int(UIKit.px(6)))
-	profile.add_child(identity_row)
+## Fixed header: BACK pinned to the upper-left, the title centred on the header
+## itself. The button is placed with explicit offsets, so it cannot shift the title.
+func _header() -> Control:
+	var header: Control = Control.new()
+	header.name = "Header"
+	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# The button's own height plus 8px above and below: the 10px column gap below
+	# then leaves ~18px between BACK and the first card.
+	header.custom_minimum_size = Vector2(0.0, UIKit.px(88.0) + UIKit.px(16.0))
+
+	var centre: CenterContainer = CenterContainer.new()
+	centre.name = "TitleCentre"
+	UIKit.full_rect(centre)
+	header.add_child(centre)
+	var title: Label = UIKit.display_label("SETTINGS", 48, UITheme.COLOR_TEXT_DARK)
+	title.name = "ScreenTitle"
+	centre.add_child(title)
+
+	var back: Button = UIKit.button("BACK", false, Vector2(160, 60), 24)
+	back.name = "BackButton"
+	back.tooltip_text = "Back to the Player Hub"
+	back.pressed.connect(_on_back_pressed)
+	header.add_child(back)
+	var back_size: Vector2 = back.get_combined_minimum_size()
+	back.anchor_left = 0.0
+	back.anchor_right = 0.0
+	back.anchor_top = 0.5
+	back.anchor_bottom = 0.5
+	back.offset_left = 0.0
+	back.offset_right = back_size.x
+	back.offset_top = -back_size.y / 2.0
+	back.offset_bottom = back_size.y / 2.0
+	return header
+
+
+## Leaves this screen for the Player Hub. The router guard makes a repeated tap a
+## no-op instead of a second transition.
+func _on_back_pressed() -> void:
+	if SceneRouter.is_changing_scene():
+		return
+	SceneRouter.goto_scene(PLAYER_HUB_SCENE)
+
+
+# =============================================================================
+# PLAYER PROFILE
+# =============================================================================
+
+func _profile_card() -> PanelContainer:
+	var card: PanelContainer = UIKit.padded_card(22.0, 18.0)
+	card.name = "ProfileCard"
+	var box: VBoxContainer = VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", int(UIKit.px(10.0)))
+	card.add_child(box)
+	box.add_child(_section_header("PLAYER PROFILE"))
+
+	var field_label: Label = UIKit.body_medium_label("Your name", 24, true)
+	field_label.name = "NameFieldLabel"
+	field_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	box.add_child(field_label)
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(UIKit.px(12.0)))
+	box.add_child(row)
 
 	var name_input: LineEdit = LineEdit.new()
+	name_input.name = "NameInput"
 	name_input.text = GameState.player_name
-	name_input.placeholder_text = "Your name"
+	name_input.placeholder_text = "Type your name"
 	name_input.max_length = 16
 	name_input.custom_minimum_size = Vector2(UIKit.px(300.0), UIKit.px(_min_touch_height()))
-	name_input.add_theme_font_size_override("font_size", UIKit.sfont(22))
+	name_input.add_theme_font_size_override("font_size", UIKit.sfont(24))
 	name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	identity_row.add_child(name_input)
+	row.add_child(name_input)
 
-	var save_profile: Button = UIKit.button("SAVE NAME", true, Vector2(230, 88), 20)
+	var save_profile: Button = UIKit.button("SAVE NAME", true, Vector2(230, 88), 24)
+	save_profile.name = "SaveNameButton"
 	# Read the live id rather than the value captured at build time: pressing a character
-	# button updates GameState.character_id, and SAVE PLAYER must persist that new choice.
+	# button updates GameState.character_id, and SAVE NAME must persist that new choice.
 	save_profile.pressed.connect(
 		func() -> void: _save_profile(name_input.text, GameState.character_id)
 	)
-	identity_row.add_child(save_profile)
+	row.add_child(save_profile)
+	return card
 
-# character selection row omitted for vertical fit
 
-	# --- sound -------------------------------------------------------------
-	var sound_card: PanelContainer = UIKit.padded_card(44.0, 44.0)
-	inner.add_child(sound_card)
-	var sound: VBoxContainer = VBoxContainer.new()
-	sound.add_theme_constant_override("separation", int(UIKit.px(4)))
-	sound_card.add_child(sound)
-	var sound_title: Label = UIKit.display_label("SOUND", 22, UITheme.COLOR_TEXT_DARK)
-	sound_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	sound.add_child(sound_title)
+# =============================================================================
+# SOUND & VOICE
+# =============================================================================
 
-	# Mute and volume share one 88px row. Both keep their full minimums; this only stops the
-	# card paying for two stacked rows.
-	var controls_row: HBoxContainer = HBoxContainer.new()
-	controls_row.add_theme_constant_override("separation", int(UIKit.px(16)))
-	sound.add_child(controls_row)
+## The three audio controls the AudioManager really supports, plus the music
+## volume. Effects and voice are on/off only: their volume setters exist but are
+## not exposed here, so no slider is drawn for them.
+func _sound_card() -> PanelContainer:
+	var card: PanelContainer = UIKit.padded_card(22.0, 18.0)
+	card.name = "SoundCard"
+	var box: VBoxContainer = VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", int(UIKit.px(10.0)))
+	card.add_child(box)
+	box.add_child(_section_header("SOUND & VOICE"))
 
-	var mute_row: CheckBox = CheckBox.new()
-	mute_row.text = "Mute all sound"
-	mute_row.button_pressed = AudioManager.is_muted()
-	mute_row.custom_minimum_size = Vector2(UIKit.px(280.0), UIKit.px(_min_touch_height()))
-	mute_row.add_theme_font_size_override("font_size", UIKit.sfont(21))
-	# The default CheckBox font colour is the theme's muted cream, which is near
-	# invisible on a parchment card.
-	for colour_state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		mute_row.add_theme_color_override(colour_state, UITheme.COLOR_TEXT_DARK)
-	mute_row.add_theme_color_override("font_disabled_color", UITheme.COLOR_DISABLED)
-	# Transparent box so the parchment card shows through rather than a dark engine
-	# default rectangle, with the project's carved tick in place of the grey square.
-	# PressFeedback supplies the hover, pressed and focus rings, and the tick itself
-	# carries the on/off state.
-	UIKit.style_checkbox(mute_row)
-	PressFeedback.attach(mute_row)
-	mute_row.toggled.connect(func(on: bool) -> void: AudioManager.set_muted(on))
-	controls_row.add_child(mute_row)
+	box.add_child(_toggle("MuteToggle", "Mute all sound", AudioManager.is_muted(),
+		func(on: bool) -> void: AudioManager.set_muted(on)))
+	box.add_child(_toggle("SfxToggle", "Sound effects", AudioManager.is_sfx_enabled(),
+		func(on: bool) -> void: AudioManager.set_sfx_enabled(on)))
+	box.add_child(_toggle("VoiceToggle", "Voice instructions", AudioManager.is_voice_enabled(),
+		func(on: bool) -> void: AudioManager.set_voice_enabled(on)))
 
-	var volume_row: HBoxContainer = HBoxContainer.new()
-	volume_row.add_theme_constant_override("separation", int(UIKit.px(10)))
-	# EXPAND_FILL so the slider takes whatever width the row has left instead of forcing the
-	# card wider than the viewport.
-	volume_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_row.add_child(volume_row)
-	var volume_caption: Label = UIKit.body_medium_label("Music volume:", 18, true)
-	volume_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	volume_row.add_child(volume_caption)
+	box.add_child(_music_row())
+	return card
+
+
+## One real CheckBox in the project's carved style. The tick carries the state.
+func _toggle(node_name: String, text: String, initial: bool, on_toggled: Callable) -> CheckBox:
+	var box: CheckBox = CheckBox.new()
+	box.name = node_name
+	box.text = text
+	box.button_pressed = initial
+	box.custom_minimum_size = Vector2(UIKit.px(280.0), UIKit.px(_min_touch_height()))
+	box.add_theme_font_size_override("font_size", UIKit.sfont(24))
+	# One dark-brown ink for every live state. `font_hover_pressed_color` is the one that
+	# matters most here: a CHECKED checkbox under the pointer draws that state, not
+	# `font_hover_color`, and neither the shared theme nor this screen used to set it, so
+	# Godot's pale default made the label nearly white on the cream card. Hover feedback
+	# still comes from the tick, the press scale and the focus ring, never from the ink.
+	for colour_state: String in ["font_color", "font_hover_color", "font_pressed_color",
+			"font_hover_pressed_color", "font_focus_color"]:
+		box.add_theme_color_override(colour_state, UITheme.COLOR_TEXT_DARK)
+	box.add_theme_color_override("font_disabled_color", UITheme.COLOR_TEXT_MUTED)
+	UIKit.style_checkbox(box)
+	PressFeedback.attach(box)
+	box.toggled.connect(on_toggled)
+	return box
+
+
+## Music volume: the slider sets the real music player volume and the caption shows
+## the same 0-100 scale the old screen used.
+func _music_row() -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "MusicRow"
+	row.add_theme_constant_override("separation", int(UIKit.px(10.0)))
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var caption: Label = UIKit.body_medium_label("Music volume", 22, true)
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(caption)
+
 	var slider: HSlider = HSlider.new()
+	slider.name = "MusicSlider"
 	slider.min_value = -40.0
 	slider.max_value = 6.0
 	slider.value = AudioManager.get_music_volume_db()
 	slider.custom_minimum_size = Vector2(UIKit.px(300.0), UIKit.px(_min_touch_height()))
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ArtLibrary.style_slider(slider)
 	var slider_focus: StyleBoxFlat = StyleBoxFlat.new()
 	slider_focus.bg_color = Color(0, 0, 0, 0)
@@ -151,11 +220,14 @@ func _ready() -> void:
 	slider_focus.border_color = UITheme.COLOR_GOLD_STAR
 	slider_focus.set_corner_radius_all(12)
 	slider.add_theme_stylebox_override("focus", slider_focus)
+	row.add_child(slider)
 
-	var volume_percent: Label = UIKit.body_medium_label("100%", 16, true)
-	volume_percent.custom_minimum_size = Vector2(UIKit.px(48.0), 0.0)
+	var volume_percent: Label = UIKit.body_medium_label("100%", 24, true)
+	volume_percent.name = "MusicPercent"
+	volume_percent.custom_minimum_size = Vector2(UIKit.px(64.0), 0.0)
 	volume_percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	volume_percent.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(volume_percent)
 
 	var update_volume_percent: Callable = func(db: float) -> void:
 		var pct: int = int(round((db - slider.min_value) / (slider.max_value - slider.min_value) * 100.0))
@@ -164,47 +236,28 @@ func _ready() -> void:
 		AudioManager.set_music_volume_db(db)
 	update_volume_percent.call(slider.value)
 	slider.value_changed.connect(update_volume_percent)
-	volume_row.add_child(slider)
-	volume_row.add_child(volume_percent)
+	return row
 
-	# --- notifications: shown honestly as unavailable ----------------------
-	var notify_card: PanelContainer = UIKit.padded_card(44.0, 44.0)
-	column.add_child(notify_card)
-	var notify: HBoxContainer = HBoxContainer.new()
-	notify.add_theme_constant_override("separation", int(UIKit.px(12)))
-	notify_card.add_child(notify)
-	var notify_toggle: CheckBox = CheckBox.new()
-	notify_toggle.text = "Reminders"
-	notify_toggle.disabled = true
-	notify_toggle.custom_minimum_size = Vector2(UIKit.px(220.0), UIKit.px(_min_touch_height()))
-	notify_toggle.add_theme_font_size_override("font_size", UIKit.sfont(21))
-	for colour_state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		notify_toggle.add_theme_color_override(colour_state, UITheme.COLOR_TEXT_DARK)
-	notify_toggle.add_theme_color_override("font_disabled_color", UITheme.COLOR_DISABLED)
-	UIKit.style_checkbox(notify_toggle)
-	# No PressFeedback on the disabled toggle: a ring that can never be earned by a tap
-	# would imply the control works, and the note beside it already says it does not.
-	notify.add_child(notify_toggle)
-	var notify_note: Label = UIKit.body_regular_label("Reminders are not available yet.", 16, true)
-	notify_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	notify_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	# BOTH of these, deliberately. An autowrapping Label reports a minimum width of about
-	# 1px, so in an HBox without a minimum it is squeezed and wraps one character per line.
-	notify_note.custom_minimum_size = Vector2(UIKit.px(400.0), 0)
-	notify_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	notify.add_child(notify_note)
 
-	# --- actions, pinned below the scrolling sections ------------------------
-	var buttons: HBoxContainer = HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", int(UIKit.px(12)))
-	column.add_child(buttons)
-	var title_button: Button = UIKit.button("TITLE SCREEN", false, Vector2(220, 80), 19)
-	title_button.pressed.connect(func() -> void: SceneRouter.goto_scene(TITLE_SCENE))
-	buttons.add_child(title_button)
-	var map_button: Button = UIKit.button("BACK TO MAP", true, Vector2(220, 80), 20)
-	map_button.pressed.connect(func() -> void: SceneRouter.goto_scene(MAP_SCENE))
-	buttons.add_child(map_button)
+# =============================================================================
+# SHARED PIECES
+# =============================================================================
+
+## Section heading with a rule beneath, matching the other menu screens.
+func _section_header(title_text: String) -> Control:
+	var wrap: VBoxContainer = VBoxContainer.new()
+	wrap.add_theme_constant_override("separation", int(UIKit.px(6)))
+
+	var label: Label = UIKit.display_label(title_text, 30, UITheme.COLOR_TEXT_DARK)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	wrap.add_child(label)
+
+	var rule: ColorRect = ColorRect.new()
+	rule.color = UITheme.COLOR_CARD_EDGE
+	rule.custom_minimum_size = Vector2(0, UIKit.px(3))
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(rule)
+	return wrap
 
 
 ## Minimum touch height, scaled, so settings controls stay child-friendly.
@@ -213,7 +266,7 @@ func _min_touch_height() -> float:
 
 
 func _on_character_pressed(character_id: String, name_input: LineEdit) -> void:
-	# Remember the pending choice; it is written when SAVE PLAYER is pressed so typing a
+	# Remember the pending choice; it is written when SAVE NAME is pressed so typing a
 	# name is never silently discarded.
 	var resolved: String = CharacterProfiles.normalize_id(character_id)
 	GameState.character_id = resolved

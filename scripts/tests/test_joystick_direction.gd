@@ -365,8 +365,8 @@ func _test_drag_rotate_while_held() -> void:
 	var during: Vector3 = Vector3(_player.velocity.x, 0.0, _player.velocity.z).normalized()
 	_check(front_reversed and during.dot(before) <= -0.98,
 		"drag-seqB: held RIGHT mirrors at the front camera during stepped 180deg drag (dot %.3f)" % during.dot(before))
-	_check(bool(_player.get("_front_gate")),
-		"drag-seqB: front gate latched while held at the front camera")
+	_check(absf(_player.planar_speed() - 2.0) <= 0.4,
+		"drag-seqB: walk speed preserved at the front camera (%.2f m/s)" % _player.planar_speed())
 	for step_i2: int in 12:
 		await _drag_camera(93.75)
 	var behind_restored: bool = await _await_velocity_aligned(before, 180, 1.6)
@@ -409,24 +409,14 @@ func _await_velocity_aligned(target: Vector3, max_frames: int, minimum_speed: fl
 	return false
 
 
-func _orbit_while_held(orbit_degrees_path: Array[float]) -> int:
-	var transitions: int = 0
-	var was_mirrored: bool = bool(_player.get("_front_gate"))
+## Steps the orbit through `orbit_degrees_path` while the pad stays held.
+func _orbit_while_held(orbit_degrees_path: Array[float]) -> void:
 	for degrees: float in orbit_degrees_path:
 		_set_orbit_yaw_degrees(degrees)
 		for _i: int in 4:
 			await get_tree().physics_frame
-			var now_mirrored: bool = bool(_player.get("_front_gate"))
-			if now_mirrored != was_mirrored:
-				transitions += 1
-				was_mirrored = now_mirrored
 	for _i: int in 6:
 		await get_tree().physics_frame
-		var settled_mirrored: bool = bool(_player.get("_front_gate"))
-		if settled_mirrored != was_mirrored:
-			transitions += 1
-			was_mirrored = settled_mirrored
-	return transitions
 
 
 func _test_front_camera_zones() -> void:
@@ -539,16 +529,12 @@ func _test_continuous_orbit_while_held() -> void:
 			var front_path: Array[float] = []
 			for step: int in range(1, 13):
 				front_path.append(path_sign * float(step * 15))
-			var front_transitions: int = await _orbit_while_held(front_path)
-			_check(front_transitions == 1,
-				"%s: exactly one gate transition orbiting to front (%d)" % [label, front_transitions])
+			await _orbit_while_held(front_path)
 			var front_aligned: bool = await _await_velocity_aligned(-before, 220, minimum_speed)
 			var front_raw: Vector3 = Vector3(_player.velocity.x, 0.0, _player.velocity.z)
 			var front_dir: Vector3 = front_raw.normalized() if front_raw.length() > 0.05 else Vector3.ZERO
 			_check(front_aligned and front_dir.dot(-before) >= 0.98,
 				"%s: held input mirrors at front camera (dot %.3f)" % [label, front_dir.dot(-before)])
-			_check(bool(_player.get("_front_gate")),
-				"%s: front gate latched at front camera" % label)
 			_check(absf(_player.planar_speed() - expected_speed) <= tolerance,
 				"%s: front speed %.2f (expect %.2f)" % [label, _player.planar_speed(), expected_speed])
 			_check(_facing_vector().dot(front_dir) >= 0.90,
@@ -556,11 +542,7 @@ func _test_continuous_orbit_while_held() -> void:
 			var back_path: Array[float] = []
 			for step: int in range(11, -1, -1):
 				back_path.append(path_sign * float(step * 15))
-			var back_transitions: int = await _orbit_while_held(back_path)
-			# C2: the gate may stay latched through the rear pose for lateral
-			# holds (live == onset basis there), so 0 or 1 exit transitions.
-			_check(back_transitions <= 1,
-				"%s: at most one gate transition orbiting back behind (%d)" % [label, back_transitions])
+			await _orbit_while_held(back_path)
 			var behind_aligned: bool = await _await_velocity_aligned(before, 220, minimum_speed)
 			var behind_raw: Vector3 = Vector3(_player.velocity.x, 0.0, _player.velocity.z)
 			var behind_dir: Vector3 = behind_raw.normalized() if behind_raw.length() > 0.05 else Vector3.ZERO

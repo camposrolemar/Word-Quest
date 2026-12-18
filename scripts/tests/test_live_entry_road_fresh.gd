@@ -35,7 +35,17 @@ func _case_previews() -> void:
 	GameState.reset_progress()
 	var screen: Node = (load(CHAR_SELECT_SCENE) as PackedScene).instantiate()
 	add_child(screen)
-	await _settle(30)
+	# Bounded poll instead of a fixed 30-frame settle: the village prewarm is
+	# threaded and takes seconds on a cold process. The checks below still fail
+	# if the previews never build.
+	var waited: int = 0
+	while waited < 1800:
+		var v: Node = screen.get("village") as Node
+		if screen.get("boy_preview") != null and screen.get("girl_preview") != null \
+				and v != null and is_instance_valid(v) and bool(v.get("_build_finished")):
+			break
+		await get_tree().process_frame
+		waited += 1
 	var boy: Object = screen.get("boy_preview")
 	var girl: Object = screen.get("girl_preview")
 	_check(boy != null, "boy preview built")

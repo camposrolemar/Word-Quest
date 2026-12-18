@@ -5,12 +5,12 @@ extends SceneTree
 ##   A. Production and test saves are different files, and an automated run writes the latter.
 ##   A2. While test mode is active, a read, write or delete aimed at the production path is
 ##       refused, and the production file's fingerprint is unchanged afterwards.
-##   B. The test runner started *without* an isolation argument fails closed: it exits non-zero,
-##       explains how to enable isolation, and writes nothing.
+##   B. The test runner started with a directory *outside* the test root fails closed:
+##       it exits non-zero, explains how to enable isolation, and writes nothing.
 ##   C. A child Godot process writes a synthetic profile into an isolated directory; a second
 ##       child process started with the same directory reads it back. Neither opens production.
-##   E. A plain launch (no test-mode argument, read-only flag only) still loads the real
-##       production profile and leaves it byte-identical.
+##   E. The read-only probe reads a COPIED production fixture inside the test tree, never the
+##       live production save, and leaves the original byte-identical.
 ##
 ## The readable proof that this suite itself is isolated is the `save_isolation` and
 ## `production_save_integrity` records the runner prints after every suite.
@@ -48,11 +48,14 @@ func _initialize() -> void:
 		_finish()
 		return
 
+	var production_before: Dictionary = _production_pair()
 	_test_distinct_paths()
 	_test_production_access_is_refused()
 	_test_runner_refuses_without_isolation()
 	_test_fresh_process_isolated_restart()
 	_test_plain_launch_loads_production()
+	_check(str(production_before) == str(_production_pair()),
+		"the whole isolation test left the production save and .bak untouched")
 	_finish()
 
 
@@ -117,6 +120,9 @@ func _test_runner_refuses_without_isolation() -> void:
 		"--headless",
 		"--path", ProjectSettings.globalize_path("res://"),
 		"--script", RUNNER,
+		"--",
+		# A directory outside the test root must be refused, never normalised into use.
+		"--test-save-dir=user://not_the_test_root/x",
 	])
 	var output: Array = []
 	var code: int = OS.execute(OS.get_executable_path(), args, output, true)
@@ -164,22 +170,29 @@ func _test_fresh_process_isolated_restart() -> void:
 # --- Test E ------------------------------------------------------------------
 
 ## A plain launch (read-only flag only) still sees the real profile and writes nothing.
+## The suite never opens the live file: it reads a byte copy inside the test tree.
 func _test_plain_launch_loads_production() -> void:
-	print("== Test E: a plain launch loads the production profile, read-only ==")
-	var before: Dictionary = _save_system.call("production_fingerprint")
-	# A scene, not a `--script`: only a real scene tree boots the autoload chain the way the
-	# shipping game does, which is what this check is about.
-	var probed: Dictionary = _run_scene(READONLY_SCENE, PackedStringArray(["--allow-production-read"]))
+	print("== Test E: the read-only probe reads a COPIED production fixture ==")
+	var before: Dictionary = _production_pair()
+	var fixture: Dictionary = _copy_production_fixture()
+	_check(not fixture.is_empty(), "the production fixture was copied into the test tree")
+	if fixture.is_empty():
+		return
+	var probed: Dictionary = _run_scene(READONLY_SCENE, PackedStringArray([
+		"--test-save-dir=%s" % str(fixture["dir"]),
+		"--expect-size=%d" % int(fixture["size"]),
+		"--expect-sha=%s" % str(fixture["sha"]),
+	]))
 	_echo_child(probed)
-	_check(int(probed["code"]) == 0, "the read-only launch exited cleanly (code %d)" % int(probed["code"]))
+	_check(int(probed["code"]) == 0,
+		"the read-only probe exited cleanly (code %d)" % int(probed["code"]))
+	_check(str(probed["output"]).contains("PROBE SOURCE=fixture"),
+		"the probe used the copied fixture, not the live save")
 	_check(str(probed["output"]).contains("PROBE RESULT: PASS"),
-		"the plain launch loaded the production profile")
-	_check(str(probed["output"]).contains("a plain launch resolves the production save path"),
-		"the plain launch resolved the production path, not a test path")
-	var after: Dictionary = _save_system.call("production_fingerprint")
-	_check(str(before) == str(after), "the plain launch left the production save byte-identical")
-	_check(bool(_save_system.call("production_untouched")),
-		"SaveSystem still reports the production save untouched")
+		"the copied fixture loaded as a real profile")
+	_check(str(before) == str(_production_pair()),
+		"production save and .bak byte-identical after the probe")
+	print("")
 	print("")
 
 
@@ -229,6 +242,34 @@ func _echo_child(result: Dictionary) -> void:
 		var trimmed: String = line.strip_edges()
 		if trimmed.begins_with("ok ") or trimmed.begins_with("FAIL ") or trimmed.begins_with("PROBE "):
 			print("   [child] %s" % trimmed)
+
+
+func _production_pair() -> Dictionary:
+	return {
+		"save": SaveSystemScript.fingerprint_file(PRODUCTION_PATH),
+		"bak": SaveSystemScript.fingerprint_file(PRODUCTION_PATH + ".bak"),
+	}
+
+
+## Copies the production profile into an isolated fixture directory. The live
+## file is only ever opened READ; nothing is written beside it.
+func _copy_production_fixture() -> Dictionary:
+	var fixture_dir: String = "%s/production_fixture" % str(_save_system.get("test_dir"))
+	var fixture_path: String = "%s/%s" % [fixture_dir, SaveSystemScript.TEST_FILE_NAME]
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(fixture_dir))
+	var source: FileAccess = FileAccess.open(PRODUCTION_PATH, FileAccess.READ)
+	if source == null:
+		return {}
+	var bytes: PackedByteArray = source.get_buffer(source.get_length())
+	source.close()
+	var out: FileAccess = FileAccess.open(fixture_path, FileAccess.WRITE)
+	if out == null:
+		return {}
+	out.store_buffer(bytes)
+	out.close()
+	var snapshot: Dictionary = SaveSystemScript.fingerprint_file(fixture_path)
+	return {"dir": fixture_dir, "path": fixture_path,
+		"size": int(snapshot.get("size", 0)), "sha": str(snapshot.get("sha256", ""))}
 
 
 func _check(condition: bool, label: String) -> void:

@@ -599,6 +599,15 @@ func _check_back_buttons() -> void:
 		_check(backs[0].size.y >= 56.0,
 			"'%s' BACK is a full-size touch target (%.0fpx)" % [view, backs[0].size.y])
 		var before: String = JSON.stringify(GameState.to_dictionary())
+		if view == "daily":
+			# Approved navigation: the Daily Warm-Up is launched from the Player Hub, so
+			# its Back returns there instead of opening the Word Corner hub.
+			var target: String = _capture_navigation(backs[0])
+			_check(target == "res://scenes/ui/PlayerHub.tscn",
+				"'daily' Back requests the Player Hub (got '%s')" % target)
+			_check(JSON.stringify(GameState.to_dictionary()) == before,
+				"'daily' Back records no score or competency")
+			continue
 		backs[0].pressed.emit()
 		await _frames(3)
 		_check(_find_by_name(_screen, "ActivityGrid") != null,
@@ -620,6 +629,13 @@ func _check_back_buttons() -> void:
 		if backs.size() != 1:
 			continue
 		var before: String = JSON.stringify(GameState.to_dictionary())
+		if view == "daily":
+			var target: String = _capture_navigation(backs[0])
+			_check(target == "res://scenes/ui/PlayerHub.tscn",
+				"'daily' results Back requests the Player Hub (got '%s')" % target)
+			_check(JSON.stringify(GameState.to_dictionary()) == before,
+				"'daily' results Back records no extra attempt or score")
+			continue
 		backs[0].pressed.emit()
 		await _frames(3)
 		_check(_find_by_name(_screen, "ActivityGrid") != null,
@@ -646,6 +662,13 @@ func _open_view(view: String) -> void:
 	if view != "hub":
 		_screen.call("_open_view", view)
 		await _frames(4)
+	if view == "daily":
+		# The Daily Task opens on its official-instructions intro now; the item checks
+		# below need START pressed exactly as a learner would.
+		var start: Button = _find_by_name(_screen, "StartDaily") as Button
+		if start != null:
+			start.pressed.emit()
+			await _frames(3)
 
 
 ## How far the page content runs past the visible area. 0 (or a hair over) means nothing
@@ -788,12 +811,27 @@ func _step4_target() -> String:
 	return ""
 
 
+## Presses a navigation control while a return host intercepts the router, so the real
+## request is recorded without replacing this harness scene. Returns the requested path.
+func _capture_navigation(button: Button) -> String:
+	var captured: Array[String] = []
+	SceneRouter.set_return_host(self, func(path: String) -> void: captured.append(path))
+	button.pressed.emit()
+	SceneRouter.clear_return_host(self)
+	return captured[0] if not captured.is_empty() else ""
+
+
 ## Answers the rest of the Daily table correctly, exactly as a child would: read the
 ## instruction, tap the matching card, press NEXT.
 func _run_daily_to_end() -> void:
 	for attempt: int in 40:
 		if _collect_text(_screen).contains("Daily Task Complete!"):
 			return
+		var start: Button = _find_button_text(_screen, "START")
+		if start != null:
+			start.pressed.emit()
+			await _frames(3)
+			continue
 		var next: Button = _find_button_text(_screen, "NEXT")
 		if next != null:
 			next.pressed.emit()

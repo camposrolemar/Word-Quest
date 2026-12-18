@@ -44,22 +44,28 @@ const LEVEL_COMPLETE_SCRIPT := preload("res://scripts/ui/level_complete.gd")
 
 ## Every production script that declares a map destination. PlayerHub is included even
 ## though it was already correct, so a future edit cannot quietly point it back at 2D.
+## My Progress and Settings are absent on purpose: their one Back control returns to the
+## Player Hub, so they declare no map destination any more (see HUB_SCREENS below).
 const MAP_SCENE_SCRIPTS: Array[String] = [
 	"res://scripts/ui/player_hub.gd",
 	"res://scripts/ui/activity_session.gd",
 	"res://scripts/ui/level_complete.gd",
 	"res://scripts/ui/location_preview.gd",
 	"res://scripts/ui/in_progress_screen.gd",
-	"res://scripts/ui/my_progress_screen.gd",
-	"res://scripts/ui/settings_screen.gd",
 ]
 
-## The three screens reachable from PlayerHub with no activity open. Their BACK TO MAP
-## changes the scene for real, which is the path the migration actually had to fix.
+const PLAYER_HUB_SCENE: String = "res://scenes/ui/PlayerHub.tscn"
+
+## The three screens reachable from PlayerHub with no activity open. Each declares the
+## one Back control it offers and where that control really lands: Settings and My
+## Progress return to the hub they were opened from, In Progress keeps BACK TO MAP.
 const HUB_SCREENS: Array[Dictionary] = [
-	{"label": "Settings", "scene": "res://scenes/ui/SettingsScreen.tscn"},
-	{"label": "My Progress", "scene": "res://scenes/ui/MyProgressScreen.tscn"},
-	{"label": "In Progress", "scene": "res://scenes/ui/InProgressScreen.tscn"},
+	{"label": "Settings", "scene": "res://scenes/ui/SettingsScreen.tscn",
+		"back": "BACK", "back_name": "BackButton", "destination": PLAYER_HUB_SCENE},
+	{"label": "My Progress", "scene": "res://scenes/ui/MyProgressScreen.tscn",
+		"back": "BACK", "back_name": "BackButton", "destination": PLAYER_HUB_SCENE},
+	{"label": "In Progress", "scene": "res://scenes/ui/InProgressScreen.tscn",
+		"back": "BACK TO MAP", "back_name": "", "destination": VILLAGE_SCENE},
 ]
 
 ## Folders whose references are allowed to name the legacy 2D scene: this test, the
@@ -357,8 +363,11 @@ func _open_home_hunt(overlay: ActivityOverlay3D) -> bool:
 	await _frames(3)
 	var screen: Control = _hosted_screen(overlay)
 	var seen: String = _collect_text(screen) if screen != null else ""
-	_check(seen.contains("JELIAN'S WORD CORNER"), "the Jelian's Word Corner activity is on screen")
-	return seen.contains("JELIAN'S WORD CORNER")
+	# The heading is "<name>'S WORD CORNER - PLAY"; an isolated run has no
+	# profile, so the learner name falls back to "LEARNER". Assert the
+	# name-independent part instead of a hardcoded learner's name.
+	_check(seen.contains("WORD CORNER - PLAY"), "the Word Corner activity is on screen")
+	return seen.contains("WORD CORNER - PLAY")
 
 
 ## The Control the overlay is currently showing, or null.
@@ -436,22 +445,35 @@ func _test_hub_screens_land_on_the_world() -> void:
 	for entry: Dictionary in HUB_SCREENS:
 		var label: String = str(entry["label"])
 		var scene: String = str(entry["scene"])
+		var back_label: String = str(entry.get("back", "BACK TO MAP"))
+		var back_name: String = str(entry.get("back_name", ""))
+		var destination: String = str(entry.get("destination", VILLAGE_SCENE))
 		_check(SceneRouter.goto_scene(scene), "%s: the router accepted the screen" % label)
 		_check(await _await_scene(scene), "%s became the current scene" % label)
 		var screen: Node = get_tree().current_scene
 		if screen == null:
 			_fail("%s: current scene was null" % label)
 			continue
-		var back: Button = _find_button(screen, "BACK TO MAP", true)
-		_check(back != null, "%s offers BACK TO MAP" % label)
+		var back: Button = null
+		if back_name.is_empty():
+			back = _find_button(screen, back_label, true)
+		else:
+			# The caption can carry an arrow glyph, so the named control is the stable
+			# handle; its visible label is still asserted below.
+			back = screen.find_child(back_name, true, false) as Button
+			_check(back != null and back.is_visible_in_tree(),
+				"%s: %s is visible" % [label, back_name])
+			_check(back != null and back.text.to_upper().contains(back_label),
+				"%s: %s reads '%s'" % [label, back_name, back_label])
+		_check(back != null, "%s offers %s" % [label, back_label])
 		if back == null:
 			continue
 		back.pressed.emit()
-		var landed: bool = await _await_scene(VILLAGE_SCENE)
-		_check(landed, "%s: BACK TO MAP loads VillageWorld.tscn (got '%s')" % [
-			label, SceneRouter.current_scene_path()])
-		_check(SceneRouter.current_scene_path() == VILLAGE_SCENE,
-			"%s: current_scene_path() is the 3D village" % label)
+		var landed: bool = await _await_scene(destination)
+		_check(landed, "%s: %s loads %s (got '%s')" % [
+			label, back_label, destination.get_file(), SceneRouter.current_scene_path()])
+		_check(SceneRouter.current_scene_path() == destination,
+			"%s: current_scene_path() is %s" % [label, destination.get_file()])
 
 
 # --- helpers -------------------------------------------------------------------------

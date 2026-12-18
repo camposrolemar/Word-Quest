@@ -1040,7 +1040,13 @@ func _check_items() -> void:
 				"item %d shows NEXT dimmed (disabled) during the read-along" % (index + 1))
 			_check(right_button.disabled,
 				"item %d locks the word cards after a correct answer" % (index + 1))
-			await get_tree().create_timer(0.2).timeout
+			# Bounded wait on the read-along instead of a fixed 0.2 s sleep: the
+			# pass costs one timer resume per word and overran under suite load.
+			# The assertion below still fails if it never completes.
+			var waited: int = 0
+			while not bool(screen.get("read_along_done")) and waited < 240:
+				await get_tree().process_frame
+				waited += 1
 			_check(bool(screen.get("read_along_done")),
 				"item %d completes the second reading before NEXT" % (index + 1))
 			_check(next != null and next.visible and not next.disabled,

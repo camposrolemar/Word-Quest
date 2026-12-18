@@ -20,9 +20,18 @@ extends SceneTree
 ##     quit() call is inert and this runner keeps control of the exit code.
 ##   * Scene-driven tests need a real scene tree and call quit() on it, so they are run
 ##     as separate Godot processes and their exit codes are collected here.
+##
+## TIMEOUT
+## Each scene-test child runs under a wall-clock limit (default 10 minutes, override with
+## --test-timeout=<seconds>). The child is spawned with a pid this runner owns, so a hung
+## child is killed -- and only it -- and reported as a TIMEOUT failure instead of stalling
+## the whole suite forever. Headless (in-process) tests cannot be killed this way.
 
 const GODOT_EXE: String = "C:/dev/godot/Godot.exe"
 const PROJECT_PATH: String = "C:/Maglambing-Word-Quest"
+## Wall-clock limit for one scene-test child. Heavy 3D harnesses need minutes; a hung
+## one must not stall the suite. Override with --test-timeout=<seconds>.
+const SCENE_TIMEOUT_MSEC: int = 600000
 
 const SaveSystemScript := preload("res://scripts/autoload/save_system.gd")
 
@@ -49,6 +58,7 @@ const SCENE_TREE_TESTS: Array = [
 	"res://scripts/tests/test_days_5_8_progression.gd",
 	"res://scripts/tests/test_progress_persistence_navigation.gd",
 	"res://scripts/tests/test_electrical_infrastructure.gd",
+	"res://scripts/tests/test_child_timeout.gd",
 ]
 
 ## Scene-driven tests: run as separate processes because they quit the live tree.
@@ -72,12 +82,17 @@ const SCENE_TESTS: Array = [
 	{"name": "test_store_display", "scene": "res://scenes/tests/test_store_display_harness.tscn", "frames": 14000},
 	{"name": "test_gym_interior", "scene": "res://scenes/tests/test_gym_interior_harness.tscn", "frames": 14000},
 	{"name": "test_church", "scene": "res://scenes/tests/test_church_harness.tscn", "frames": 16000},
+	{"name": "test_church_word_match", "scene": "res://scenes/tests/test_church_word_match_harness.tscn", "frames": 12000},
 	{"name": "test_3d_back_navigation", "scene": "res://scenes/ui/test_3d_back_harness.tscn", "frames": 3000},
 	{"name": "test_3d_transition_loading", "scene": "res://scenes/ui/test_3d_transition_harness.tscn", "frames": 2400},
 	{"name": "test_village_flow", "scene": "res://scenes/ui/test_village_harness.tscn", "frames": 1800},
 	{"name": "test_ui_layout", "scene": "res://scenes/ui/test_ui_layout_harness.tscn", "frames": 900},
 	{"name": "test_session1_audio", "scene": "res://scenes/ui/test_session1_audio_harness.tscn", "frames": 2400},
 	{"name": "test_home_word_corner", "scene": "res://scenes/ui/test_home_word_corner_harness.tscn", "frames": 1200},
+	{"name": "test_my_progress", "scene": "res://scenes/ui/test_my_progress_harness.tscn", "frames": 3000},
+	{"name": "test_settings_screen", "scene": "res://scenes/ui/test_settings_screen_harness.tscn", "frames": 1800},
+	{"name": "test_daily_warmup_back_to_hub", "scene": "res://scenes/ui/test_daily_warmup_back_to_hub_harness.tscn", "frames": 1800},
+	{"name": "test_daily_warmup_gameplay", "scene": "res://scenes/ui/test_daily_warmup_gameplay_harness.tscn", "frames": 2400},
 	{"name": "test_word_corner_activity", "scene": "res://scenes/ui/test_word_corner_activity_harness.tscn", "frames": 1800},
 	{"name": "test_home_word_corner_learn", "scene": "res://scenes/ui/test_home_word_corner_learn_harness.tscn", "frames": 3600},
 	{"name": "test_learn_routing", "scene": "res://scenes/ui/test_learn_routing_harness.tscn", "frames": 1800},
@@ -137,6 +152,8 @@ var _production_changed_during: String = ""
 var _selective: bool = false
 var _scene_from: int = 1
 var _scene_to: int = 0
+## Per-child wall-clock limit, configurable with --test-timeout=<seconds>.
+var _scene_timeout_msec: int = SCENE_TIMEOUT_MSEC
 
 
 func _initialize() -> void:
@@ -169,6 +186,12 @@ func _initialize() -> void:
 			_scene_from = int(parts[0])
 			_scene_to = int(parts[1])
 			_selective = true
+		elif arg.begins_with("--test-timeout="):
+			var seconds_text: String = arg.trim_prefix("--test-timeout=")
+			if not seconds_text.is_valid_int() or int(seconds_text) <= 0:
+				_abort("malformed --test-timeout='%s' (expected a positive number of seconds)." % seconds_text)
+				return
+			_scene_timeout_msec = int(seconds_text) * 1000
 	if _selective:
 		if _scene_from < 1 or _scene_to > SCENE_TESTS.size() or _scene_from > _scene_to:
 			_abort("--test-range=%d-%d is out of bounds (scene tests are 1..%d)." % [
@@ -185,7 +208,13 @@ func _initialize() -> void:
 			_scene_from, _scene_to, SCENE_TESTS.size(), selected.size(), ", ".join(selected)])
 		print("Headless tests and out-of-range scene tests are NOT RUN by this process and are not credited in its report.")
 	_run_dir = str(save_system.get("test_dir"))
+	# Every child process -- including a windowed one with no explicit test flag --
+	# inherits this, so even a launch shape _detect_automated_run() cannot see
+	# resolves the isolated tree instead of the player's profile.
+	OS.set_environment(SaveSystemScript.TEST_ENV_VAR, _run_dir)
 	print("save isolation: every write goes to '%s'" % _run_dir)
+	print("save isolation: exported %s=%s to every child" % [
+		SaveSystemScript.TEST_ENV_VAR, _run_dir])
 	_save_guard = TestSaveGuard.new("suite")
 	if not _save_guard.is_active():
 		_abort("the runner-level save guard could not be created.")
@@ -197,13 +226,19 @@ func _initialize() -> void:
 	else:
 		print("==================== HEADLESS TESTS ====================")
 		for path: String in SCENE_TREE_TESTS:
+			if not _production_changed_during.is_empty():
+				return
 			_run_scene_tree_test(path)
 	print("")
 
 	print("==================== SCENE TESTS ====================")
 	for idx: int in range(_scene_from - 1, _scene_to):
+		if not _production_changed_during.is_empty():
+			return
 		_run_scene_test(SCENE_TESTS[idx])
 
+	if not _production_changed_during.is_empty():
+		return
 	_report()
 
 
@@ -253,6 +288,11 @@ func _run_scene_tree_test(path: String) -> void:
 		_record(label, false, "test script did not compile (no _failures counter)")
 		return
 	_note_production_before()
+	var ss: Node = root.get_node_or_null("SaveSystem")
+	if ss != null:
+		print("    effective save path: %s (test_dir=%s isolated=%s writes_locked=%s)" % [
+			str(ss.get("save_path")), str(ss.get("test_dir")),
+			str(ss.call("test_isolated")), str(ss.get("writes_locked"))])
 	instance._initialize()
 	var failures: int = int(instance.get("_failures"))
 	_record(label, failures == 0, "%d failed assertion(s)" % failures)
@@ -282,15 +322,25 @@ func _run_scene_test(entry: Dictionary) -> void:
 		"--",
 		"--test-save-dir=%s" % child_dir,
 	])
+	print("    child save dir: %s" % child_dir)
+	print("    child args: %s" % " ".join(args))
 	_note_production_before()
-	var output: Array = []
-	var code: int = OS.execute(GODOT_EXE, args, output, true)
+	var result: Dictionary = ChildProcessRunner.run(GODOT_EXE, args, _scene_timeout_msec)
+	var code: int = int(result.get("code", -1))
+	var timed_out: bool = bool(result.get("timed_out", false))
 	# Godot exits 0 even when a script failed to compile, so the exit code alone is not
 	# enough. Scan the child's output for engine errors as well, otherwise a broken
 	# build would be reported as a passing suite.
-	var combined: String = ""
-	for chunk: Variant in output:
-		combined += str(chunk)
+	var combined: String = str(result.get("output", ""))
+	var effective: String = _reported_effective_path(combined)
+	if not effective.is_empty():
+		print("    child effective save path: %s" % effective)
+		if not effective.begins_with(child_dir):
+			_record(label, false,
+				"child resolved '%s', outside '%s'" % [effective, child_dir])
+			return
+	else:
+		print("    child reported no effective save path (configured %s)" % child_dir)
 	var script_errors: int = 0
 	var result_line: String = ""
 	for line: String in combined.split("\n"):
@@ -302,42 +352,61 @@ func _run_scene_test(entry: Dictionary) -> void:
 			result_line = trimmed
 	if not result_line.is_empty():
 		print("    %s" % result_line)
-	if code != 0 or script_errors > 0 or result_line.contains("FAIL"):
+	if timed_out or code != 0 or script_errors > 0 or result_line.contains("FAIL"):
 		print("    --- child output ---")
 		print(combined)
 		print("    --- end child output ---")
 
 	_check_production_during(label)
-	if code != 0:
-		_record(label, false, "exit code %d" % code)
-		return
-	if script_errors > 0:
-		_record(label, false, "%d engine error(s) during the run" % script_errors)
+	var verdict: Dictionary = ChildProcessRunner.scene_result(
+		code, timed_out, script_errors,
+		int(result.get("elapsed_msec", 0)), _scene_timeout_msec, int(result.get("pid", -1)))
+	if not bool(verdict.get("ok", false)):
+		_record(label, false, str(verdict.get("reason", "failed")))
 		return
 	_record(label, true, "clean")
 
 
+const PRODUCTION_SAVE: String = "user://word_quest_save.json"
+
+
+## The profile AND its .bak: a write rotates the old bytes into .bak, so checking
+## both catches a change even if the main file were later rewritten back.
 func _production_snapshot() -> Dictionary:
-	return SaveSystemScript.fingerprint_file("user://word_quest_save.json")
+	return {
+		"save": SaveSystemScript.fingerprint_file(PRODUCTION_SAVE),
+		"bak": SaveSystemScript.fingerprint_file(PRODUCTION_SAVE + ".bak"),
+	}
 
 
 func _note_production_before() -> void:
 	_production_before_test = _production_snapshot()
 
 
+## A child that knows its effective path prints it; the runner then proves that
+## path is inside the directory it handed the child.
+func _reported_effective_path(output: String) -> String:
+	for line: String in output.split("\n"):
+		var trimmed: String = line.strip_edges()
+		if trimmed.begins_with("EFFECTIVE_SAVE_PATH="):
+			return trimmed.trim_prefix("EFFECTIVE_SAVE_PATH=").strip_edges()
+	return ""
+
+
+## Aborts the whole suite on the first change: continuing would pile more writes
+## on top of the learner's profile and blur which test is responsible.
 func _check_production_during(label: String) -> void:
 	var after: Dictionary = _production_snapshot()
 	if str(after) == str(_production_before_test):
 		return
-	if _production_changed_during.is_empty():
-		_production_changed_during = label
-	var ss: Node = root.get_node_or_null("SaveSystem")
-	var before_desc: String = "?"
-	var after_desc: String = "?"
-	if ss != null:
-		before_desc = str(ss.call("describe_fingerprint", _production_before_test))
-		after_desc = str(ss.call("describe_fingerprint", after))
-	print("    PRODUCTION SAVE CHANGED during %s (%s -> %s)" % [label, before_desc, after_desc])
+	_production_changed_during = label
+	print("    PRODUCTION SAVE CHANGED during %s" % label)
+	print("      save before: %s" % str(_production_before_test.get("save", {})))
+	print("      save after : %s" % str(after.get("save", {})))
+	print("      .bak before: %s" % str(_production_before_test.get("bak", {})))
+	print("      .bak after : %s" % str(after.get("bak", {})))
+	print("ABORTING: no further test may run after the production save changed.")
+	quit(3)
 
 
 func _record(label: String, passed: bool, detail: String) -> void:

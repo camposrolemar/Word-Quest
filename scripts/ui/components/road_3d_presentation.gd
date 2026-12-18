@@ -139,6 +139,7 @@ var _walking_enabled: bool = true
 var _avatars_visible: bool = true
 var _base_yaw: float = 0.0
 var _sync_token: int = 0
+var _pitch_solving: bool = false
 
 
 ## Builds the presentation world inside this node. Call once, right after the
@@ -407,6 +408,7 @@ func _add_contact_shadow(avatar: Player3D) -> void:
 func set_avatars_visible(visible_now: bool) -> void:
 	_avatars_visible = visible_now
 	_apply_avatar_visibility()
+	_apply_update_mode()
 
 
 func _apply_avatar_visibility() -> void:
@@ -442,7 +444,21 @@ func sync_backdrop() -> void:
 	if _camera == null or learner_avatar == null or backdrop_viewport == null:
 		return
 	_sync_token += 1
+	_pitch_solving = true
+	_apply_update_mode()
 	_solve_pitch(_sync_token)
+
+
+## Keeps the SubViewport cheap while nothing in it moves: the walkers are the
+## only animated content here, so a hidden group on a settled camera means the
+## last rendered frame can simply be kept (UPDATE_ONCE). A pitch solve or a
+## visible group needs live frames again (UPDATE_ALWAYS).
+func _apply_update_mode() -> void:
+	if backdrop_viewport == null:
+		return
+	backdrop_viewport.render_target_update_mode = (
+		SubViewport.UPDATE_ALWAYS if _avatars_visible or _pitch_solving
+		else SubViewport.UPDATE_ONCE)
 
 
 func _solve_pitch(token: int) -> void:
@@ -465,7 +481,7 @@ func _solve_pitch(token: int) -> void:
 		var frac_y: float = feet_screen.y / viewport_size.y
 		var error: float = frac_y - FEET_SCREEN_Y
 		if absf(error) < 0.004:
-			backdrop_settled.emit()
+			_settle_backdrop()
 			return
 		var aspect: float = viewport_size.x / viewport_size.y
 		var tan_v: float = tan(deg_to_rad(ROAD_CAMERA_HFOV) * 0.5) / maxf(aspect, 0.2)
@@ -474,7 +490,13 @@ func _solve_pitch(token: int) -> void:
 	# Attempts exhausted: the last correction stands; notify anyway so any
 	# projection-driven placement (the word signboards) uses the final pitch.
 	if token == _sync_token and is_inside_tree():
-		backdrop_settled.emit()
+		_settle_backdrop()
+
+
+func _settle_backdrop() -> void:
+	_pitch_solving = false
+	_apply_update_mode()
+	backdrop_settled.emit()
 
 
 ## Projects a world point (village/presentation space) to viewport fractions

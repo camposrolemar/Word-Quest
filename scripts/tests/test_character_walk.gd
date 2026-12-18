@@ -480,6 +480,7 @@ func _sample_runtime(player: CharacterBody3D, walk_clip: String, forward: Vector
 	var last_ms: int = Time.get_ticks_msec()
 	var still_run: int = 0
 	var still_run_max: int = 0
+	var last_process_frames: int = Engine.get_process_frames()
 	var ground_min: float = INF
 	var ground_max: float = -INF
 	var speed_min: float = INF
@@ -524,10 +525,16 @@ func _sample_runtime(player: CharacterBody3D, walk_clip: String, forward: Vector
 				moved[bone] = int(moved.get(bone, 0)) + 1
 		step_max = maxf(step_max, frame_step)
 		if frame_step < 0.01:
-			still_run += 1
-			still_run_max = maxi(still_run_max, still_run)
+			# The AnimationPlayer advances on process frames, while this loop samples
+			# physics frames. Several physics ticks per process tick read the same pose,
+			# which is not a freeze: only count a still frame when the animation could
+			# have advanced. The <= 2 guard stays for genuine freezes.
+			if Engine.get_process_frames() != last_process_frames:
+				still_run += 1
+				still_run_max = maxi(still_run_max, still_run)
 		else:
 			still_run = 0
+		last_process_frames = Engine.get_process_frames()
 		previous = now
 		var forward_now: Vector3 = forward.rotated(Vector3.UP, player.rotation.y)
 		for index: int in 2:

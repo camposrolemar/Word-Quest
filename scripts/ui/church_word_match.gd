@@ -2,7 +2,11 @@ class_name ChurchWordMatch
 extends Control
 ## CHURCH / Activity 2 - EXPLORE: Church Word Match.
 ##
-## Part 1: Listen and Choose (10 items). Part 2: Church-Themed Sentence Practice (5 items).
+## Part 1: Listen and Choose (10 items, isolated words, manual LISTEN).
+## Part 2: Sentence Practice (5 items): the sentence is spoken first, then the
+## "Find the word ..." instruction, and only then are the choices enabled.
+## Retry/scoring are unchanged: unlimited retries until correct, the wrong
+## sign stays disabled, +1 score and +1 star per eventually-correct item.
 ## Progress records to GameState.record_word_trail_step("church", "step2", ...).
 
 const UIKit = preload("res://scripts/ui/ui_kit.gd")
@@ -15,6 +19,12 @@ const Session1Audio = preload("res://scripts/ui/session1_audio.gd")
 
 const WORD_TRAIL_SCENE: String = "res://scenes/ui/WordTrailSession.tscn"
 const CHURCH_TEX: Texture2D = preload("res://assets/art/locations/church.svg")
+const NO_VOICE: String = "No voice available - read the words yourself."
+const CHOICE_COLORS: Array[Color] = [
+	Color(1.0, 0.90, 0.72),
+	Color(0.82, 0.93, 1.0),
+	Color(0.90, 0.84, 1.0),
+]
 
 const TARGET_WORDS: Array[String] = ["they", "went", "to", "the", "we"]
 const TITLE_TEXT: String = "Church Word Match"
@@ -44,6 +54,9 @@ const PART2: Array[Dictionary] = [
 ]
 
 static var suppress_navigation: bool = false
+## Test hook: resolve each spoken line on the next tick instead of waiting for
+## real clip length (headless runs must never wait in real time).
+static var fast_audio: bool = false
 
 var item_index: int = 0  # 0-14 across both parts
 var answered: bool = false
@@ -59,6 +72,14 @@ var listen_press_count: int = 0
 var replay_press_count: int = 0
 var last_audio_request: String = ""
 var last_audio_ok: bool = false
+## Ordered record of every spoken line actually started (test hook).
+## Part 2 entry logs [sentence, "Find the word <target>."] in that order.
+var audio_log: Array[String] = []
+## True while a prompt sequence is speaking; choices and LISTEN/REPLAY are
+## locked then. Never alters attempts or scoring.
+var audio_busy: bool = false
+## True once a spoken line could not sound (no recording, no female TTS).
+var voice_unavailable: bool = false
 
 # Per-item authoritative log.
 var item_results: Array[Dictionary] = []
@@ -72,10 +93,20 @@ var _next_button: Button = null
 var _listen_button: Button = null
 var _replay_button: Button = null
 var _choice_buttons: Array[Button] = []
-var _star_reward: Control = null
 var _character_container: SubViewportContainer = null
 var _character_viewport: SubViewport = null
 var _character_avatar: Player3D = null
+
+## Speech queue (one utterance at a time; see _tick_speech).
+var _speech_queue: Array = []
+var _speech_waiting: bool = false
+var _speech_recorded: bool = false
+var _speech_elapsed: float = 0.0
+var _speech_grace: float = 0.0
+var _speech_cap: float = 0.0
+var _speech_saw_playing: bool = false
+var _speech_gap_frames: int = 0
+var _speech_generation: int = 0
 
 const WOOD_DARK: Color = Color(0.43, 0.28, 0.13)
 const CREAM: Color = Color(0.99, 0.97, 0.92)
@@ -90,11 +121,23 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	WordTrailAudio.stop()
+	_cancel_audio()
+
+
+## Android can pause or back out with the activity still in the tree.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_cancel_audio()
+		_refresh_controls()
+
+
+func _process(delta: float) -> void:
+	_tick_speech(delta)
 
 
 func _on_viewport_resized() -> void:
-	_rebuild()
+	# A resize must not kill narration mid-word or restart it.
+	_rebuild(true)
 
 
 func _layout_size() -> Vector2:
@@ -109,13 +152,9 @@ func _portrait() -> bool:
 	return view.y > view.x
 
 
-func _fs(desktop: int, mobile: int) -> int:
-	var view: Vector2 = _layout_size()
-	if view.x < 900.0:
-		return mobile
-	if _portrait():
-		return mini(36, maxi(mobile, int(round(float(desktop) * 0.9))))
-	return desktop
+func _fs(desktop: int, _mobile: int) -> int:
+	# UIKit.sfont scales with the window and never drops below 20px.
+	return UIKit.sfont(desktop)
 
 
 func _init_item_results() -> void:
@@ -126,6 +165,7 @@ func _init_item_results() -> void:
 			"wrong_attempts": 0,
 			"correct": false,
 			"first_try_correct": false,
+			"wrong_choices": [],
 		})
 
 func _all_items() -> Array[Dictionary]:
@@ -147,7 +187,7 @@ func _current_part() -> int:
 
 
 func _current_part_title() -> String:
-	return "Part 2 - Church-Themed Sentence Practice" if _current_part() == 2 else "Part 1 - Listen and Choose"
+	return "Part 2 — Sentence Practice" if _current_part() == 2 else "Part 1 — Listen and Choose"
 
 
 func _total_items() -> int:
@@ -184,8 +224,9 @@ func _target_for_item(item: Dictionary) -> String:
 	return str(item.get("spoken", item.get("answer", "")))
 
 
-func _clear() -> void:
-	WordTrailAudio.stop()
+func _clear(preserve_audio: bool = false) -> void:
+	if not preserve_audio:
+		_cancel_audio()
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -198,16 +239,15 @@ func _clear() -> void:
 	_listen_button = null
 	_replay_button = null
 	_choice_buttons.clear()
-	_star_reward = null
 	_character_container = null
 	_character_viewport = null
 	_character_avatar = null
 
 
-func _rebuild() -> void:
+func _rebuild(preserve_audio: bool = false) -> void:
 	if not is_inside_tree():
 		return
-	_clear()
+	_clear(preserve_audio)
 	var size: Vector2 = _layout_size()
 	UIKit.begin(size)
 
@@ -219,25 +259,29 @@ func _rebuild() -> void:
 	scroll.name = "PageScroll"
 	UIKit.full_rect(scroll)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	# Landscape must fit without scrolling; portrait (unsupported orientation)
+	# keeps the scroll safety net.
+	scroll.vertical_scroll_mode = (ScrollContainer.SCROLL_MODE_AUTO if _portrait()
+		else ScrollContainer.SCROLL_MODE_DISABLED)
 	add_child(scroll)
 
 	var page: MarginContainer = MarginContainer.new()
 	page.name = "Page"
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var side: float = clampf(UIKit.safe_inset(size.x, true), 10.0, 24.0)
-	var vert: float = clampf(UIKit.safe_inset(size.y, false), 4.0, 10.0)
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var side: float = clampf(UIKit.safe_inset(size.x, true), 12.0, 64.0)
+	var top: float = clampf(UIKit.safe_inset(size.y, false), 8.0, 36.0)
 	page.add_theme_constant_override("margin_left", int(round(UIKit.px(side))))
 	page.add_theme_constant_override("margin_right", int(round(UIKit.px(side))))
-	page.add_theme_constant_override("margin_top", int(round(UIKit.px(vert))))
-	page.add_theme_constant_override("margin_bottom", int(round(UIKit.px(vert))))
+	page.add_theme_constant_override("margin_top", int(round(UIKit.px(top))))
+	page.add_theme_constant_override("margin_bottom", int(round(UIKit.px(8.0))))
 	scroll.add_child(page)
 
 	var root_col: VBoxContainer = VBoxContainer.new()
 	root_col.name = "RootColumn"
 	root_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root_col.add_theme_constant_override("separation", int(round(UIKit.px(6.0))))
+	root_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_col.add_theme_constant_override("separation", int(round(UIKit.px(8.0))))
 	page.add_child(root_col)
 
 	root_col.add_child(_build_header())
@@ -309,65 +353,75 @@ func _build_header() -> Control:
 	var header: HBoxContainer = HBoxContainer.new()
 	header.name = "HeaderRow"
 	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_theme_constant_override("separation", int(round(UIKit.px(8.0))))
+	header.add_theme_constant_override("separation", int(round(maxi(16, int(round(UIKit.px(16.0)))))))
 
-	var back: Button = _pill_button("BACK", false, Vector2(112.0, 52.0))
+	var back: Button = _pill_button("BACK", false, Vector2(132.0, 88.0))
 	back.name = "BackButton"
 	back.pressed.connect(_on_back_pressed)
 	header.add_child(back)
 
 	var title_wrap: VBoxContainer = VBoxContainer.new()
+	title_wrap.name = "TitleWrap"
 	title_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
-	title_wrap.add_theme_constant_override("separation", 0)
+	title_wrap.add_theme_constant_override("separation", int(round(UIKit.px(2.0))))
 	header.add_child(title_wrap)
 
-	var dest: Label = UIKit.display_label(DESTINATION_TEXT, 14, Color(0.93, 0.82, 0.52))
+	var title_row: HBoxContainer = HBoxContainer.new()
+	title_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	title_row.add_theme_constant_override("separation", int(round(UIKit.px(12.0))))
+	title_wrap.add_child(title_row)
+
+	var dest: Label = UIKit.display_label(DESTINATION_TEXT, 20, Color(0.93, 0.82, 0.52))
 	dest.name = "DestinationLabel"
 	dest.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dest.add_theme_font_size_override("font_size", _fs(14, 13))
+	dest.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dest.add_theme_font_size_override("font_size", _fs(20, 20))
 	dest.add_theme_constant_override("outline_size", 2)
 	dest.add_theme_color_override("font_outline_color", WOOD_DARK)
-	title_wrap.add_child(dest)
+	title_row.add_child(dest)
 
-	var title: Label = UIKit.display_label(TITLE_TEXT, 30, CREAM)
+	var title: Label = UIKit.display_label(TITLE_TEXT, 48, CREAM)
 	title.name = "TitleLabel"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", _fs(30, 24))
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", _fs(48, 48))
 	title.add_theme_constant_override("outline_size", 4)
 	title.add_theme_color_override("font_outline_color", WOOD_DARK)
-	title_wrap.add_child(title)
+	title_row.add_child(title)
 
-	var part: Label = UIKit.display_label(_current_part_title(), 14, Color(0.28, 0.46, 0.24))
+	var part: Label = UIKit.display_label(_current_part_title(), 20, Color(0.20, 0.38, 0.18))
 	part.name = "PartLabel"
 	part.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	part.add_theme_font_size_override("font_size", _fs(14, 13))
+	part.add_theme_font_size_override("font_size", _fs(20, 20))
 	part.add_theme_constant_override("outline_size", 0)
 	title_wrap.add_child(part)
 
 	var stats: VBoxContainer = VBoxContainer.new()
-	stats.custom_minimum_size = Vector2(UIKit.px(180.0), 0)
+	stats.name = "StatsColumn"
+	stats.custom_minimum_size = Vector2(UIKit.px(210.0), 0)
 	stats.alignment = BoxContainer.ALIGNMENT_CENTER
+	stats.add_theme_constant_override("separation", int(round(UIKit.px(2.0))))
 	header.add_child(stats)
 
-	_question_label = UIKit.display_label(_question_counter_text(), 18, WOOD_DARK)
+	_question_label = UIKit.display_label(_question_counter_text(), 24, WOOD_DARK)
 	_question_label.name = "QuestionCounter"
 	_question_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_question_label.add_theme_font_size_override("font_size", _fs(18, 16))
+	_question_label.add_theme_font_size_override("font_size", _fs(24, 24))
 	_question_label.add_theme_constant_override("outline_size", 0)
 	stats.add_child(_question_label)
 
-	_score_label = UIKit.display_label(_score_text(), 16, Color(0.30, 0.52, 0.26))
+	_score_label = UIKit.display_label(_score_text(), 20, Color(0.24, 0.46, 0.22))
 	_score_label.name = "ScoreLabel"
 	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_score_label.add_theme_font_size_override("font_size", _fs(16, 15))
+	_score_label.add_theme_font_size_override("font_size", _fs(20, 20))
 	_score_label.add_theme_constant_override("outline_size", 0)
 	stats.add_child(_score_label)
 
-	_star_label = UIKit.display_label(_star_text(), 16, Color(0.72, 0.56, 0.10))
+	_star_label = UIKit.display_label(_star_text(), 20, Color(0.66, 0.50, 0.08))
 	_star_label.name = "StarLabel"
 	_star_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_star_label.add_theme_font_size_override("font_size", _fs(16, 15))
+	_star_label.add_theme_font_size_override("font_size", _fs(20, 20))
 	_star_label.add_theme_constant_override("outline_size", 0)
 	stats.add_child(_star_label)
 
@@ -377,10 +431,12 @@ func _build_main_panel() -> Control:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.name = "MainPanel"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel.add_theme_stylebox_override("panel", WQStyles.card_elevated())
 
 	var col: VBoxContainer = VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", int(round(UIKit.px(8.0))))
 	panel.add_child(col)
 
@@ -388,132 +444,189 @@ func _build_main_panel() -> Control:
 	if item.is_empty():
 		return panel
 
-	# Church illustration / scene strip
-	col.add_child(_build_scene_strip(item))
-
 	if _current_part() == 2:
-		col.add_child(_build_sentence_board(item))
+		# Distinct Part 2 top: picture context beside the sentence panel.
+		var top_row: HBoxContainer = HBoxContainer.new()
+		top_row.name = "Part2TopRow"
+		top_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top_row.add_theme_constant_override("separation",
+			int(round(maxi(16, int(round(UIKit.px(16.0)))))))
+		var strip: Control = _build_scene_strip(item, true)
+		strip.custom_minimum_size = Vector2(
+			UIKit.px(300.0 if _layout_size().y > 560.0 else 220.0),
+			UIKit.px(_top_height()))
+		top_row.add_child(strip)
+		var board: Control = _build_sentence_board(item)
+		board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		top_row.add_child(board)
+		col.add_child(top_row)
 	else:
-		col.add_child(_build_listen_prompt())
+		col.add_child(_build_scene_strip(item, false))
+		col.add_child(_build_prompt_label())
 
 	col.add_child(_build_controls_row())
 	col.add_child(_build_choices_row(item))
 
-	_feedback_label = UIKit.body_medium_label("", 18, true, true)
-	_feedback_label.name = "FeedbackLabel"
-	_feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_feedback_label.custom_minimum_size = Vector2(0, UIKit.px(34.0))
-	_feedback_label.add_theme_font_size_override("font_size", _fs(18, 16))
-	_feedback_label.add_theme_constant_override("outline_size", 0)
-	col.add_child(_feedback_label)
+	var bottom_row: HBoxContainer = HBoxContainer.new()
+	bottom_row.name = "BottomRow"
+	bottom_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom_row.add_theme_constant_override("separation",
+		int(round(maxi(16, int(round(UIKit.px(16.0)))))))
+	col.add_child(bottom_row)
 
-	var action_row: HBoxContainer = HBoxContainer.new()
-	action_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_child(action_row)
-	_next_button = _pill_button("NEXT", true, Vector2(140.0, 50.0))
+	_feedback_label = UIKit.body_medium_label("", 24, true, true)
+	_feedback_label.name = "FeedbackLabel"
+	_feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_feedback_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_feedback_label.custom_minimum_size = Vector2(0, UIKit.px(48.0))
+	_feedback_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_feedback_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_feedback_label.add_theme_font_size_override("font_size", _fs(24, 24))
+	_feedback_label.add_theme_constant_override("outline_size", 0)
+	bottom_row.add_child(_feedback_label)
+	_apply_feedback_state()
+
+	_next_button = _pill_button("NEXT", true, Vector2(200.0, 96.0))
 	_next_button.name = "NextButton"
-	_next_button.visible = answered and not completed
+	_next_button.visible = true
+	_next_button.disabled = not answered or completed
 	_next_button.pressed.connect(_on_next_pressed)
-	action_row.add_child(_next_button)
+	bottom_row.add_child(_next_button)
 
 	return panel
 
 
-func _build_scene_strip(item: Dictionary) -> Control:
+## Compact context heights by logical canvas height: the church context stays
+## recognizable at small sizes without pushing the task off screen.
+func _strip_height() -> float:
+	var h: float = _layout_size().y
+	if _portrait():
+		return 96.0
+	if h <= 560.0:
+		return 64.0
+	if h <= 680.0:
+		return 76.0
+	return 88.0
+
+
+func _top_height() -> float:
+	var h: float = _layout_size().y
+	if _portrait():
+		return 150.0
+	if h <= 560.0:
+		return 112.0
+	if h <= 680.0:
+		return 140.0
+	return 168.0
+
+
+func _build_prompt_label() -> Label:
+	# The one Part 1 instruction. Reserved height keeps choices from shifting
+	# if it wraps to two lines at narrow widths.
+	var label: Label = UIKit.body_medium_label(
+		"Listen carefully and choose the word you hear.", 28, true, true)
+	label.name = "PromptLabel"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(0, UIKit.px(40.0))
+	label.add_theme_font_size_override("font_size", _fs(28, 28))
+	label.add_theme_color_override("font_color", Color(0.22, 0.38, 0.22))
+	label.add_theme_constant_override("outline_size", 0)
+	return label
+
+
+## Compact church context: the selected character and the church picture only.
+## No text lives here in either part, so it can never compete with the task.
+func _build_scene_strip(item: Dictionary, prominent: bool) -> Control:
 	var strip: PanelContainer = PanelContainer.new()
 	strip.name = "SceneStrip"
-	strip.custom_minimum_size = Vector2(0, UIKit.px(150.0 if not _portrait() else 130.0))
+	var strip_h: float = _top_height() if prominent else _strip_height()
+	strip.custom_minimum_size = Vector2(0, UIKit.px(strip_h))
 	strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	strip.size_flags_vertical = Control.SIZE_EXPAND_FILL if prominent else Control.SIZE_FILL
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(0.90, 0.96, 1.0, 0.75)
-	sb.border_color = Color(0.78, 0.86, 0.72)
-	sb.set_border_width_all(1)
+	sb.bg_color = Color(0.88, 0.95, 1.0, 0.85)
+	sb.border_color = Color(0.70, 0.82, 0.66)
+	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(14)
 	strip.add_theme_stylebox_override("panel", sb)
 
 	var row: HBoxContainer = HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_theme_constant_override("separation", int(round(UIKit.px(10.0))))
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	strip.add_child(row)
 
+	if prominent:
+		var church: TextureRect = TextureRect.new()
+		church.name = "ChurchArt"
+		church.texture = CHURCH_TEX
+		church.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		church.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		church.custom_minimum_size = Vector2(UIKit.px(150.0), UIKit.px(strip_h - 16.0))
+		church.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		church.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		church.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(church)
+
 	_character_container = _create_character_display()
 	row.add_child(_character_container)
 
-	var left: VBoxContainer = VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(left)
-
-	var prompt: String = "Listen carefully and choose the word you hear." if _current_part() == 1 else "Read the sentence and find the requested word."
-	var prompt_label: Label = UIKit.body_medium_label(prompt, 17, true, true)
-	prompt_label.name = "PromptLabel"
-	prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	prompt_label.add_theme_font_size_override("font_size", _fs(17, 15))
-	prompt_label.add_theme_color_override("font_color", Color(0.28, 0.42, 0.26))
-	prompt_label.add_theme_constant_override("outline_size", 0)
-	left.add_child(prompt_label)
-
-	if _current_part() == 2:
-		var find: Label = UIKit.display_label("Find the word \"%s\"." % str(item.get("target", "")), 24, WOOD_DARK)
-		find.name = "FindLabel"
-		find.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		find.add_theme_font_size_override("font_size", _fs(24, 20))
-		find.add_theme_constant_override("outline_size", 0)
-		left.add_child(find)
-
-	var church: TextureRect = TextureRect.new()
-	church.name = "ChurchArt"
-	church.texture = CHURCH_TEX
-	church.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	church.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	church.custom_minimum_size = Vector2(UIKit.px(150.0), UIKit.px(120.0))
-	church.size_flags_horizontal = Control.SIZE_SHRINK_END
-	church.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(church)
+	if not prominent:
+		var spacer: Control = Control.new()
+		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(spacer)
+		var church_small: TextureRect = TextureRect.new()
+		church_small.name = "ChurchArt"
+		church_small.texture = CHURCH_TEX
+		church_small.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		church_small.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		church_small.custom_minimum_size = Vector2(UIKit.px(150.0), UIKit.px(72.0))
+		church_small.size_flags_horizontal = Control.SIZE_SHRINK_END
+		church_small.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(church_small)
 	return strip
-
-
-func _build_listen_prompt() -> Control:
-	var lbl: Label = UIKit.display_label("Tap LISTEN to hear the target word.", 22, WOOD_DARK)
-	lbl.name = "ListenPrompt"
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl.add_theme_font_size_override("font_size", _fs(22, 19))
-	lbl.add_theme_constant_override("outline_size", 0)
-	return lbl
 
 
 func _build_sentence_board(item: Dictionary) -> Control:
 	var board: PanelContainer = PanelContainer.new()
 	board.name = "SentenceBoard"
 	board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(1.0, 0.99, 0.95)
-	sb.border_color = Color(0.86, 0.72, 0.44)
+	sb.bg_color = Color(0.88, 0.94, 1.0)
+	sb.border_color = Color(0.52, 0.68, 0.86)
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(16)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
-	sb.content_margin_top = 12
-	sb.content_margin_bottom = 12
+	sb.content_margin_left = UIKit.px(16.0)
+	sb.content_margin_right = UIKit.px(16.0)
+	sb.content_margin_top = UIKit.px(12.0)
+	sb.content_margin_bottom = UIKit.px(12.0)
 	board.add_theme_stylebox_override("panel", sb)
 	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", int(round(UIKit.px(4.0))))
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", int(round(UIKit.px(6.0))))
 	board.add_child(col)
-	var sentence: Label = UIKit.display_label(str(item.get("sentence", "")), 30, Color(0.20, 0.36, 0.22))
+	var sentence: Label = UIKit.display_label(str(item.get("sentence", "")), 40, Color(0.16, 0.32, 0.20))
 	sentence.name = "SentenceText"
 	sentence.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sentence.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sentence.add_theme_font_size_override("font_size", _fs(30, 24))
+	sentence.add_theme_font_size_override("font_size", _fs(40, 40))
 	sentence.add_theme_constant_override("outline_size", 0)
 	col.add_child(sentence)
-	var instruction: Label = UIKit.body_medium_label("LISTEN reads the complete sentence. Tap the word that matches: \"%s\"." % str(item.get("target", "")), 15, true, true)
-	instruction.name = "SentenceInstruction"
+	# Displayed target instruction (spoken after the sentence). No word in the
+	# sentence itself is highlighted before answering.
+	var instruction: Label = UIKit.body_medium_label(
+		"Find the word \"%s\"." % str(item.get("target", "")), 28, true, true)
+	instruction.name = "FindLabel"
 	instruction.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	instruction.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	instruction.add_theme_font_size_override("font_size", _fs(15, 14))
-	instruction.add_theme_color_override("font_color", Color(0.36, 0.44, 0.34))
+	instruction.add_theme_font_size_override("font_size", _fs(28, 28))
+	instruction.add_theme_color_override("font_color", WOOD_DARK)
 	instruction.add_theme_constant_override("outline_size", 0)
 	col.add_child(instruction)
 	return board
@@ -521,29 +634,42 @@ func _build_sentence_board(item: Dictionary) -> Control:
 func _build_controls_row() -> Control:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = "ControlsRow"
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", int(round(UIKit.px(10.0))))
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation",
+		int(round(maxi(16, int(round(UIKit.px(16.0)))))))
 
-	_listen_button = _pill_button("LISTEN", true, Vector2(140.0, 52.0))
+	_listen_button = _pill_button("LISTEN", true, Vector2(210.0, 96.0))
 	_listen_button.name = "ListenButton"
 	_listen_button.icon = ArtLibrary.UI_ACTIVITY_SOUND
-	_listen_button.add_theme_constant_override("icon_max_width", int(round(UIKit.px(20.0))))
+	_listen_button.add_theme_constant_override("icon_max_width", int(round(UIKit.px(28.0))))
+	_listen_button.add_theme_constant_override("h_separation", int(round(UIKit.px(8.0))))
+	_listen_button.disabled = completed or audio_busy
 	_listen_button.pressed.connect(_on_listen_pressed)
 	row.add_child(_listen_button)
 
-	_replay_button = _pill_button("REPLAY", false, Vector2(130.0, 52.0))
+	_replay_button = _pill_button("REPLAY", false, Vector2(180.0, 88.0))
 	_replay_button.name = "ReplayButton"
+	_replay_button.icon = ArtLibrary.UI_ACTIVITY_SOUND
+	_replay_button.add_theme_constant_override("icon_max_width", int(round(UIKit.px(28.0))))
+	_replay_button.add_theme_constant_override("h_separation", int(round(UIKit.px(8.0))))
+	_replay_button.disabled = completed or audio_busy
 	_replay_button.pressed.connect(_on_replay_pressed)
 	row.add_child(_replay_button)
 
-	_status_label = UIKit.body_medium_label("Tap LISTEN to hear the word." if _current_part() == 1 else "Tap LISTEN to hear the sentence.", 14, true, true)
+	# Dynamic audio status only (never a second instruction): empty until the
+	# learner listens, then short state lines, or the honest no-voice notice.
+	_status_label = UIKit.body_medium_label("", 20, true, true)
 	_status_label.name = "AudioStatus"
+	_status_label.custom_minimum_size = Vector2(UIKit.px(200.0), 0)
 	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status_label.add_theme_font_size_override("font_size", _fs(14, 13))
-	_status_label.add_theme_color_override("font_color", Color(0.38, 0.44, 0.36))
+	_status_label.add_theme_font_size_override("font_size", _fs(20, 20))
+	_status_label.add_theme_color_override("font_color", Color(0.30, 0.38, 0.28))
 	_status_label.add_theme_constant_override("outline_size", 0)
 	row.add_child(_status_label)
+	if voice_unavailable:
+		_status_label.text = NO_VOICE
 	return row
 
 
@@ -552,32 +678,34 @@ func _build_choices_row(item: Dictionary) -> Control:
 	row.name = "ChoicesRow"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", int(round(UIKit.px(12.0))))
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation",
+		int(round(maxi(16, int(round(UIKit.px(16.0)))))))
 	_choice_buttons.clear()
 	var choices: Array = item.get("choices", []) as Array
-	var colors: Array[Color] = [
-		Color(1.0, 0.90, 0.72),
-		Color(0.82, 0.93, 1.0),
-		Color(0.90, 0.84, 1.0),
-	]
 	for i: int in choices.size():
 		var word: String = str(choices[i])
-		var btn: Button = _create_choice_card(word, colors[i % colors.size()])
+		var btn: Button = _create_choice_card(word, CHOICE_COLORS[i % CHOICE_COLORS.size()])
 		btn.name = "Choice_%s" % word.to_lower()
 		row.add_child(btn)
 		_choice_buttons.append(btn)
+	_repaint_choices()
 	return row
 
 
 func _create_choice_card(word: String, fill: Color) -> Button:
 	var btn: Button = Button.new()
 	btn.text = word
+	btn.set_meta("base_fill", fill)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.custom_minimum_size = Vector2(maxf(UIKit.px(150.0), 88.0), maxf(UIKit.px(92.0), 88.0))
+	btn.custom_minimum_size = Vector2(
+		maxf(UIKit.px(220.0), UIKit.px(88.0)),
+		maxf(UIKit.px(104.0), UIKit.px(88.0)))
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	btn.add_theme_font_override("font", UIKit.font_display_face())
-	btn.add_theme_font_size_override("font_size", _fs(30, 26))
+	btn.add_theme_font_size_override("font_size", _fs(36, 36))
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
 		btn.add_theme_color_override(state, WOOD_DARK)
 	_style_choice(btn, fill, "normal")
@@ -614,40 +742,264 @@ func _style_choice(btn: Button, fill: Color, state: String) -> void:
 	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
 func _on_listen_pressed() -> void:
-	if completed:
+	if completed or audio_busy:
 		return
 	listen_press_count += 1
 	_play_current_prompt()
 
 
 func _on_replay_pressed() -> void:
-	if completed:
+	if completed or audio_busy:
 		return
 	replay_press_count += 1
 	_play_current_prompt()
 
 
+func _speak_word_female(word: String) -> bool:
+	# Female-consistent pattern (Road/Simulate precedent): Zira recording
+	# first, else fail-closed female-selected TTS. Never generic TTS.
+	WordTrailAudio.stop()
+	if Session1Audio.has_simulate_word(word):
+		var stream: AudioStream = Session1Audio.simulate_word_stream(word)
+		return stream != null and AudioManager.play_voice(stream)
+	return WordTrailAudio.speak_female_word(word)
+
+
+func _speak_sentence_female(sentence: String) -> bool:
+	WordTrailAudio.stop()
+	if Session1Audio.has_simulate_sentence(sentence):
+		return Session1Audio.play_simulate_sentence(sentence)
+	return WordTrailAudio.speak_female_sentence(sentence)
+
+
+func _speak_text(text: String, kind: String) -> bool:
+	if kind == "word":
+		return _speak_word_female(text)
+	return _speak_sentence_female(text)
+
+
+func _queue_speech(text: String, kind: String = "text", stage: String = "") -> void:
+	_speech_queue.append({
+		"text": text, "kind": kind, "stage": stage,
+		"generation": _speech_generation,
+	})
+
+
+## Stops every speech backend and drops anything still queued.
+func _cancel_audio() -> void:
+	_speech_queue.clear()
+	_speech_waiting = false
+	_speech_gap_frames = 0
+	_speech_generation += 1
+	audio_busy = false
+	Session1Audio.stop_voice()
+	WordTrailAudio.stop()
+
+
+## Queues the current prompt and starts it immediately. Part 1 speaks only the
+## isolated word; Part 2 speaks the sentence, then the find instruction. One
+## utterance at a time, never overlapping. Autoplay (Part 2 entry) goes through
+## here too but is triggered only from item-change points, never from _rebuild.
 func _play_current_prompt() -> void:
 	var item: Dictionary = _current_item()
 	if item.is_empty():
 		return
-	WordTrailAudio.stop()
-	var part: int = _current_part()
-	if part == 2:
-		last_audio_request = str(item.get("sentence", ""))
-		last_audio_ok = WordTrailAudio.speak_sentence(last_audio_request)
+	_cancel_audio()
+	audio_busy = true
+	if _current_part() == 2:
+		_queue_speech(str(item.get("sentence", "")), "text", "sentence")
+		_queue_speech("Find the word %s." % str(item.get("target", "")), "text", "find")
 	else:
-		last_audio_request = str(item.get("spoken", item.get("answer", "")))
-		last_audio_ok = WordTrailAudio.speak_word(last_audio_request)
+		_queue_speech(str(item.get("spoken", item.get("answer", ""))), "word", "word")
+	_refresh_controls()
+	_tick_speech(0.0)
+
+
+## Runs the queued utterances one at a time and releases the controls once the
+## last one finished (or honestly could not sound at all).
+func _tick_speech(delta: float) -> void:
+	if _speech_gap_frames > 0:
+		_speech_gap_frames -= 1
+		return
+	if _speech_waiting:
+		_speech_elapsed += delta
+		var playing: bool = _line_is_playing()
+		if playing:
+			_speech_saw_playing = true
+		if fast_audio \
+				or (_speech_saw_playing and not playing and _speech_elapsed >= _speech_grace) \
+				or _speech_elapsed >= _speech_cap:
+			_speech_waiting = false
+			_speech_gap_frames = 3
+		return
+	if _speech_queue.is_empty():
+		if audio_busy:
+			audio_busy = false
+			_on_audio_finished()
+		return
+	while not _speech_queue.is_empty():
+		var line: Dictionary = _speech_queue.pop_front() as Dictionary
+		if int(line.get("generation", -1)) != _speech_generation:
+			continue
+		_start_speech_line(line)
+		break
+
+
+func _start_speech_line(line: Dictionary) -> void:
+	var text: String = str(line.get("text", ""))
+	var kind: String = str(line.get("kind", "text"))
+	var stage: String = str(line.get("stage", ""))
+	audio_log.append(text)
+	last_audio_request = text
+	_speech_recorded = (Session1Audio.has_simulate_word(text) if kind == "word"
+		else Session1Audio.has_simulate_sentence(text))
+	last_audio_ok = _speak_text(text, kind)
+	_speech_waiting = last_audio_ok
+	_speech_elapsed = 0.0
+	_speech_saw_playing = false
+	_speech_grace = 0.25 if _speech_recorded else 0.6
+	var stream: AudioStream = null
+	if _speech_recorded:
+		stream = (Session1Audio.simulate_word_stream(text) if kind == "word"
+			else Session1Audio.simulate_sentence_stream(text))
+	_speech_cap = (maxf(1.5, stream.get_length() + 0.6) if stream != null
+		else clampf(0.09 * float(text.length()) + 1.5, 1.5, 7.0))
+	if not last_audio_ok:
+		# Honest fallback: nothing sounded, so say so instead of pretending.
+		# A 3-frame gap keeps the sequence (and therefore the choices) moving.
+		voice_unavailable = true
+		_set_status(NO_VOICE)
+		_speech_gap_frames = 3
+	elif stage == "sentence":
+		_set_status("Listen to the sentence!")
+	elif stage == "find":
+		_set_status("Listen for the word.")
+	else:
+		_set_status("Listen carefully!")
+
+
+func _line_is_playing() -> bool:
+	if _speech_recorded:
+		return AudioManager.is_voice_playing()
+	return WordTrailAudio.is_tts_speaking()
+
+
+func _on_audio_finished() -> void:
+	if voice_unavailable:
+		_set_status(NO_VOICE)
+	elif _current_part() == 2:
+		_set_status("Now choose a word.")
+	_refresh_controls()
+
+
+func _set_status(text: String) -> void:
 	if _status_label != null and is_instance_valid(_status_label):
-		if last_audio_ok:
-			_status_label.text = "Listen carefully!" if part == 1 else "Listen to the sentence!"
+		_status_label.text = text
+
+
+## Single funnel for derived control states: speech gates choices and the
+## speaker buttons, answered gates NEXT. Never touches attempts or scoring.
+func _refresh_controls() -> void:
+	if _listen_button != null and is_instance_valid(_listen_button):
+		_listen_button.disabled = completed or audio_busy
+	if _replay_button != null and is_instance_valid(_replay_button):
+		_replay_button.disabled = completed or audio_busy
+	if _next_button != null and is_instance_valid(_next_button):
+		_next_button.disabled = not answered or completed
+	var wrong: Array[String] = _current_wrong_choices()
+	for button: Button in _choice_buttons:
+		if button == null or not is_instance_valid(button):
+			continue
+		button.disabled = completed or answered or audio_busy \
+			or wrong.has(_normalise(button.text))
+
+
+func _current_record() -> Dictionary:
+	if item_index >= 0 and item_index < item_results.size():
+		return item_results[item_index]
+	return {}
+
+
+func _current_wrong_choices() -> Array[String]:
+	var out: Array[String] = []
+	var raw: Variant = _current_record().get("wrong_choices", [])
+	if raw is Array:
+		for value: Variant in raw as Array:
+			out.append(str(value))
+	return out
+
+
+func _record_wrong_choice(choice: String) -> void:
+	if item_index < 0 or item_index >= item_results.size():
+		return
+	var rec: Dictionary = item_results[item_index]
+	var wrong: Array[String] = _current_wrong_choices()
+	var normalised: String = _normalise(choice)
+	if not wrong.has(normalised):
+		wrong.append(normalised)
+	rec["wrong_choices"] = wrong
+	item_results[item_index] = rec
+
+
+## Rebuild-safe choice paints: a resize after answering must not lose the
+## correct/wrong states or re-enable a sign that was already tried. Once the
+## item is answered, only the correct sign keeps its feedback colour; every
+## other sign (including previously wrong ones) goes neutral-disabled so the
+## old incorrect state never outlives the correct answer.
+func _repaint_choices() -> void:
+	var wrong: Array[String] = _current_wrong_choices()
+	var target: String = _normalise(_target_for_item(_current_item()))
+	for button: Button in _choice_buttons:
+		if button == null or not is_instance_valid(button):
+			continue
+		var fill: Color = button.get_meta("base_fill") as Color
+		var word: String = _normalise(button.text)
+		if answered and word == target:
+			_style_choice(button, fill, "correct")
+		elif answered:
+			_style_choice(button, fill, "disabled")
+		elif wrong.has(word):
+			_style_choice(button, fill, "wrong")
 		else:
-			_status_label.text = "No voice available - read the words yourself."
+			_style_choice(button, fill, "normal")
+	_refresh_controls()
+
+
+func _correct_feedback_text(target: String) -> String:
+	if _current_part() == 2:
+		return "Correct! You found \"%s\". Great job!" % target
+	return "Correct! You heard \"%s\". Great job!" % target
+
+
+func _wrong_feedback_text(target: String) -> String:
+	if _current_part() == 2:
+		return "Try again! Find the word \"%s\"." % target
+	return "Try again! Listen carefully."
+
+
+## Feedback is re-derived from the item record so a resize rebuild restores it.
+func _apply_feedback_state() -> void:
+	if _feedback_label == null or not is_instance_valid(_feedback_label):
+		return
+	var rec: Dictionary = _current_record()
+	var target: String = _target_for_item(_current_item())
+	if answered and bool(rec.get("correct", false)):
+		_feedback_label.text = _correct_feedback_text(target)
+		_feedback_label.add_theme_color_override("font_color", Color(0.18, 0.52, 0.22))
+	elif int(rec.get("wrong_attempts", 0)) > 0:
+		_feedback_label.text = _wrong_feedback_text(target)
+		_feedback_label.add_theme_color_override("font_color", Color(0.72, 0.28, 0.28))
+	else:
+		_feedback_label.text = ""
 
 
 func _on_choice_pressed(choice: String, chosen: Button, base_fill: Color) -> void:
-	if completed or answered:
+	# Guards come first, before any attempt is counted: a tap during speech, a
+	# tap on an already-tried wrong sign, or a duplicate tap after answering
+	# must change nothing.
+	if completed or answered or audio_busy:
+		return
+	if _current_wrong_choices().has(_normalise(choice)):
 		return
 	var item: Dictionary = _current_item()
 	if item.is_empty():
@@ -656,10 +1008,10 @@ func _on_choice_pressed(choice: String, chosen: Button, base_fill: Color) -> voi
 	var correct: bool = _normalise(choice) == _normalise(target)
 	var rec: Dictionary = item_results[item_index] if item_index >= 0 and item_index < item_results.size() else {}
 	rec["attempts"] = int(rec.get("attempts", 0)) + 1
+	_cancel_audio()
 
 	if correct:
 		answered = true
-		WordTrailAudio.stop()
 		var was_first_try: bool = int(rec.get("wrong_attempts", 0)) == 0
 		rec["correct"] = true
 		rec["first_try_correct"] = was_first_try
@@ -672,27 +1024,25 @@ func _on_choice_pressed(choice: String, chosen: Button, base_fill: Color) -> voi
 		else:
 			part2_score += 1
 		_style_choice(chosen, base_fill, "correct")
-		for b: Button in _choice_buttons:
-			if b != chosen:
-				# disable other buttons without revealing correct styling
-				b.disabled = true
-				b.mouse_default_cursor_shape = Control.CURSOR_ARROW
+		# The correct answer replaces all incorrect sign feedback: previously
+		# wrong signs go neutral-disabled instead of staying pink.
+		for button: Button in _choice_buttons:
+			if button != chosen:
+				_style_choice(button, button.get_meta("base_fill") as Color, "disabled")
 		_update_stats_labels()
-		_set_feedback("Correct! Great job!", true)
-		_show_star_reward()
+		_set_feedback(_correct_feedback_text(target), true)
 		Session1Audio.play_sfx(Session1Audio.KEY_CORRECT)
-		if _next_button != null and is_instance_valid(_next_button):
-			_next_button.visible = true
 	else:
 		rec["wrong_attempts"] = int(rec.get("wrong_attempts", 0)) + 1
 		if item_index >= 0 and item_index < item_results.size():
 			item_results[item_index] = rec
+		_record_wrong_choice(choice)
 		_style_choice(chosen, base_fill, "wrong")
-		chosen.disabled = true
 		chosen.mouse_default_cursor_shape = Control.CURSOR_ARROW
-		_set_feedback("Try again! Listen carefully." if _current_part() == 1 else "Try again! Read the sentence carefully.", false)
+		_set_feedback(_wrong_feedback_text(target), false)
 		Session1Audio.play_sfx(Session1Audio.KEY_INCORRECT)
 		# allow retry - answered stays false
+	_refresh_controls()
 
 
 func _update_stats_labels() -> void:
@@ -711,38 +1061,27 @@ func _set_feedback(text: String, success: bool) -> void:
 	_feedback_label.add_theme_color_override("font_color", Color(0.18, 0.52, 0.22) if success else Color(0.72, 0.28, 0.28))
 
 
-func _show_star_reward() -> void:
-	if _star_label == null or not is_instance_valid(_star_label):
-		return
-	var star: Label = UIKit.display_label("★ +1", 28, Color(1.0, 0.82, 0.20))
-	star.name = "StarReward"
-	star.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	star.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	star.position = Vector2(-120, 60)
-	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(star)
-	_star_reward = star
-	var tween: Tween = create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(star, "position:y", star.position.y - 24.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tween.tween_property(star, "modulate:a", 0.0, 0.7).set_delay(0.2)
-	tween.chain().tween_callback(star.queue_free)
-
 func _on_next_pressed() -> void:
-	if not answered or completed:
+	if not answered or completed or audio_busy:
 		return
 	next_press_count += 1
 	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
-	WordTrailAudio.stop()
+	_cancel_audio()
 	item_index += 1
 	answered = false
 	if item_index >= _total_items():
 		_finish()
 		return
 	_rebuild()
+	# Part 2 speaks on entry: sentence first, then the find instruction.
+	# Part 1 stays manual (tap LISTEN). Never triggered from _rebuild itself,
+	# so a resize can never restart narration.
+	if _current_part() == 2:
+		_play_current_prompt()
 
 
 func _finish() -> void:
+	_cancel_audio()
 	completed = true
 	answered = true
 	if not completion_recorded:
@@ -828,19 +1167,19 @@ func _build_completion_panel() -> Control:
 	col.add_theme_constant_override("separation", int(round(UIKit.px(5.0))))
 	panel.add_child(col)
 
-	var heading: Label = UIKit.display_label("CHURCH WORD MATCH COMPLETED!", 28, GREEN)
+	var heading: Label = UIKit.display_label("CHURCH WORD MATCH COMPLETED!", 36, GREEN)
 	heading.name = "CompletionTitle"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	heading.add_theme_font_size_override("font_size", _fs(28, 24))
+	heading.add_theme_font_size_override("font_size", _fs(36, 36))
 	heading.add_theme_constant_override("outline_size", 0)
 	col.add_child(heading)
 
-	var msg: Label = UIKit.body_medium_label("Amazing! You completed Church Word Match!", 18, true, true)
+	var msg: Label = UIKit.body_medium_label("Amazing! You completed Church Word Match!", 20, true, true)
 	msg.name = "CompletionMessage"
 	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	msg.add_theme_font_size_override("font_size", _fs(18, 16))
+	msg.add_theme_font_size_override("font_size", _fs(20, 20))
 	msg.add_theme_color_override("font_color", Color(0.24, 0.48, 0.24))
 	msg.add_theme_constant_override("outline_size", 0)
 	col.add_child(msg)
@@ -860,7 +1199,7 @@ func _build_completion_panel() -> Control:
 		lbl.name = "CompletionStat_%d" % i
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lbl.add_theme_font_size_override("font_size", _fs(15, 14))
+		lbl.add_theme_font_size_override("font_size", _fs(20, 20))
 		lbl.add_theme_color_override("font_color", WOOD_DARK)
 		lbl.add_theme_constant_override("outline_size", 0)
 		col.add_child(lbl)
@@ -870,12 +1209,12 @@ func _build_completion_panel() -> Control:
 	btn_row.add_theme_constant_override("separation", int(round(UIKit.px(10.0))))
 	col.add_child(btn_row)
 
-	var replay: Button = _pill_button("REPLAY ACTIVITY", true, Vector2(180.0, 52.0))
+	var replay: Button = _pill_button("REPLAY ACTIVITY", true, Vector2(220.0, 96.0))
 	replay.name = "ReplayActivityButton"
 	replay.pressed.connect(_on_replay_activity_pressed)
 	btn_row.add_child(replay)
 
-	var back: Button = _pill_button("BACK TO CHURCH", false, Vector2(180.0, 52.0))
+	var back: Button = _pill_button("BACK TO CHURCH", false, Vector2(220.0, 96.0))
 	back.name = "BackToChurchButton"
 	back.pressed.connect(_on_back_pressed)
 	btn_row.add_child(back)
@@ -893,7 +1232,7 @@ func _format_word_list(words: Array[String]) -> String:
 
 func _on_replay_activity_pressed() -> void:
 	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
-	WordTrailAudio.stop()
+	_cancel_audio()
 	item_index = 0
 	answered = false
 	completed = false
@@ -904,6 +1243,8 @@ func _on_replay_activity_pressed() -> void:
 	part2_score = 0
 	last_audio_request = ""
 	last_audio_ok = false
+	audio_log.clear()
+	voice_unavailable = false
 	_init_item_results()
 	_rebuild()
 
@@ -911,7 +1252,7 @@ func _on_replay_activity_pressed() -> void:
 func _on_back_pressed() -> void:
 	home_press_count += 1
 	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
-	WordTrailAudio.stop()
+	_cancel_audio()
 	if suppress_navigation:
 		return
 	var sr: Node = get_node_or_null("/root/SceneRouter")
@@ -928,16 +1269,22 @@ func _pill_button(text: String, primary: bool, min_size: Vector2) -> Button:
 	btn.text = text
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.custom_minimum_size = Vector2(maxf(UIKit.px(min_size.x), 88.0), maxf(UIKit.px(min_size.y), 44.0))
+	btn.custom_minimum_size = Vector2(
+		maxf(UIKit.px(min_size.x), UIKit.px(88.0)),
+		maxf(UIKit.px(min_size.y), UIKit.px(88.0)))
 	btn.add_theme_font_override("font", UIKit.font_display_face())
-	btn.add_theme_font_size_override("font_size", _fs(16, 15))
-	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color"]:
+	btn.add_theme_font_size_override("font_size", _fs(24, 24))
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		btn.add_theme_color_override(state, CREAM if primary else WOOD_DARK)
+	btn.add_theme_color_override("font_disabled_color", WOOD_DARK)
 	var bg: Color = GREEN if primary else Color(0.97, 0.93, 0.84)
 	var border: Color = Color(0.22, 0.50, 0.22) if primary else WOOD_DARK
 	for state_name: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var box: StyleBoxFlat = StyleBoxFlat.new()
-		box.bg_color = bg.darkened(0.06) if state_name in ["pressed", "hover_pressed"] else (bg.lightened(0.04) if state_name == "hover" else bg)
+		if state_name == "disabled":
+			box.bg_color = Color(0.84, 0.83, 0.80)
+		else:
+			box.bg_color = bg.darkened(0.06) if state_name in ["pressed", "hover_pressed"] else (bg.lightened(0.04) if state_name == "hover" else bg)
 		box.border_color = border
 		box.set_border_width_all(2)
 		box.set_corner_radius_all(14)
@@ -950,7 +1297,7 @@ func _pill_button(text: String, primary: bool, min_size: Vector2) -> Button:
 func _create_character_display() -> SubViewportContainer:
 	var container: SubViewportContainer = SubViewportContainer.new()
 	container.name = "CharacterDisplay"
-	container.custom_minimum_size = Vector2(UIKit.px(96.0), UIKit.px(128.0))
+	container.custom_minimum_size = Vector2(UIKit.px(80.0), UIKit.px(106.0))
 	container.size = container.custom_minimum_size
 	container.stretch = true
 	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1023,14 +1370,17 @@ func _size_character_display(container: SubViewportContainer) -> void:
 	if container == null or _character_viewport == null:
 		return
 	var view: Vector2 = _layout_size()
-	var w: float = UIKit.px(96.0)
-	var h: float = UIKit.px(128.0)
-	if view.y <= 680.0:
-		w = UIKit.px(82.0)
-		h = UIKit.px(110.0)
+	var w: float = UIKit.px(80.0)
+	var h: float = UIKit.px(106.0)
+	if view.y <= 560.0:
+		w = UIKit.px(56.0)
+		h = UIKit.px(74.0)
+	elif view.y <= 680.0:
+		w = UIKit.px(68.0)
+		h = UIKit.px(92.0)
 	if _portrait():
-		w = UIKit.px(84.0)
-		h = UIKit.px(112.0)
+		w = UIKit.px(64.0)
+		h = UIKit.px(86.0)
 	container.custom_minimum_size = Vector2(w, h)
 	container.size = Vector2(w, h)
 	var px_w: int = clampi(int(round(w * 2.0)), 128, 256)

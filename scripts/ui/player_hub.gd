@@ -1,13 +1,13 @@
 ﻿extends Control
 ## Player Hub: the menu between Character Select and the village.
 ##
-## Composed around one obvious hierarchy (mobile-first redesign): a short cream header
-## carrying the house emblem and the game title; a compact profile card; one tall green
-## ADVENTURE MAP hero that spans the menu width; and the four secondary destinations as
-## equal pastel tiles in a 2x2 grid (Daily Task, My Progress, My Rewards, Settings).
-## The selected character stands cardless in the scene on wide screens, with a small
-## speech bubble above it, and below the menu on short or portrait ones, which collapse
-## into one scrollable column instead of being squeezed. Journey progress is shown
+## Composed around one obvious hierarchy (premium Phase 2): a compact brand card
+## beside the profile card in a shared top row (stacked on compact screens); one
+## tall green PLAY hero that spans the menu width; and the four secondary
+## destinations as equal pastel tiles in a 2x2 grid (Daily Task, My Progress, My
+## Rewards, Settings). The selected character stands cardless in the scene on
+## wide screens and below the menu on short or portrait ones, which collapse into
+## one scrollable column instead of being squeezed. Journey progress is shown
 ## exactly once (the XP block in the profile card).
 ##
 ## EVERY number on this screen is read from GameState at _ready(). Nothing is hardcoded and
@@ -174,7 +174,7 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", int(UIKit.px(12.0)))
 	margin.add_child(column)
 
-	column.add_child(_build_header())
+	column.add_child(_build_top_row())
 	if _wide_layout:
 		column.add_child(_build_wide_body())
 	else:
@@ -337,14 +337,17 @@ func _build_header() -> Control:
 	var card: PanelContainer = PanelContainer.new()
 	card.name = "HeaderCard"
 	card.add_theme_stylebox_override("panel", _card_box(
-		COLOR_CARD, 20.0, 14.0, 8.0, 0.16))
+		COLOR_CARD, 22.0, 16.0, 10.0, 0.16))
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Compact brand panel: a fixed, emblem-and-title-sized card instead of the old
+	# full-width banner with a screen of empty cream to its right.
+	card.custom_minimum_size = Vector2(UIKit.px(400.0), UIKit.px(96.0))
 
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UIKit.px(12.0)))
 	card.add_child(row)
 
-	var home_size: float = maxf(UIKit.px(64.0), MIN_TOUCH_SCALED)
+	var home_size: float = maxf(UIKit.px(72.0), MIN_TOUCH_SCALED)
 	row.add_child(_build_home_button(home_size))
 
 	var text: VBoxContainer = VBoxContainer.new()
@@ -353,16 +356,16 @@ func _build_header() -> Control:
 	text.add_theme_constant_override("separation", 0)
 	row.add_child(text)
 
-	var title: Label = UIKit.display_label("WORD QUEST", 27, UITheme.COLOR_TEXT_DARK)
+	var title: Label = UIKit.display_label("WORD QUEST", 38, UITheme.COLOR_TEXT_DARK)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	title.custom_minimum_size = Vector2(0.0, UIKit.px(31.0))
+	title.custom_minimum_size = Vector2(0.0, UIKit.px(44.0))
 	text.add_child(title)
 
 	var subtitle: Label = UIKit.body_medium_label(
 		"Secret Sentence Mission", 14, true)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	subtitle.add_theme_color_override("font_color", COLOR_MUTED)
-	subtitle.custom_minimum_size = Vector2(0.0, UIKit.px(18.0))
+	subtitle.custom_minimum_size = Vector2(0.0, UIKit.px(20.0))
 	text.add_child(subtitle)
 
 	return card
@@ -391,12 +394,38 @@ func _build_home_button(diameter: float) -> Button:
 	return home
 
 
+## Premium top row: the compact brand card beside the profile card on wide
+## landscape, sharing one aligned row; the same two cards stacked on compact or
+## portrait screens so neither is ever squeezed. The profile panel is built here
+## in both arrangements (it used to top the menu column under a full-width
+## banner). Both cards keep their give: brand at its compact minimum width,
+## profile expanding into the rest of the row.
+func _build_top_row() -> Control:
+	var brand: Control = _build_header()
+	_profile_panel = _build_profile_panel()
+	if _wide_layout:
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", int(UIKit.px(12.0)))
+		brand.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		brand.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		row.add_child(brand)
+		_profile_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		row.add_child(_profile_panel)
+		return row
+	var stack: VBoxContainer = VBoxContainer.new()
+	stack.add_theme_constant_override("separation", int(UIKit.px(12.0)))
+	brand.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	stack.add_child(brand)
+	stack.add_child(_profile_panel)
+	return stack
+
+
 # =============================================================================
 # Composition
 # =============================================================================
 
-## Wide landscape: the profile card, the action card and the utility tiles on the left, the
-## selected character standing cardless in the scene on the right.
+## Wide landscape: the menu card on the left (brand/profile already sit in the
+## top row above), the selected character standing cardless in the scene on the right.
 func _build_wide_body() -> Control:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -419,8 +448,6 @@ func _build_wide_body() -> Control:
 	left.add_theme_constant_override("separation", int(UIKit.px(12.0)))
 	left_scroll.add_child(left)
 
-	_profile_panel = _build_profile_panel()
-	left.add_child(_profile_panel)
 	_menu_panel = _build_menu_panel(true)
 	left.add_child(_menu_panel)
 
@@ -445,8 +472,6 @@ func _build_compact_body() -> Control:
 	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stack.add_theme_constant_override("separation", int(UIKit.px(10.0)))
 	scroll.add_child(stack)
-	_profile_panel = _build_profile_panel()
-	stack.add_child(_profile_panel)
 	_menu_panel = _build_menu_panel(false)
 	stack.add_child(_menu_panel)
 	# The character belongs to every layout, not just the wide one: below the menu it is a
@@ -483,7 +508,7 @@ func _build_profile_panel() -> Control:
 		COLOR_CARD, 22.0, 18.0, 10.0, 0.15))
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	panel.custom_minimum_size = Vector2(0.0, UIKit.px(112.0))
+	panel.custom_minimum_size = Vector2(0.0, UIKit.px(120.0))
 
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UIKit.px(14.0)))
@@ -496,8 +521,8 @@ func _build_profile_panel() -> Control:
 	text.add_theme_constant_override("separation", int(UIKit.px(3.0)))
 	row.add_child(text)
 
-	_name_label = UIKit.display_label("", 24, UITheme.COLOR_TEXT_DARK)
-	_name_label.custom_minimum_size = Vector2(0.0, UIKit.px(27.0))
+	_name_label = UIKit.display_label("", 30, UITheme.COLOR_TEXT_DARK)
+	_name_label.custom_minimum_size = Vector2(0.0, UIKit.px(35.0))
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	# A very long saved name is trimmed with an ellipsis inside its own card rather than
 	# pushing the information row or the experience block out of the panel.
@@ -507,7 +532,7 @@ func _build_profile_panel() -> Control:
 	text.add_child(_name_label)
 
 	var meta: HBoxContainer = HBoxContainer.new()
-	meta.add_theme_constant_override("separation", int(UIKit.px(6.0)))
+	meta.add_theme_constant_override("separation", int(UIKit.px(8.0)))
 	text.add_child(meta)
 
 	var level_chip: PanelContainer = _level_chip()
@@ -549,7 +574,7 @@ func _build_portrait() -> Control:
 	var slot: Control = Control.new()
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var diameter: Vector2 = Vector2(UIKit.px(76.0), UIKit.px(76.0))
+	var diameter: Vector2 = Vector2(UIKit.px(80.0), UIKit.px(80.0))
 	slot.custom_minimum_size = diameter
 
 	var frame: TextureRect = ArtLibrary.sprite(ArtLibrary.UI_AVATAR_FRAME, diameter)
@@ -652,7 +677,7 @@ func _level_chip() -> PanelContainer:
 	chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
-	var label: Label = UIKit.display_label("", 12, UITheme.COLOR_TEXT_LIGHT)
+	var label: Label = UIKit.display_label("", 16, UITheme.COLOR_TEXT_LIGHT)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	chip.add_child(label)
 	chip.set_meta("value_label", label)
@@ -680,9 +705,9 @@ func _counter_chip(icon: Texture2D, kind: String) -> PanelContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UIKit.px(5.0)))
 	chip.add_child(row)
-	row.add_child(ArtLibrary.sprite(icon, Vector2(UIKit.px(20.0), UIKit.px(20.0))))
+	row.add_child(ArtLibrary.sprite(icon, Vector2(UIKit.px(26.0), UIKit.px(26.0))))
 
-	var value: Label = UIKit.display_label("0", 14, UITheme.COLOR_TEXT_DARK)
+	var value: Label = UIKit.display_label("0", 16, UITheme.COLOR_TEXT_DARK)
 	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(value)
 	chip.set_meta("value_label", value)
@@ -700,7 +725,7 @@ func _build_xp_bar() -> Control:
 	track_box.border_color = UITheme.COLOR_WOOD_DARK
 	track_box.set_corner_radius_all(int(UIKit.px(8.0)))
 	track.add_theme_stylebox_override("panel", track_box)
-	track.custom_minimum_size = Vector2(0.0, UIKit.px(18.0))
+	track.custom_minimum_size = Vector2(0.0, UIKit.px(16.0))
 	track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	track.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -803,7 +828,7 @@ func _menu_row(button_name: String, title: String, subtitle: String,
 	var text_col: VBoxContainer = VBoxContainer.new()
 	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	text_col.add_theme_constant_override("separation", int(UIKit.px(2.0)))
+	text_col.add_theme_constant_override("separation", int(UIKit.px(5.0)))
 	row.add_child(text_col)
 
 	var label: Label = UIKit.display_label(title, 32, UITheme.COLOR_TEXT_LIGHT)
@@ -838,7 +863,7 @@ func _menu_tile(button_name: String, title: String, subtitle: String,
 		icon: Texture2D, action: Callable, fill: Color) -> Button:
 	var button: Button = Button.new()
 	button.name = button_name
-	button.custom_minimum_size = Vector2(0.0, maxf(UIKit.px(110.0), MIN_TOUCH_SCALED))
+	button.custom_minimum_size = Vector2(0.0, maxf(UIKit.px(118.0), MIN_TOUCH_SCALED))
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_ALL
@@ -849,19 +874,19 @@ func _menu_tile(button_name: String, title: String, subtitle: String,
 	UIKit.full_rect(stack)
 	stack.offset_left = UIKit.px(10.0)
 	stack.offset_right = -UIKit.px(10.0)
-	stack.offset_top = UIKit.px(8.0)
-	stack.offset_bottom = -UIKit.px(8.0)
+	stack.offset_top = UIKit.px(6.0)
+	stack.offset_bottom = -UIKit.px(6.0)
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER
 	stack.add_theme_constant_override("separation", int(UIKit.px(4.0)))
 	button.add_child(stack)
 
-	var glyph_size: float = maxf(UIKit.px(42.0), 18.0)
+	var glyph_size: float = maxf(UIKit.px(46.0), 18.0)
 	var glyph: TextureRect = ArtLibrary.sprite(icon, Vector2(glyph_size, glyph_size))
 	glyph.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	stack.add_child(glyph)
 
-	var label: Label = UIKit.display_label(title, 20, UITheme.COLOR_TEXT_DARK)
+	var label: Label = UIKit.display_label(title, 21, UITheme.COLOR_TEXT_DARK)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.clip_text = true
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1335,36 +1360,6 @@ func _build_showcase() -> Control:
 	stack.add_theme_constant_override("separation", int(UIKit.px(8.0)))
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(stack)
-
-	# The speech bubble sits ABOVE the figure in the stack, never over it, so it
-	# can invite the learner in without covering the character's face.
-	var bubble: PanelContainer = PanelContainer.new()
-	bubble.name = "SpeechBubble"
-	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bubble.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var bubble_box: StyleBoxFlat = StyleBoxFlat.new()
-	bubble_box.bg_color = Color(1.0, 0.985, 0.950)
-	bubble_box.set_border_width_all(2)
-	bubble_box.border_color = COLOR_CARD_EDGE
-	bubble_box.set_corner_radius_all(int(UIKit.px(18.0)))
-	bubble_box.content_margin_left = UIKit.px(16.0)
-	bubble_box.content_margin_right = UIKit.px(16.0)
-	bubble_box.content_margin_top = UIKit.px(10.0)
-	bubble_box.content_margin_bottom = UIKit.px(10.0)
-	bubble_box.shadow_color = Color(0.12, 0.08, 0.04, 0.16)
-	bubble_box.shadow_size = int(UIKit.px(5.0))
-	bubble_box.shadow_offset = Vector2(0.0, UIKit.px(2.0))
-	bubble.add_theme_stylebox_override("panel", bubble_box)
-	stack.add_child(bubble)
-
-	var hint: Label = UIKit.body_medium_label(
-		"Explore the village and find new words!", 16)
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DARK)
-	hint.custom_minimum_size = Vector2(UIKit.px(260.0), 0.0)
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bubble.add_child(hint)
 
 	_showcase_figure = TextureRect.new()
 	_showcase_figure.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

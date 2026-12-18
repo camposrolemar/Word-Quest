@@ -182,20 +182,20 @@ func _exercise() -> void:
 		"CONTINUE YOUR JOURNEY",
 		"JOURNEY COMPLETE",
 		"COMPLETE ALL SESSIONS!",
+		"Explore the village and find new words!",
 		"All eight places are finished!",
 	]:
 		_check(_find_by_text(_hub, "Label", forbidden) == null,
 			"the hero no longer shows '%s'" % forbidden)
 
 	# The menu's required hierarchy is present as separate, readable labels: the PLAY
-	# title, the four tile titles, and the character speech bubble.
+	# title and the four tile titles. The character greeting bubble is gone.
 	for required: String in [
 		"PLAY",
 		"DAILY TASK",
 		"MY PROGRESS",
 		"MY REWARDS",
 		"SETTINGS",
-		"Explore the village and find new words!",
 	]:
 		_check(_label_with_text(required), "the dashboard shows '%s'" % required)
 
@@ -219,6 +219,28 @@ func _exercise() -> void:
 		_check(inside, "the XP readout and bar stay inside the profile card (label %.0f..%.0f, card %.0f..%.0f)" % [
 			xp_label.get_global_rect().position.x, xp_label.get_global_rect().end.x,
 			profile_rect.position.x, profile_rect.end.x])
+
+	# Premium top row: a compact brand card (not a full-width banner) beside a
+	# profile card whose name is a headline, in wide landscape. Font sizes are
+	# read from the live labels at the 1280x720 design scale.
+	var brand: Control = _hub.find_child("HeaderCard", true, false) as Control
+	var brand_title: Label = _find_by_text(_hub, "Label", "WORD QUEST") as Label
+	var name_label: Label = _find_by_text(_hub, "Label", expected_name) as Label
+	_check(brand != null and brand_title != null and name_label != null,
+		"the brand card, its title and the player name label exist")
+	if brand != null and brand_title != null and name_label != null:
+		_check(brand_title.get_theme_font_size("font_size") >= 36,
+			"the brand title is headline-sized (%dpx)" % brand_title.get_theme_font_size("font_size"))
+		_check(name_label.get_theme_font_size("font_size") >= 28,
+			"the player name is headline-sized (%dpx)" % name_label.get_theme_font_size("font_size"))
+	if wide and profile != null and brand != null:
+		_check(brand.size.x >= 380.0 and brand.size.x <= 470.0,
+			"the brand card is compact, not full-width (%.0fpx wide)" % brand.size.x)
+		_check(profile.global_position.x >= brand.get_global_rect().end.x - 1.0 \
+				and absf(profile.global_position.y - brand.global_position.y) <= 2.0,
+			"brand and profile share the top row (brand %.0f..%.0f, profile x=%.0f y=%.0f)" % [
+				brand.global_position.x, brand.get_global_rect().end.x,
+				profile.global_position.x, profile.global_position.y])
 
 	# The hierarchy the redesign is built around: one tall full-width hero, then four
 	# equal tiles in a 2x2 grid, each on its own pastel surface.

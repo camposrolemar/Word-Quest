@@ -109,35 +109,20 @@ func _init() -> void:
 
 # --- path resolution and protection -------------------------------------------
 
-## Decides where this process writes, exactly once. Production unless an isolated directory was
-## requested; automation without one is locked out instead of being allowed to write.
-func _resolve_test_configuration() -> void:
-	var args: PackedStringArray = OS.get_cmdline_user_args()
+## Pure launch-shape resolution: no engine state is read, so a test can prove every
+## launch shape (including a windowed one) without ever starting an unlocked process.
+## Returns {test_mode, read_only, locked, requested}.
+static func resolve_launch(
+	args: PackedStringArray, automated: bool, env_dir: String
+) -> Dictionary:
 	var read_only_request: bool = _has_argument(args, READ_ONLY_ARG)
 	var has_dir: bool = _has_argument(args, TEST_DIR_ARG)
 	var has_suite: bool = _has_argument(args, TEST_SUITE_ARG)
-	var from_env: String = OS.get_environment(TEST_ENV_VAR).strip_edges()
-
+	var from_env: String = env_dir.strip_edges()
 	if not has_dir and not has_suite and from_env.is_empty():
-		test_mode = false
-		save_path = SAVE_PATH
 		if read_only_request:
-			# A fixture check that must see the real profile. Reads only, forever.
-			production_read_only = true
-			writes_locked = true
-			lock_reason = "this process asked for read-only production access; writes are refused."
-			_production_before = fingerprint_file(SAVE_PATH)
-			_production_snapshot = true
-			return
-		if _detect_automated_run():
-			_lock_out(
-				"this is an automated run with no isolated save directory. Pass "
-				+ "'-- --test-save-dir=user://__test_saves__/<suite>/<run>' or "
-				+ "'-- --test-save-suite=<suite>'. No save was read or written."
-			)
-		return
-
-	test_mode = true
+			return {"test_mode": false, "read_only": true, "locked": true, "requested": ""}
+		return {"test_mode": false, "read_only": false, "locked": automated, "requested": ""}
 	var requested: String = ""
 	if has_dir:
 		requested = _argument_value(args, TEST_DIR_ARG)
@@ -146,7 +131,36 @@ func _resolve_test_configuration() -> void:
 		requested = TEST_ROOT.path_join(_slug(suite)).path_join(_new_run_id())
 	else:
 		requested = from_env
+	return {"test_mode": true, "read_only": false, "locked": false, "requested": requested}
 
+
+## Decides where this process writes, exactly once. Production unless an isolated directory was
+## requested; automation without one is locked out instead of being allowed to write.
+func _resolve_test_configuration() -> void:
+	var plan: Dictionary = resolve_launch(
+		OS.get_cmdline_user_args(), _detect_automated_run(),
+		OS.get_environment(TEST_ENV_VAR))
+	if not bool(plan.get("test_mode", false)):
+		test_mode = false
+		save_path = SAVE_PATH
+		if bool(plan.get("read_only", false)):
+			# A fixture check that must see the real profile. Reads only, forever.
+			production_read_only = true
+			writes_locked = true
+			lock_reason = "this process asked for read-only production access; writes are refused."
+			_production_before = fingerprint_file(SAVE_PATH)
+			_production_snapshot = true
+			return
+		if bool(plan.get("locked", false)):
+			_lock_out(
+				"this is an automated run with no isolated save directory. Pass "
+				+ "'-- --test-save-dir=user://__test_saves__/<suite>/<run>' or "
+				+ "'-- --test-save-suite=<suite>'. No save was read or written."
+			)
+		return
+
+	test_mode = true
+	var requested: String = str(plan.get("requested", ""))
 	var normalized: String = _normalize_directory(requested)
 	if normalized.is_empty():
 		_lock_out(

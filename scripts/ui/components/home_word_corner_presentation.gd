@@ -57,6 +57,11 @@ var guide_avatar: Player3D = null
 ## this before build(); Explore/Simulate/Play hosts leave it false so their
 ## shared presentation copy is unchanged.
 var classroom_dressing: bool = false
+## Opt-in for static-background hosts (Daily Word Warm-Up): skip the guide avatar
+## build entirely and let the host park the viewport after its first frames.
+## Defaults preserve every existing host bit-for-bit.
+var guide_enabled: bool = true
+var static_background: bool = false
 var _camera: Camera3D = null
 var _built: bool = false
 
@@ -146,9 +151,11 @@ func build() -> void:
 	_camera.current = true
 	backdrop_viewport.add_child(_camera)
 
-	guide_avatar = _create_guide(home_root, GameState.character_id)
+	if guide_enabled:
+		guide_avatar = _create_guide(home_root, GameState.character_id)
 	_add_blue_backpack(home_root)
-	_add_face_light(home_root)
+	if guide_avatar != null:
+		_add_face_light(home_root)
 	if not backdrop_container.resized.is_connected(_sync_camera):
 		backdrop_container.resized.connect(_sync_camera)
 	_sync_camera.call_deferred()
@@ -378,6 +385,10 @@ func _sync_camera() -> void:
 	var pan: float = clampf((1.45 - aspect) / 0.12, 0.0, 1.0)
 	if pan > 0.001:
 		_camera.rotate_y(0.17 * pan)
+	# Static hosts park the viewport between resizes; ask for exactly one render
+	# with the new framing instead of resuming continuous updates.
+	if static_background and backdrop_viewport != null:
+		backdrop_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 ## One production Player3D rig for the learner's selected character in

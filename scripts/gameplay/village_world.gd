@@ -3864,7 +3864,22 @@ func _clear_school_vegetation_overlaps() -> void:
 				if hit:
 					break
 			if hit:
-				child.free()
+				_free_nature_instance(child)
+
+
+## Frees a pruned nature instance together with every collider it owns.
+## Colliders live under NatureCollision, not under the instance, so freeing the
+## instance alone would leave an active invisible shape behind.
+func _free_nature_instance(instance: Node) -> void:
+	for n: Node in _subtree_nodes(instance):
+		if not n.has_meta("nature_collider_path"):
+			continue
+		var collider_path: Variant = n.get_meta("nature_collider_path")
+		if collider_path is NodePath:
+			var collider: Node = get_node_or_null(collider_path as NodePath)
+			if collider != null:
+				collider.free()
+	instance.free()
 
 
 func _subtree_nodes(node: Node) -> Array:

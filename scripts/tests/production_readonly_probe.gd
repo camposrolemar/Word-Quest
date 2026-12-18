@@ -1,17 +1,21 @@
 extends Node
-## Read-only proof that a real game launch still loads the player's production profile.
+## Read-only proof for a real profile, in one of two sanctioned shapes:
+##  * FIXTURE (what the suite uses): a COPY of the production profile lives inside
+##    the isolated test tree and is opened through `--test-save-dir`. The live
+##    production save is never opened.
+##  * STANDALONE (`--allow-production-read`): explicit read-only access to the
+##    real profile for a manual check. Writes stay locked.
 ##
-## Runs as a *scene*, not as a `--script`, so the autoload chain boots exactly as it does for a
-## player: `SaveSystem` resolves the production path, `GameState._ready()` loads it, and this
-## probe then compares memory against disk. It is started with `-- --allow-production-read`,
-## which makes the save layer permit reads of the production profile while keeping every write
-## locked. The probe itself never calls a save method.
+## The probe prints only hashes, sizes and booleans -- never the learner's name.
 ##
-## Every reported value is a hash or a boolean, so a test log never contains the learner's name.
-##
+##   godot --headless --path <project> --quit-after 600 \
+##       res://scenes/tests/production_readonly_probe.tscn \
+##       -- --test-save-dir=user://__test_saves__/<suite>/<run>/production_fixture \
+##          --expect-size=<n> --expect-sha=<hex>
 ##   godot --headless --path <project> --quit-after 600 \
 ##       res://scenes/tests/production_readonly_probe.tscn -- --allow-production-read
 
+const SaveSystemScript := preload("res://scripts/autoload/save_system.gd")
 const PRODUCTION_PATH: String = "user://word_quest_save.json"
 const SYNTHETIC_NAME: String = "TEST_PLAYER_ONLY"
 
@@ -19,27 +23,52 @@ var _failures: int = 0
 
 
 func _ready() -> void:
-	_check(str(SaveSystem.save_path) == PRODUCTION_PATH,
-		"a plain launch resolves the production save path")
-	_check(not SaveSystem.is_test_mode(), "a plain launch is not in isolated test mode")
-	_check(SaveSystem.writes_locked, "writes stay refused on this read-only launch")
-	_check(SaveSystem.uses_production_save(), "the open save IS the production save")
+	await get_tree().process_frame
+	var path: String = str(SaveSystem.save_path)
+	print("EFFECTIVE_SAVE_PATH=%s" % path)
+	print("MODE test_mode=%s isolated=%s writes_locked=%s prod_ro=%s" % [
+		str(SaveSystem.is_test_mode()), str(SaveSystem.test_isolated()),
+		str(SaveSystem.writes_locked), str(SaveSystem.production_read_only)])
+	var expect_size: int = -1
+	var expect_sha: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--expect-size="):
+			expect_size = int(arg.trim_prefix("--expect-size="))
+		elif arg.begins_with("--expect-sha="):
+			expect_sha = arg.trim_prefix("--expect-sha=").strip_edges()
 
-	var snapshot: Dictionary = SaveSystem.production_fingerprint()
-	print("PROBE production save: %s" % SaveSystem.describe_fingerprint(snapshot))
-	if not bool(snapshot.get("exists", false)):
-		print("PROBE RESULT: PASS - no production profile exists on this machine")
-		get_tree().quit(0)
-		return
+	if SaveSystem.uses_production_save():
+		print("PROBE SOURCE=production")
+		_check(not SaveSystem.is_test_mode(),
+			"a standalone probe is not in isolated test mode")
+		_check(SaveSystem.production_read_only,
+			"the standalone probe is explicitly read-only")
+		_check(SaveSystem.writes_locked,
+			"writes stay refused on this read-only launch")
+	else:
+		print("PROBE SOURCE=fixture")
+		_check(SaveSystem.test_isolated(),
+			"the fixture probe runs isolated in the test tree")
+		_check(not SaveSystem.uses_production_save(),
+			"the fixture probe never opens the production save")
+		var snapshot: Dictionary = SaveSystemScript.fingerprint_file(path)
+		print("FIXTURE_FINGERPRINT size=%d sha=%s" % [
+			int(snapshot.get("size", 0)), str(snapshot.get("sha256", ""))])
+		if expect_size >= 0:
+			_check(int(snapshot.get("size", 0)) == expect_size,
+				"the fixture has the copied size")
+		if not expect_sha.is_empty():
+			_check(str(snapshot.get("sha256", "")) == expect_sha,
+				"the fixture has the copied hash")
 
 	var payload: Dictionary = SaveSystem.read_save()
-	_check(not payload.is_empty(), "the production save is readable and valid")
+	_check(not payload.is_empty(), "the profile is readable and valid")
 	var stored_name: String = str(payload.get("player_name", ""))
-	_check(not stored_name.is_empty(), "the production save carries a registered learner name")
+	_check(not stored_name.is_empty(), "the profile carries a registered learner name")
 	# This is the point of the check: the shipped boot path restored that profile by itself.
 	_check(GameState.player_name == stored_name, "the running game loaded that same profile")
 	_check(GameState.character_id == str(payload.get("character_id", "")),
-		"the selected character came from the production save")
+		"the selected character came from the same profile")
 	_check(GameState.has_profile(), "a profile is available to every screen after boot")
 	_check(stored_name != SYNTHETIC_NAME, "no synthetic test profile replaced the real one")
 	print("PROBE learner name fingerprint: %s" % _hash(stored_name))

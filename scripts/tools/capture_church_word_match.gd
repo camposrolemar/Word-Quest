@@ -1,6 +1,11 @@
-extends SceneTree
+extends Node
 ## Windowed visual QA capture for Church Word Match.
-## Run windowed: Godot.exe --path <project> --script res://scripts/tools/capture_church_word_match.gd
+## Godot.exe --path <project> --resolution 1280x720 --windowed \
+##   res://scenes/tools/capture_church_word_match.tscn \
+##   -- --out=<dir-suffix> --test-save-dir=user://__test_saves__/capture_church_word_match/local
+## (windowed on purpose: do NOT add --headless; the isolation arg is mandatory.
+##  Scene-based because a --script SceneTree launch never registers autoloads,
+##  so the screen's dependencies fail to compile.)
 
 const SCREEN_SCENE: String = "res://scenes/ui/ChurchWordMatch.tscn"
 const OUT_DIR_SUFFIX: String = "church_word_match"
@@ -15,24 +20,32 @@ var _save: TestSaveGuard = null
 var _gs: Node = null
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	_save = TestSaveGuard.new("capture_church_word_match")
 	_out_dir = "%s/%s" % [ReviewPaths.build_screenshots(), OUT_DIR_SUFFIX]
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--out="):
+			_out_dir = ReviewPaths.build_screenshots() + "/" + argument.substr(6)
 	DirAccess.make_dir_recursive_absolute(_out_dir)
-	_gs = root.get_node_or_null("GameState")
+	_gs = get_tree().root.get_node_or_null("GameState")
 	ChurchWordMatch.suppress_navigation = true
-	call_deferred("_run")
+	ChurchWordMatch.fast_audio = true
+	# Let the tree finish setting up before parenting the screen to the root.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await _run()
+	ChurchWordMatch.suppress_navigation = false
+	ChurchWordMatch.fast_audio = false
+	print("capture_church_word_match: %d written, %d blank/invalid." % [_written, _blank])
+	var ok: bool = _blank == 0 and _written >= 10
+	if _save != null and not _save.finish():
+		ok = false
+	get_tree().quit(0 if ok else 1)
 
 
 func _run() -> void:
 	await _capture_for("boy")
 	await _capture_for("girl", true)
-	print("capture_church_word_match: %d written, %d blank/invalid." % [_written, _blank])
-	ChurchWordMatch.suppress_navigation = false
-	var ok: bool = _blank == 0 and _written >= 11
-	if _save != null and not _save.finish():
-		ok = false
-	quit(0 if ok else 1)
 
 
 func _capture_for(char_id: String, only_initial: bool = false) -> void:
@@ -40,71 +53,60 @@ func _capture_for(char_id: String, only_initial: bool = false) -> void:
 		_screen.queue_free()
 		_screen = null
 		for _i: int in 5:
-			await process_frame
+			await get_tree().process_frame
 	if _gs != null:
 		_gs.call("reset_progress")
-		_gs.call("set_profile", "Learner", char_id)
+		_gs.call("set_profile", "TEST_PLAYER_ONLY", char_id)
 	var packed: PackedScene = load(SCREEN_SCENE) as PackedScene
 	if packed == null:
 		_blank += 1
 		return
 	_screen = packed.instantiate() as Control
-	root.add_child(_screen)
+	get_tree().root.add_child(_screen)
 	for _i: int in WARM_UP:
-		await process_frame
-	await _shot("%s_01_intro" % char_id)
+		await get_tree().process_frame
+	await _shot("%s_01_p1_initial" % char_id)
 	if only_initial:
 		return
 
-	# 2. Part 1 first question is already shown
-	await _shot("02_p1_first_question")
-
-	# 3. P1 correct feedback
+	# Part 1 wrong feedback on Q1, then correct.
+	await _answer_current_wrong()
+	await _settle(10)
+	await _shot("02_p1_incorrect_feedback")
 	await _answer_current_correct()
-	await _settle(12)
+	await _settle(10)
 	await _shot("03_p1_correct_feedback")
 	await _click_next()
 
-	# 4. P1 incorrect feedback
+	# Part 1 final question.
+	await _advance_to(9)
+	await _shot("04_p1_final_question")
+	await _answer_current_correct()
+	await _settle(8)
+	await _click_next()
+
+	# Part 2 first question: sentence + instruction have played (autoplay).
+	await _wait_idle()
+	await _settle(8)
+	await _shot("05_p2_initial_sentence_and_instruction")
+
+	# Part 2 wrong feedback, then correct.
 	await _answer_current_wrong()
 	await _settle(10)
-	await _shot("04_p1_incorrect_feedback")
+	await _shot("06_p2_incorrect_feedback")
 	await _answer_current_correct()
-	await _settle(8)
-	await _click_next()
-
-	# advance to P1 final question (index 9)
-	await _advance_to(9)
-	await _shot("05_p1_final_question")
-	await _answer_current_correct()
-	await _settle(8)
-	await _click_next()
-
-	# 6. Part 2 first question
-	await _settle(8)
-	await _shot("06_p2_first_question")
-
-	# 7. P2 correct feedback
-	await _answer_current_correct()
-	await _settle(12)
+	await _settle(10)
 	await _shot("07_p2_correct_feedback")
 	await _click_next()
 
-	# 8. P2 incorrect feedback
-	await _answer_current_wrong()
-	await _settle(10)
-	await _shot("08_p2_incorrect_feedback")
+	# Part 2 final question, then completion (NEXT finishes the activity).
+	await _advance_to(14)
+	await _shot("08_p2_final_question")
 	await _answer_current_correct()
 	await _settle(8)
 	await _click_next()
-
-	# 9. P2 final question
-	await _advance_to(14)
-	await _shot("09_p2_final_question")
-	await _answer_current_correct()
-	await _settle(20)
-	# completion may appear after last correct; in our flow _finish rebuilds
-	await _shot("10_completion")
+	await _settle(12)
+	await _shot("09_completion")
 
 
 func _sval(key: String, default_val: Variant) -> Variant:
@@ -112,6 +114,15 @@ func _sval(key: String, default_val: Variant) -> Variant:
 		return default_val
 	var v: Variant = _screen.get(key)
 	return default_val if v == null else v
+
+
+func _wait_idle(max_frames: int = 300) -> void:
+	for _i: int in max_frames:
+		if _screen == null or not is_instance_valid(_screen):
+			return
+		if not bool(_screen.get("audio_busy")):
+			return
+		await get_tree().process_frame
 
 
 func _advance_to(target_index: int) -> void:
@@ -126,6 +137,7 @@ func _advance_to(target_index: int) -> void:
 
 
 func _answer_current_correct() -> void:
+	await _wait_idle()
 	var idx: int = int(_sval("item_index", 0))
 	var items: Array = []
 	items.append_array(ChurchWordMatch.PART1)
@@ -140,6 +152,7 @@ func _answer_current_correct() -> void:
 
 
 func _answer_current_wrong() -> void:
+	await _wait_idle()
 	var idx: int = int(_sval("item_index", 0))
 	var items: Array = []
 	items.append_array(ChurchWordMatch.PART1)
@@ -160,8 +173,11 @@ func _answer_current_wrong() -> void:
 
 
 func _click_next() -> void:
+	await _wait_idle()
+	if _screen == null:
+		return
 	var next: Button = _screen.find_child("NextButton", true, false) as Button
-	if next != null and next.visible:
+	if next != null and next.visible and not next.disabled:
 		next.pressed.emit()
 		await _settle(8)
 
@@ -178,14 +194,14 @@ func _find_choice(word: String) -> Button:
 
 func _settle(frames: int) -> void:
 	for _i: int in frames:
-		await process_frame
+		await get_tree().process_frame
 
 
-func _shot(name: String) -> void:
+func _shot(tag: String) -> void:
 	for _i: int in SETTLE:
-		await process_frame
+		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	var vp_tex: Texture2D = root.get_texture()
+	var vp_tex: Texture2D = get_tree().root.get_texture()
 	if vp_tex == null:
 		_blank += 1
 		return
@@ -193,7 +209,7 @@ func _shot(name: String) -> void:
 	if image == null:
 		_blank += 1
 		return
-	var path: String = "%s/%s.png" % [_out_dir, name]
+	var path: String = "%s/%s.png" % [_out_dir, tag]
 	if image.save_png(path) != OK:
 		_blank += 1
 		return
