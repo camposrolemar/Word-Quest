@@ -1,64 +1,35 @@
 extends SceneTree
-## Reports the as-built Libuacan Cold Spring, so the visual correction is checked against numbers
-## rather than against a clean log or a hopeful look at a screenshot.
+## Reports the as-built Libuacan Cold Spring reconstruction, against measured numbers.
 ##
 ##   Godot.exe --headless --path <project> --script res://scripts/tools/verify_cold_spring.gd
 ##
-## What the correction claims, and what is measured here:
+## What the reconstruction claims, and what is measured here:
+##   * the basin is substantially larger than the old 4 m circular pool (target 2-2.5x the old
+##     water-sheet area) and its shoreline is irregular, not a circle;
+##   * the basin is deeper at the north-west source pocket than at the centre, and the centre is
+##     deep enough to swim;
+##   * the outflow stream is present, connected to the basin, and carries its own water sheet;
+##   * concrete steps, the wooden pedestrian bridge, two picnic sets and a modest changing hut
+##     are built, plus the timber shelter;
+##   * the paved walk stays clear of the water and of every stone;
+##   * vegetation uses MultiMesh ground cover and mature trees carry collision.
 ##
-##   * the water is a **basin**, not a disc painted on the grass: an opaque bowl cut into the
-##     ground (a flat deep floor 1.45 m under the site, a drop-off and a walkable beach) plus one
-##     thin shader-driven sheet above it at +0.06. The learner wades in ankle-deep and floats over
-##     the drop-off instead of standing on top of the sheet. The sheet is transparent, so the bed
-##     still has to be opaque and does not let the ground show through;
-##   * the pool is **detected as water**: a `WaterVolume3D` in the `water_volume` group reports the
-##     same bed profile the mesh is built from, and its walkable-into depth at the bank has to be
-##     shallower than the depth at the centre, or wading would be a lie;
-##   * the rim stones are **scaled** (0.35-0.55 of `Rock_Medium_1`'s measured 3.225 x 2.260 x 2.989 m)
-##     and their colliders scale with them -- `BuildingKit.place_centred()` measures a collider from
-##     the unscaled bounds, so a shrunk stone would otherwise keep a full-size invisible wall;
-##   * no rim stone reaches the **paved walk**, which runs down x = CS_CENTER.x + 5.4 and used to be
-##     laid through the water with the rock ring standing on top of it;
-##   * the **duplicate signboard** is gone. The location marker already carries this location's name
-##     and day, and the second 3.2 m board -- with a 42 px label on a 0.004 pixel size, so text about
-##     9 cm tall, and no posts under it -- is not in the world any more;
-##   * the **shelter** stands on four 3.00 m timber posts whose tops meet the roof's measured 2.984 m
-##     underside, with the deck centred under the roof instead of 1 m off it in x and z.
-##
-## Nothing here touches the marker, the route, the interaction range or the location data: the marker
-## anchor is checked as an *unchanged* value so a future edit to this site is caught if it moves it.
-##
-## Exit code is 0 only when every check passes; each failure is named and counted.
+## Nothing here touches the marker, the route, the interaction range or the location data: the
+## marker anchor is checked as an unchanged value so a future edit to this site is caught if it
+## moves it. Exit code is 0 only when every check passes.
 
 const SCENE_PATH: String = "res://scenes/gameplay/VillageWorld.tscn"
 const LOCATION_ID: String = "libuacan_cold_spring"
-
-## The site's own constants, restated here rather than read from `village_world.gd`: this tool has to
-## fail if the build drifts from them, which it cannot do if it imports the same expression.
 const SITE_CENTER: Vector3 = Vector3(-11.0, 0.0, -118.0)
 const MARKER_ANCHOR: Vector3 = Vector3(-4.5, 0.0, -118.0)
-const POOL_RADIUS: float = 4.0
-const WATER_TOP_MAX: float = 0.06
-## Mirrors `WaterVolume3D`: the basin's dimensions, restated so this tool fails if the build
-## drifts from them.
-const SHORE_RADIUS: float = 4.30
-const BED_DEPTH: float = 1.45
-const SWIM_DEPTH: float = 1.0
-const WADE_DEPTH_AT_BANK: float = 0.30
+const OLD_WATER_AREA: float = PI * 4.0 * 4.0
+const WATER_TOP: float = 0.06
 const WALK_OFFSET_X: float = 5.4
 const WALK_HALF_WIDTH: float = 1.0
 const WALK_TILES: int = 10
-## `Rock_Medium_1`'s measured x extent, and the widest rim scale, so "the collider scales too" has a
-## number to compare against instead of "looks smaller".
-const ROCK_X_SIZE: float = 3.225
-const RIM_SCALE_MAX: float = 0.55
-const RIM_STONE_MIN: int = 10
 const POST_HEIGHT: float = 3.0
-## Lowest point of the 4.25 m roof piece once its origin sits on the post tops: the eave skirt hangs
-## 0.516 m below the origin (measured bounds), and everything under it is walking space.
 const ROOF_SKIRT_MIN: float = 2.4
-## The largest collider any legitimate piece at this site has: a 2 x 2 m deck tile.
-const LARGEST_PIECE: float = 2.0
+const TREE_FILES: Array[String] = ["CommonTree_1.gltf", "CommonTree_3.gltf"]
 
 var _checks: int = 0
 var _failed: int = 0
@@ -72,8 +43,6 @@ func _initialize() -> void:
 		return
 	var world: Node = packed.instantiate()
 	root.add_child(world)
-	# A node added here has no tree yet, so the SceneTree's own signal is what has to drive the
-	# frames the world needs to build itself.
 	for frame: int in 12:
 		await process_frame
 	var site: Node3D = world.get_node_or_null("ColdSpring") as Node3D
@@ -82,113 +51,197 @@ func _initialize() -> void:
 		quit(1)
 		return
 	_check_marker(world)
-	_check_pool(site)
-	_check_sign(site)
-	_check_stones(site)
-	_check_walk(site)
+	_check_landform(site)
+	_check_cave(site)
+	_check_water(site)
+	_check_volume(site)
+	_check_stream(site)
+	_check_supports(site)
+	_check_stones_and_walk(site)
+	_check_vegetation(site)
 	_check_shelter(site)
 	print("")
-	print("COLD SPRING RESULT: %s (%d checks, %d failed)" % [
+	print("COLD SPRING RECONSTRUCTION RESULT: %s (%d checks, %d failed)" % [
 		"PASS" if _failed == 0 else "FAIL", _checks, _failed,
 	])
 	quit(0 if _failed == 0 else 1)
 
 
-## The marker is *not* part of this correction, so it is checked as unchanged: same anchor, and the
-## site body that `verify_layout.gd` looks for is still there.
 func _check_marker(world: Node) -> void:
-	print("=== Marker and site body (unchanged by this correction) ===")
-	var anchor: Vector3 = world.call("marker_anchor", LOCATION_ID) as Vector3
-	_check("marker anchor is still (-4.50, 0.00, -118.00)", anchor.is_equal_approx(MARKER_ANCHOR),
-		"(%.2f, %.2f, %.2f)" % [anchor.x, anchor.y, anchor.z])
-	var body: Node = world.get_node_or_null("ColdSpring/ColdSpringBody")
-	_check("ColdSpringBody still present", body != null, "verified by verify_layout.gd")
+	print("=== Marker and site body (unchanged) ===")
+	var anchor: Variant = world.call("marker_anchor", LOCATION_ID)
+	_check("marker anchor is still (-4.50, 0.00, -118.00)",
+		anchor is Vector3 and (anchor as Vector3).is_equal_approx(MARKER_ANCHOR),
+		str(anchor))
+	_check("ColdSpringBody still present", world.get_node_or_null("ColdSpring/ColdSpringBody") != null, "")
 
 
-func _check_pool(site: Node3D) -> void:
+func _check_landform(site: Node3D) -> void:
 	print("")
-	print("=== Water ===")
+	print("=== Sloping natural landform ===")
+	var highest: float = 0.0
+	var highest_at: Vector2 = Vector2.ZERO
+	var total: float = 0.0
+	var samples: int = 0
+	for angle_index: int in 32:
+		var angle: float = TAU * float(angle_index) / 32.0
+		for radius: float in [9.0, 12.0, 15.0, 18.0, 20.5]:
+			var local: Vector2 = Vector2(cos(angle) * radius, sin(angle) * radius)
+			var relief: float = WaterVolume3D.ground_relief_local(local.x, local.y)
+			total += relief
+			samples += 1
+			if relief > highest:
+				highest = relief
+				highest_at = local
+	_check("the forest ground rises well above the spring", highest >= 2.0,
+		"peak %.2f m at (%.1f, %.1f)" % [highest, highest_at.x, highest_at.y])
+	var average_ring: float = total / maxf(float(samples), 1.0)
+	_check("the terrain has a real sloping bowl, not a flat plane", average_ring >= 0.65,
+		"mean relief %.2f m over the forest ring" % average_ring)
+	var north_bank: float = WaterVolume3D.ground_relief_local(-1.0, -15.0)
+	var west_bank: float = WaterVolume3D.ground_relief_local(-19.0, -2.0)
+	var south_bank: float = WaterVolume3D.ground_relief_local(-14.0, 12.0)
+	_check("north, west and south banks are visibly raised",
+		north_bank >= 1.0 and west_bank >= 1.0 and south_bank >= 0.8,
+		"N %.2f m, W %.2f m, S %.2f m" % [north_bank, west_bank, south_bank])
+	var east_walk: float = WaterVolume3D.ground_relief_local(5.4, 0.0)
+	var east_steps: float = WaterVolume3D.ground_relief_local(4.0, -3.0)
+	_check("the east access walk and steps stay low and usable",
+		east_walk < 0.20 and east_steps < 0.20,
+		"walk %.2f m, steps %.2f m" % [east_walk, east_steps])
+	var pooled: MeshInstance3D = site.get_node_or_null("SpringPool") as MeshInstance3D
+	if pooled != null:
+		var box: AABB = _world_aabb(pooled)
+		_check("the terrain mesh itself carries the raised banks", box.end.y >= 2.0,
+			"apron top y %.2f" % box.end.y)
+
+
+func _check_cave(site: Node3D) -> void:
+	print("")
+	print("=== Submerged source cave ===")
+	var cave: Node3D = site.get_node_or_null("CaveSource") as Node3D
+	_check("the source cave is built as part of the spring", cave != null, "CaveSource")
+	if cave == null:
+		return
+	var interior: MeshInstance3D = cave.get_node_or_null("CaveMouthInterior") as MeshInstance3D
+	_check("a dark recessed interior sits below the waterline",
+		interior != null and interior.global_position.y < WATER_TOP,
+		"interior y %.2f (water %.2f)" % [
+			interior.global_position.y if interior != null else 0.0, WATER_TOP,
+		])
+	if interior != null:
+		var material: StandardMaterial3D = interior.material_override as StandardMaterial3D
+		_check("the cave interior is dark, not a painted decal",
+			material != null and material.albedo_color.get_luminance() < 0.06,
+			"luminance %.3f" % (material.albedo_color.get_luminance() if material != null else 9.0))
+	var overhang: Node3D = cave.get_node_or_null("CaveRockOverhang") as Node3D
+	_check("a rock overhang partly submerges over the opening", overhang != null, "CaveRockOverhang")
+	if overhang != null:
+		var box: AABB = _world_aabb(overhang)
+		_check("the overhang lip is below the water and its back rises above",
+			box.position.y < WATER_TOP and box.end.y > WATER_TOP + 0.35,
+			"overhang y %.2f .. %.2f" % [box.position.y, box.end.y])
+	var rock_parts: int = 0
+	for child: Node in cave.get_children():
+		if str(child.name).begins_with("CaveRock"):
+			rock_parts += 1
+	_check("natural rock formations surround the opening", rock_parts >= 4,
+		"%d cave rock pieces" % rock_parts)
+	var volume: WaterVolume3D = site.get_node_or_null("WaterVolume") as WaterVolume3D
+	if volume != null:
+		var source: Vector3 = SITE_CENTER + Vector3(
+			WaterVolume3D.SOURCE_LOCAL.x, 0.0, WaterVolume3D.SOURCE_LOCAL.y
+		)
+		var source_depth: float = volume.depth_at(source)
+		var centre_depth: float = volume.depth_at(SITE_CENTER)
+		_check("the source opening is much deeper than the main swim area",
+			source_depth > centre_depth + 1.0,
+			"source %.2f m vs centre %.2f m" % [source_depth, centre_depth])
+
+
+func _check_water(site: Node3D) -> void:
+	print("")
+	print("=== Basin and water ===")
 	var pool: MeshInstance3D = site.get_node_or_null("SpringPool") as MeshInstance3D
 	if pool == null:
 		_check("SpringPool exists", false, "no node")
 		return
 	var mesh: ArrayMesh = pool.mesh as ArrayMesh
-	_check("the bed is a built bowl mesh, not a flat cylinder",
-		mesh != null and mesh.get_surface_count() == 1,
-		"%s, %d surface(s)" % ["ArrayMesh" if mesh != null else "not ArrayMesh",
-			0 if mesh == null else mesh.get_surface_count()])
+	_check("the bed is a built mesh", mesh != null and mesh.get_surface_count() == 1,
+		"1 surface" if mesh != null else "not ArrayMesh")
 	var box: AABB = _world_aabb(pool)
-	# The bowl's own vertex bounds: 1.45 m from the deep floor up to the bank, plus the 2 cm apron
-	# sink. The failure this catches is the shape that shipped, a 5 cm painted disc.
-	_check("the bed is a basin cut into the ground, deep enough to float in",
-		box.size.y >= BED_DEPTH - 0.10,
-		"bed spans y %.2f .. %.2f (%.2f m); the old flat disc was 0.05 m" % [
+	_check("the basin is cut into the ground deep enough to swim",
+		box.size.y >= 2.0, "bed spans y %.2f .. %.2f (%.2f m)" % [
 			box.position.y, box.end.y, box.size.y,
 		])
-	_check("the bank of the basin rises back to ground level",
-		absf(box.end.y) <= 0.05,
-		"highest bed point y %.3f (the grass is y 0.00)" % box.end.y)
-	_check("pool bed sits at the site centre", absf(box.get_center().x - SITE_CENTER.x) < 0.05
-		and absf(box.get_center().z - SITE_CENTER.z) < 0.05,
-		"centre (%.2f, %.2f)" % [box.get_center().x, box.get_center().z])
+	_check("the deepest point reaches the source pocket depth",
+		box.position.y <= -WaterVolume3D.SOURCE_DEPTH + 0.25,
+		"lowest bed y %.2f (source depth %.2f m)" % [box.position.y, WaterVolume3D.SOURCE_DEPTH])
 	var material: StandardMaterial3D = pool.material_override as StandardMaterial3D
-	_check("pool bed is opaque (no grass shows through the water)",
-		material != null and material.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED,
-		"vertex-coloured bed" if material != null and material.vertex_color_use_as_albedo
-			else "albedo %s" % (material.albedo_color if material != null else Color.BLACK))
-	# The visible water is a separate thin sheet above the opaque bed. It is the one blended
-	# surface at the site; it must be shader-driven (ripples, depth ramp, sky tint), it must stay
-	# on the pool's 4 m footprint, and the bed under it must be a real depth below it.
+	_check("pool bed is opaque and vertex-coloured",
+		material != null and material.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
+			and material.vertex_color_use_as_albedo, "")
+
 	var surface: MeshInstance3D = site.get_node_or_null("SpringWater") as MeshInstance3D
-	_check("the water sheet exists", surface != null, "SpringWater")
+	_check("the basin water sheet exists", surface != null, "SpringWater")
 	if surface != null:
 		var shader_material: ShaderMaterial = surface.material_override as ShaderMaterial
 		_check("the water sheet is animated by its shader",
-			shader_material != null and shader_material.shader != null,
-			"no ShaderMaterial" if shader_material == null else shader_material.shader.resource_path)
+			shader_material != null and shader_material.shader != null
+				and shader_material.shader.resource_path == "res://resources/water/spring_water.gdshader",
+			"production spring shader")
+		_check("the shader uses the UV depth ramp for the irregular basin",
+			shader_material != null and float(shader_material.get_shader_parameter("use_uv_depth")) > 0.5,
+			"use_uv_depth=1")
 		var water_box: AABB = _world_aabb(surface)
-		var depth: float = water_box.get_center().y - box.position.y
-		_check("the sheet is a real depth above the deep floor", depth >= SWIM_DEPTH + 0.3,
-			"%.2f m of water at the centre (swimming needs %.2f m)" % [depth, SWIM_DEPTH])
-		_check("the sheet sits just above the bank, not on it",
-			absf(water_box.get_center().y - (SITE_CENTER.y + WATER_TOP_MAX)) < 0.05,
-			"sheet y %.3f, bank y %.3f" % [water_box.get_center().y, box.end.y])
-		_check("the water sheet stays inside the 4 m pool",
-			water_box.position.x >= SITE_CENTER.x - POOL_RADIUS - 0.05
-			and water_box.end.x <= SITE_CENTER.x + POOL_RADIUS + 0.05
-			and water_box.position.z >= SITE_CENTER.z - POOL_RADIUS - 0.05
-			and water_box.end.z <= SITE_CENTER.z + POOL_RADIUS + 0.05,
-			"x %.2f..%.2f, z %.2f..%.2f" % [
-				water_box.position.x, water_box.end.x, water_box.position.z, water_box.end.z,
-			])
-	# Collision: the bowl's own surface, and no flat disc on top of it. The cylinder that used to be
-	# here put a 10 cm plate 4 cm over the water sheet -- that is what the avatar stood on.
-	var basin: CollisionShape3D = null
-	var flat_plate: CollisionShape3D = null
-	for child: Node in site.get_node("ColdSpringBody").get_children():
-		var candidate: CollisionShape3D = child as CollisionShape3D
-		if candidate == null:
-			continue
-		if candidate.name == "BasinCollider":
-			basin = candidate
-		if candidate.shape is CylinderShape3D:
-			flat_plate = candidate
-	_check("the pool collides as the bowl it is drawn as",
+		_check("the water sheet sits just above the bank",
+			absf(water_box.get_center().y - WATER_TOP) < 0.05,
+			"sheet y %.3f" % water_box.get_center().y)
+		var pool_area: float = _mesh_xz_area(surface.mesh)
+		var stream: MeshInstance3D = site.get_node_or_null("SpringStreamWater") as MeshInstance3D
+		var stream_area: float = _mesh_xz_area(stream.mesh) if stream != null else 0.0
+		var total_ratio: float = (pool_area + stream_area) / OLD_WATER_AREA
+		print("  water area: basin %.1f m2 + stream %.1f m2 = %.1f m2 (old %.1f m2, %.2fx)" % [
+			pool_area, stream_area, pool_area + stream_area, OLD_WATER_AREA, total_ratio,
+		])
+		_check("water surface area is 2-2.5x the old circular pool",
+			total_ratio >= 2.0 and total_ratio <= 2.5, "%.2fx" % total_ratio)
+		_check("the basin alone is at least 2x the old water surface",
+			pool_area / OLD_WATER_AREA >= 2.0, "%.2fx" % (pool_area / OLD_WATER_AREA))
+		var aspect: float = water_box.size.z / maxf(water_box.size.x, 0.001)
+		_check("the water sheet is elongated, not circular", aspect >= 1.15,
+			"%.2f m x %.2f m (z/x %.2f)" % [water_box.size.x, water_box.size.z, aspect])
+
+	# Shoreline radius varies strongly with angle: no perfect circle.
+	var min_radius: float = INF
+	var max_radius: float = 0.0
+	for index: int in 32:
+		var radius: float = WaterVolume3D.shore_radius_at(TAU * float(index) / 32.0)
+		min_radius = minf(min_radius, radius)
+		max_radius = maxf(max_radius, radius)
+	_check("shoreline radius varies strongly (irregular shoreline)",
+		max_radius / maxf(min_radius, 0.001) >= 1.40,
+		"radius %.2f .. %.2f m (ratio %.2f)" % [min_radius, max_radius, max_radius / min_radius])
+
+	var basin: CollisionShape3D = site.get_node("ColdSpringBody").get_node_or_null("BasinCollider") as CollisionShape3D
+	_check("the basin collides as the bowl it is drawn as",
 		basin != null and basin.shape is ConcavePolygonShape3D,
-		"no BasinCollider" if basin == null else "%d triangles" % (
-			(basin.shape as ConcavePolygonShape3D).get_faces().size() / 3
-		))
-	_check("no flat walk-on plate is left over the water", flat_plate == null,
-		"a %s collider still spans the pool" % flat_plate.name if flat_plate != null else "removed")
-	_check_volume(site)
+		"%d triangles" % (((basin.shape as ConcavePolygonShape3D).get_faces().size() / 3) if basin != null else 0))
+	var safety_floor: CollisionShape3D = site.get_node("ColdSpringBody").get_node_or_null("BasinFloor") as CollisionShape3D
+	var floor_top: float = -INF
+	if safety_floor != null and safety_floor.shape is BoxShape3D:
+		floor_top = safety_floor.position.y + (safety_floor.shape as BoxShape3D).size.y * 0.5
+	_check("a safe bottom boundary sits under the deepest bed",
+		floor_top < SITE_CENTER.y - WaterVolume3D.SOURCE_DEPTH,
+		"floor top y %.2f" % floor_top)
 
 
-## The volume the avatar reads its depth from, and the profile it reports. Numbers, not the claim
-## that some Area3D exists.
 func _check_volume(site: Node3D) -> void:
+	print("")
+	print("=== Water volume and depth profile ===")
 	var volume: Node = site.get_node_or_null("WaterVolume")
-	_check("the spring registers a water volume", volume != null and volume.is_in_group("water_volume"),
-		"WaterVolume" if volume != null else "no node")
+	_check("the spring registers a water volume",
+		volume != null and volume.is_in_group("water_volume"), "WaterVolume")
 	if volume == null:
 		return
 	var water: WaterVolume3D = volume as WaterVolume3D
@@ -196,141 +249,182 @@ func _check_volume(site: Node3D) -> void:
 		_check("the volume is a WaterVolume3D", false, "wrong script")
 		return
 	_check("the volume's surface matches the sheet",
-		absf(water.surface_y - (SITE_CENTER.y + WATER_TOP_MAX)) < 0.01,
-		"surface y %.3f" % water.surface_y)
+		absf(water.surface_y - WATER_TOP) < 0.01, "surface y %.3f" % water.surface_y)
 	var centre: Vector3 = SITE_CENTER
-	var bank: Vector3 = SITE_CENTER + Vector3(SHORE_RADIUS - 0.4, 0.0, 0.0)
-	var mid: Vector3 = SITE_CENTER + Vector3(3.4, 0.0, 0.0)
-	_check("the middle of the pool is deep enough to swim",
-		water.is_deep_at(centre), "depth %.2f m at the centre" % water.depth_at(centre))
-	_check("the bank is shallow enough to wade in",
-		water.depth_at(bank) > 0.02 and water.depth_at(bank) < WADE_DEPTH_AT_BANK
+	var source: Vector3 = SITE_CENTER + Vector3(
+		WaterVolume3D.SOURCE_LOCAL.x, 0.0, WaterVolume3D.SOURCE_LOCAL.y
+	)
+	var centre_depth: float = water.depth_at(centre)
+	var source_depth: float = water.depth_at(source)
+	_check("the middle of the basin is deep enough to swim",
+		water.is_deep_at(centre) and centre_depth > WaterVolume3D.SWIM_DEPTH + 0.3,
+		"depth %.2f m at the centre" % centre_depth)
+	_check("the north-west source pocket is distinctly deeper than the centre",
+		source_depth > centre_depth + 0.4,
+		"source %.2f m vs centre %.2f m" % [source_depth, centre_depth])
+	var bank: Vector3 = SITE_CENTER + Vector3(4.0, 0.0, 0.0)
+	_check("the east bank is shallow enough to wade in",
+		water.depth_at(bank) > 0.02 and water.depth_at(bank) < 0.6
 			and not water.is_deep_at(bank),
-		"depth %.2f m %.2f m from the centre" % [water.depth_at(bank), SHORE_RADIUS - 0.4])
-	_check("the beach gets deeper step by step",
-		water.depth_at(mid) > water.depth_at(bank) and water.depth_at(centre) > water.depth_at(mid),
-		"%.2f -> %.2f -> %.2f m" % [
-			water.depth_at(bank), water.depth_at(mid), water.depth_at(centre),
-		])
+		"depth %.2f m at 4.0 m east" % water.depth_at(bank))
 	_check("the float line sits inside the water column at the centre",
 		water.float_feet_y() > water.bed_at(centre) + 0.05,
 		"feet float %.2f m above the floor" % (water.float_feet_y() - water.bed_at(centre)))
-	_check("the volume only covers the pool",
-		water.contains_xz(centre) and not water.contains_xz(centre + Vector3(9.0, 0.0, 0.0)),
-		"radius %.2f m" % SHORE_RADIUS)
 
 
-## One board per location: the marker's. The second 3.2 m board built by `_build_cold_spring_sign()`
-## is what the arrival capture showed floating beside the marker with unreadable text on it.
-func _check_sign(site: Node3D) -> void:
+func _check_stream(site: Node3D) -> void:
 	print("")
-	print("=== Signboards ===")
-	var leftovers: Array[Node] = []
-	_gather(site, "coldspringsign", leftovers)
-	_check("no duplicate ColdSpringSign* board left in the scene", leftovers.is_empty(),
-		"%d found" % leftovers.size())
-	var boards: Array[Node] = []
-	_gather(site, "label3d", boards)
-	_check("the site builds no sign text of its own", boards.is_empty(),
-		"the marker's board is the only one naming this place")
+	print("=== Outflow stream and wooden bridge ===")
+	var stream_surface: MeshInstance3D = site.get_node_or_null("SpringStreamWater") as MeshInstance3D
+	_check("the stream has its own water sheet", stream_surface != null, "SpringStreamWater")
+	if stream_surface != null:
+		_check("the stream sheet shares the production spring shader",
+			stream_surface.material_override is ShaderMaterial
+				and stream_surface.material_override == site.get_node("SpringWater").material_override,
+			"")
+	var volume: WaterVolume3D = site.get_node_or_null("WaterVolume") as WaterVolume3D
+	if volume != null:
+		var mouth: Vector3 = SITE_CENTER + Vector3(-6.8, 0.0, 0.4)
+		var mid: Vector3 = SITE_CENTER + Vector3(-10.8, 0.0, 1.12)
+		var far: Vector3 = SITE_CENTER + Vector3(-14.8, 0.0, 2.6)
+		_check("the stream is joined to the basin at its mouth",
+			volume.contains_xz(mouth) and volume.depth_at(mouth) > 0.05,
+			"depth %.2f m" % volume.depth_at(mouth))
+		_check("the stream carries water across the bridge",
+			volume.contains_xz(mid) and volume.depth_at(mid) > 0.05,
+			"depth %.2f m at local (-10.8, 1.12)" % volume.depth_at(mid))
+		_check("the stream runs out to the west bank",
+			volume.contains_xz(far) and volume.depth_at(far) > 0.01,
+			"depth %.2f m at local (-14.8, 2.6)" % volume.depth_at(far))
+	# Bridge meshes.
+	var bridge_nodes: int = 0
+	var planks: int = 0
+	for child: Node in site.get_children():
+		var name: String = str(child.name)
+		if name.begins_with("SpringBridge"):
+			bridge_nodes += 1
+			if name.begins_with("SpringBridgePlank"):
+				planks += 1
+	_check("the wooden pedestrian bridge is built with planks and rails",
+		bridge_nodes >= 14 and planks == 7, "%d bridge pieces, %d planks" % [bridge_nodes, planks])
 
 
-func _check_stones(site: Node3D) -> void:
+func _check_supports(site: Node3D) -> void:
 	print("")
-	print("=== Rim stones and their colliders ===")
+	print("=== Concrete steps, picnic sets and changing hut ===")
+	var steps: int = 0
+	var kerbs: int = 0
+	for child: Node in site.get_children():
+		var name: String = str(child.name)
+		if name.begins_with("SpringStepKerb"):
+			kerbs += 1
+		elif name.begins_with("SpringStep"):
+			steps += 1
+	_check("concrete steps lead down into the water", steps >= 4, "%d treads" % steps)
+	_check("the steps have side kerbs", kerbs >= 2, "%d kerbs" % kerbs)
+	var tops: int = 0
+	var benches: int = 0
+	for child: Node in site.get_children():
+		var name: String = str(child.name)
+		if not name.begins_with("Picnic"):
+			continue
+		if name.ends_with("Top"):
+			tops += 1
+		elif name.contains("Bench") and not name.contains("BenchLeg"):
+			benches += 1
+	_check("two picnic tables are placed", tops == 2, "%d tables" % tops)
+	_check("the picnic tables carry benches", benches >= 4, "%d benches" % benches)
+	var walls: int = 0
+	for child: Node in site.get_children():
+		if str(child.name).begins_with("ChangingWall"):
+			walls += 1
+	_check("the modest changing hut is built", walls >= 3, "%d metal wall panels" % walls)
+
+
+func _check_stones_and_walk(site: Node3D) -> void:
+	print("")
+	print("=== Stones, colliders and paved walk ===")
 	var stones: Array[Node3D] = _pieces(site, "Rock_Medium")
-	_check("rim stones are placed", stones.size() >= RIM_STONE_MIN,
-		"%d stones (rim plus the ones breaking the surface)" % stones.size())
-	# Every stone is scaled down from the raw piece: the failure this catches is the one that shipped,
-	# a 3.2 m boulder standing in a 4 m pool. The instance scale is the claim; the world AABB is
-	# reported beside it, and is larger than `size x scale` because a rotated box measures wider on
-	# the world axes.
+	_check("natural rim stones and bank boulders are placed", stones.size() >= 14,
+		"%d rock instances" % stones.size())
 	var widest_scale: float = 0.0
-	var widest: float = 0.0
-	var smallest: float = INF
 	for stone: Node3D in stones:
-		var box: AABB = _world_aabb(stone)
-		widest_scale = maxf(widest_scale, stone.scale.x)
-		widest = maxf(widest, box.size.x)
-		smallest = minf(smallest, box.size.x)
-	_check("stones are scaled down from the 3.23 m piece", widest_scale <= RIM_SCALE_MAX + 0.001,
-		"largest scale %.2f; world width %.2f-%.2f m (a 1:1 stone is %.2f m)" % [
-			widest_scale, smallest, widest, ROCK_X_SIZE,
-		])
-	# The collider's *effective* size is the box size times the basis scale, because `local_box()`
-	# carries the instance's scale in the collider's transform rather than in the shape. Reading
-	# `BoxShape3D.size` alone reports the unscaled number and would fail a correct build. The bound
-	# is the largest legitimate collider at this site -- a 2 m deck tile -- so an unscaled 3.23 m
-	# stone box (an invisible wall ~1.5 m outside its own stone) cannot pass.
-	var oversized: Array[String] = []
-	var widest_collider: float = 0.0
-	var safety_floor: CollisionShape3D = null
-	for collider: Node in site.get_node("ColdSpringBody").get_children():
-		var shape_node: CollisionShape3D = collider as CollisionShape3D
+		widest_scale = maxf(widest_scale, maxf(stone.scale.x, maxf(stone.scale.y, stone.scale.z)))
+	_check("stones are scaled down natural pieces",
+		widest_scale <= 0.72, "largest scale %.2f" % widest_scale)
+	var oversized: int = 0
+	for child: Node in site.get_node("ColdSpringBody").get_children():
+		var shape_node: CollisionShape3D = child as CollisionShape3D
 		if shape_node == null or not (shape_node.shape is BoxShape3D):
 			continue
-		# The basin's own safety floor is the one box that is meant to be wide: it is a bottom
-		# boundary under the bowl, not a stone's collider. Checked separately below.
 		if shape_node.name == "BasinFloor":
-			safety_floor = shape_node
 			continue
 		var effective: float = (shape_node.shape as BoxShape3D).size.x * shape_node.transform.basis.get_scale().x
-		widest_collider = maxf(widest_collider, effective)
-		if effective > LARGEST_PIECE + 0.05:
-			oversized.append("%.2f m" % effective)
-	_check("every stone collider is scaled with its stone", oversized.is_empty(),
-		"widest collision box in the site: %.2f m (an unscaled stone would be %.2f)" % [
-			widest_collider, ROCK_X_SIZE,
-		] if oversized.is_empty() else "oversized: %s" % ", ".join(oversized))
-	# A fall through the basin must not become a fall out of the world. The floor has to be under
-	# the deep bed, not through it.
-	var floor_top: float = -INF
-	if safety_floor != null and safety_floor.shape is BoxShape3D:
-		floor_top = safety_floor.position.y + (safety_floor.shape as BoxShape3D).size.y * 0.5
-	_check("the basin has a safe bottom boundary under its floor",
-		floor_top < SITE_CENTER.y - BED_DEPTH, 
-		"floor top y %.2f, bed y %.2f" % [floor_top, SITE_CENTER.y - BED_DEPTH])
+		if effective > 2.6:
+			oversized += 1
+	_check("every site collider is proportionate", oversized == 0, "%d oversized" % oversized)
 
-
-func _check_walk(site: Node3D) -> void:
-	print("")
-	print("=== Paved walk ===")
 	var tiles: Array[Node3D] = _pieces(site, "Floor_UnevenBrick")
-	_check("the walk is laid", tiles.size() == WALK_TILES, "%d tiles" % tiles.size())
+	_check("the paved walk is laid", tiles.size() == WALK_TILES, "%d tiles" % tiles.size())
 	var off_line: float = 0.0
 	for tile: Node3D in tiles:
-		off_line = maxf(off_line, absf((_world_aabb(tile).get_center().x) - (SITE_CENTER.x + WALK_OFFSET_X)))
-	_check("every tile is on the walk's line", off_line < 0.01,
-		"worst offset %.3f m from x = %.2f" % [off_line, SITE_CENTER.x + WALK_OFFSET_X])
+		off_line = maxf(off_line, absf(_world_aabb(tile).get_center().x - (SITE_CENTER.x + WALK_OFFSET_X)))
+	_check("every tile is on the walk's line", off_line < 0.01, "worst offset %.3f m" % off_line)
 	var walk_west: float = SITE_CENTER.x + WALK_OFFSET_X - WALK_HALF_WIDTH
-	var water_east: float = SITE_CENTER.x + POOL_RADIUS
-	_check("the walk clears the water", walk_west - water_east >= 0.3,
-		"%.2f m of grass between the water's edge (x %.2f) and the walk (x %.2f)" % [
-			walk_west - water_east, water_east, walk_west,
-		])
+	var surface: MeshInstance3D = site.get_node_or_null("SpringWater") as MeshInstance3D
+	if surface != null:
+		var box: AABB = _world_aabb(surface)
+		_check("the walk clears the water",
+			walk_west - box.end.x >= 0.2,
+			"%.2f m between water's east edge (x %.2f) and the walk (x %.2f)" % [
+				walk_west - box.end.x, box.end.x, walk_west,
+			])
 	var intruding: int = 0
-	for stone: Node3D in _pieces(site, "Rock_Medium"):
+	for stone: Node3D in stones:
 		var box: AABB = _world_aabb(stone)
-		if box.end.x > walk_west and box.position.x < walk_west + WALK_HALF_WIDTH * 2.0:
+		if box.end.x > walk_west - 0.1 and box.position.x < walk_west + WALK_HALF_WIDTH * 2.0:
 			intruding += 1
-	_check("no rim stone stands on the walk", intruding == 0, "%d stones intersect it" % intruding)
+	_check("no stone stands on or overhangs the walk", intruding == 0,
+		"%d stones intersect it" % intruding)
+
+
+func _check_vegetation(site: Node3D) -> void:
+	print("")
+	print("=== Vegetation ===")
+	var multimesh_nodes: int = 0
+	var instances: int = 0
+	for child: Node in site.get_children():
+		var batch: MultiMeshInstance3D = child as MultiMeshInstance3D
+		if batch != null and batch.multimesh != null:
+			multimesh_nodes += 1
+			instances += batch.multimesh.instance_count
+	_check("bank ground cover uses MultiMesh instances", multimesh_nodes >= 3,
+		"%d batches, %d instances" % [multimesh_nodes, instances])
+	var trees: int = 0
+	for child: Node3D in site.get_children():
+		var instance: Node3D = child as Node3D
+		if instance == null:
+			continue
+		var file: String = instance.scene_file_path.get_file()
+		if TREE_FILES.has(file) and instance.has_meta("nature_collider_path"):
+			trees += 1
+	_check("mature trees are planted and carry trunk collision", trees >= 4,
+		"%d colliding trees" % trees)
 
 
 func _check_shelter(site: Node3D) -> void:
 	print("")
-	print("=== Shelter ===")
+	print("=== Timber shelter ===")
 	var posts: Array[Node3D] = _pieces(site, "Corner_Exterior_Wood")
 	_check("four timber posts", posts.size() == 4, "%d found" % posts.size())
-	var worst_base: float = 0.0
+	var ground_offset: float = WaterVolume3D.ground_relief_local(0.5, 11.8)
 	var worst_top: float = 0.0
 	for post: Node3D in posts:
-		var box: AABB = _world_aabb(post)
-		worst_base = maxf(worst_base, absf(box.position.y))
-		worst_top = maxf(worst_top, absf(box.end.y - POST_HEIGHT))
-	_check("posts stand on the ground and reach the eave line", worst_base < 0.02 and worst_top < 0.02,
-		"base y off by %.3f, top y off by %.3f (the %.2f m the roof is placed at)" % [
-			worst_base, worst_top, POST_HEIGHT,
-		])
+		worst_top = maxf(
+			worst_top, absf(_world_aabb(post).end.y - (ground_offset + POST_HEIGHT))
+		)
+	_check("posts reach the eave line", worst_top < 0.03,
+		"top off by %.3f m (terrace y %.2f)" % [worst_top, ground_offset])
 	var roofs: Array[Node3D] = _pieces(site, "Roof_RoundTiles_4x4")
 	_check("the shelter has its 4 x 4 roof", roofs.size() == 1, "%d found" % roofs.size())
 	var deck: Array[Node3D] = _pieces(site, "Floor_WoodLight")
@@ -340,19 +434,17 @@ func _check_shelter(site: Node3D) -> void:
 		var deck_box: AABB = _world_aabb(deck[0])
 		for tile: Node3D in deck:
 			deck_box = deck_box.merge(_world_aabb(tile))
-		var off_x: float = absf(deck_box.get_center().x - roof_box.get_center().x)
-		var off_z: float = absf(deck_box.get_center().z - roof_box.get_center().z)
-		_check("the deck is centred under the roof", off_x < 0.05 and off_z < 0.05,
-			"off by (%.3f, %.3f) m; deck centre (%.2f, %.2f)" % [
-				off_x, off_z, deck_box.get_center().x, deck_box.get_center().z,
+		_check("the deck is centred under the roof",
+			absf(deck_box.get_center().x - roof_box.get_center().x) < 0.05
+				and absf(deck_box.get_center().z - roof_box.get_center().z) < 0.05,
+			"off by (%.3f, %.3f) m" % [
+				deck_box.get_center().x - roof_box.get_center().x,
+				deck_box.get_center().z - roof_box.get_center().z,
 			])
-		_check("the roof's eave line is up at the post tops, not through them",
-			roof_box.position.y >= ROOF_SKIRT_MIN,
-			"lowest roof point y %.3f (head clearance; the 4.25 m piece hangs %.2f m below its eave)" % [
-				roof_box.position.y, POST_HEIGHT - roof_box.position.y,
-			])
-		_check("the roof rises above the posts", roof_box.end.y > POST_HEIGHT + 1.0,
-			"ridge top y %.3f against %.2f m posts" % [roof_box.end.y, POST_HEIGHT])
+		_check("the roof's eave line is above head height and below the ridge",
+			roof_box.position.y >= ground_offset + ROOF_SKIRT_MIN - 0.02
+				and roof_box.end.y > ground_offset + POST_HEIGHT + 1.0,
+			"roof y %.2f .. %.2f" % [roof_box.position.y, roof_box.end.y])
 
 
 func _check(name: String, ok: bool, detail: String) -> void:
@@ -362,8 +454,6 @@ func _check(name: String, ok: bool, detail: String) -> void:
 	print("  %s  %-58s %s" % ["PASS" if ok else "FAIL", name, detail])
 
 
-## The union of a node's mesh bounds in world space, taken through its own transform rather than
-## through a restated placement, so a scaled piece measures as it renders.
 func _world_aabb(node: Node) -> AABB:
 	var total: AABB = AABB()
 	var found: bool = false
@@ -376,17 +466,48 @@ func _world_aabb(node: Node) -> AABB:
 	return total
 
 
-## The placed instances at this site that were built from the named model file.
-##
-## Node names cannot do this. `PackedScene.instantiate()` gives a piece the name of the imported
-## scene's root, and Godot uniquifies the repeats to `@Node3D@628`, so only the *first* stone placed
-## in the whole village keeps a readable name -- the other fifteen in this ring are anonymous. The
-## mesh resource path is the stable identity, so that is what is matched.
+func _mesh_xz_area(mesh: Mesh) -> float:
+	if mesh == null:
+		return 0.0
+	var total: float = 0.0
+	for surface_index: int in mesh.get_surface_count():
+		var arrays: Array = mesh.surface_get_arrays(surface_index)
+		if arrays.is_empty():
+			continue
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] as PackedInt32Array \
+			if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		if indices.is_empty():
+			for index: int in vertices.size() / 3:
+				total += _tri_area_xz(vertices[index * 3], vertices[index * 3 + 1], vertices[index * 3 + 2])
+		else:
+			for index: int in indices.size() / 3:
+				total += _tri_area_xz(
+					vertices[indices[index * 3]], vertices[indices[index * 3 + 1]],
+					vertices[indices[index * 3 + 2]]
+				)
+	return total
+
+
+func _tri_area_xz(a: Vector3, b: Vector3, c: Vector3) -> float:
+	return 0.5 * absf((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z))
+
+
+## Direct children of the site that belong to the named model file stem, or every Node3D child
+## when the stem is empty.
 func _pieces(site: Node3D, stem: String) -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	for child: Node in site.get_children():
 		var instance: Node3D = child as Node3D
-		if instance == null:
+		if instance == null or instance is MultiMeshInstance3D:
+			continue
+		# The cave group holds its own rock cluster; it is checked by `_check_cave`, not as a
+		# single scatter stone (its container scale is 1.0).
+		if str(instance.name) == "CaveSource":
+			continue
+		if stem.is_empty():
+			if not instance.scene_file_path.is_empty():
+				out.append(instance)
 			continue
 		for visual: Node in ModelLibrary.collect_nodes_of_class(instance, "MeshInstance3D"):
 			var mesh: Mesh = (visual as MeshInstance3D).mesh
@@ -394,10 +515,3 @@ func _pieces(site: Node3D, stem: String) -> Array[Node3D]:
 				out.append(instance)
 				break
 	return out
-
-
-func _gather(root: Node, needle: String, out: Array[Node]) -> void:
-	if String(root.name).to_lower().contains(needle):
-		out.append(root)
-	for child: Node in root.get_children():
-		_gather(child, needle, out)

@@ -27,7 +27,8 @@ mono_crash.*.json
 # Editor/agent backups and stray .bak copies of project files.
 *.bak
 
-# Regenerable graphify AST cache. GRAPH_REPORT.md and graph.json stay tracked.
+# Regenerable graphify output: AST cache, generated graph artifacts and dated
+# snapshots are local-only (the knowledge graph can be rebuilt from the source).
 /graphify-out/cache/
 
 # Agent tooling state that is machine-local, never project content.
@@ -35,4 +36,61 @@ mono_crash.*.json
 
 # Beckett MCP runtime secrets/state (token files are machine-local).
 /.beckett/
+# Third-party MCP editor addon, removed from the published project. Kept locally.
+/addons/beckett/
+
+# AI development tooling and agent instructions: development-only, kept locally.
+/.opencode/
+/.mcp.json
+/AGENTS.md
+/WORD_QUEST_AI_SKILLS_GUIDE.md
+/docs/WORD_QUEST_AI_TEAM_RULES.md
+
+# Machine-specific launch scripts, kept locally.
+/PLAY_WORD_QUEST.bat
+/TEST_WORD_QUEST.bat
+
+# Generated knowledge-graph artifacts and dated snapshots.
+/graphify-out/20*/
+/graphify-out/*.json
+/graphify-out/*.sig
+/graphify-out/.graphify_*
+/graphify-out/graph.html
+/graphify-out/GRAPH_REPORT.md
+/graphify-out/cache/last_query_stamp
+/godot-graph/
+/godot-graph-stage3/
+
+# Separate web application, not part of the Godot submission.
+/teacher-dashboard-prototype/
+
+# Python tooling cache.
+__pycache__/
+*.pyc
+
+# Agent/editor backup copies.
+*.backup-*
+
+# Orphan .uid files of removed temporary probe scripts (real .uid files stay tracked).
+/scripts/tests/_tmp_*.gd.uid
+
+# Stray scratch file.
+/test_write.txt
+
+# Development-only preview tools and their harness scenes.
+/scripts/tools/capture_home_presentation_preview.gd
+/scripts/tools/capture_home_presentation_preview.gd.uid
+/scripts/tools/capture_home_room_preview.gd
+/scripts/tools/capture_home_room_preview.gd.uid
+/scripts/tools/phase2_background_preview.gd
+/scripts/tools/phase2_background_preview.gd.uid
+/scenes/tools/capture_home_presentation_preview.tscn
+/scenes/tools/capture_home_room_preview.tscn
+/scenes/tools/phase2_background_preview.tscn
+
+# Unreferenced prototype content, kept locally.
+/assets/models/npc/
+/scenes/world/HomeRoom.tscn
+/scripts/world/home_room.gd
+/scripts/world/home_room.gd.uid
 

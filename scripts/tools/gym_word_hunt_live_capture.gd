@@ -17,7 +17,7 @@ extends SceneTree
 ##       --test-save-dir=user://__test_saves__/gym_word_hunt_live --size=1280x720
 
 const VILLAGE_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
-const OUT_ROOT: String = "C:/Users/Rolemar Campos/AppData/Local/Temp/opencode/gym_word_hunt_live"
+const OUT_ROOT: String = "user://captures/gym_word_hunt_live"
 
 var _failures: int = 0
 var _world: Node = null

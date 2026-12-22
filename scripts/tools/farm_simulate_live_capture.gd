@@ -5,7 +5,7 @@ extends SceneTree
 ## SIMULATE path with the production buttons and signals, plays representative items of
 ## both mechanics (one wrong find, the rest right) and captures the rendered window.
 
-const OUT: String = "C:/Users/Rolemar Campos/AppData/Local/Temp/opencode/farm_simulate_live"
+const OUT: String = "user://captures/farm_simulate_live"
 const VILLAGE_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 
 var _failures: int = 0

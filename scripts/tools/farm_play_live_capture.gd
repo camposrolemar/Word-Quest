@@ -16,7 +16,7 @@ extends SceneTree
 ##       --test-save-dir=user://__test_saves__/farm_play_live --size=1280x720
 
 const VILLAGE_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
-const OUT_ROOT: String = "C:/Users/Rolemar Campos/AppData/Local/Temp/opencode/farm_play_live"
+const OUT_ROOT: String = "user://captures/farm_play_live"
 
 var _failures: int = 0
 var _world: Node = null

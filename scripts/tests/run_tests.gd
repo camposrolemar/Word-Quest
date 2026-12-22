@@ -80,6 +80,8 @@ const SCENE_TESTS: Array = [
 	{"name": "test_stair_landing_traversal", "scene": "res://scenes/ui/test_stair_landing_harness.tscn", "frames": 20000},
 	{"name": "test_philippine_farm", "scene": "res://scenes/tests/test_philippine_farm_harness.tscn", "frames": 3000},
 	{"name": "test_store_display", "scene": "res://scenes/tests/test_store_display_harness.tscn", "frames": 14000},
+	{"name": "test_sari_sari_word_cards", "scene": "res://scenes/tests/test_sari_sari_word_cards_harness.tscn", "frames": 30000},
+	{"name": "test_farm_word_cards", "scene": "res://scenes/tests/test_farm_word_cards_harness.tscn", "frames": 12000},
 	{"name": "test_gym_interior", "scene": "res://scenes/tests/test_gym_interior_harness.tscn", "frames": 14000},
 	{"name": "test_church", "scene": "res://scenes/tests/test_church_harness.tscn", "frames": 16000},
 	{"name": "test_church_word_match", "scene": "res://scenes/tests/test_church_word_match_harness.tscn", "frames": 12000},

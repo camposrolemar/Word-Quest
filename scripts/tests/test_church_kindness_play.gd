@@ -8,31 +8,32 @@ const TOTAL: int = 20
 const TARGETS: Array = ["they", "went", "to", "the", "we"]
 
 const EXPECTED: Array = [
-	{"sentence": "_____ went to the church.", "answer": "They", "choices": ["went", "they", "the"]},
-	{"sentence": "They _____ to the church.", "answer": "went", "choices": ["went", "to", "the"]},
-	{"sentence": "They went _____ the church.", "answer": "to", "choices": ["they", "the", "to"]},
-	{"sentence": "They went to _____ church.", "answer": "the", "choices": ["to", "the", "went"]},
-	{"sentence": "_____ can help others.", "answer": "We", "choices": ["went", "the", "we"]},
-	{"sentence": "_____ went to pray together.", "answer": "They", "choices": ["they", "to", "went"]},
-	{"sentence": "We _____ to the church.", "answer": "went", "choices": ["to", "went", "the"]},
-	{"sentence": "We went _____ the church.", "answer": "to", "choices": ["the", "went", "to"]},
-	{"sentence": "We went to _____ church.", "answer": "the", "choices": ["the", "they", "to"]},
-	{"sentence": "_____ can show kindness.", "answer": "We", "choices": ["to", "we", "the"]},
-	{"sentence": "They went _____ pray.", "answer": "to", "choices": ["they", "the", "to"]},
-	{"sentence": "_____ went with their family.", "answer": "They", "choices": ["went", "they", "the"]},
-	{"sentence": "We _____ to pray.", "answer": "went", "choices": ["went", "to", "the"]},
-	{"sentence": "They went to _____ altar.", "answer": "the", "choices": ["went", "to", "the"]},
-	{"sentence": "_____ can help clean the church.", "answer": "We", "choices": ["the", "we", "went"]},
-	{"sentence": "We went _____ the church together.", "answer": "to", "choices": ["to", "they", "the"]},
-	{"sentence": "_____ went to listen to the story.", "answer": "They", "choices": ["went", "the", "they"]},
-	{"sentence": "They _____ to the church on Sunday.", "answer": "went", "choices": ["to", "went", "the"]},
-	{"sentence": "We went to _____ church to pray.", "answer": "the", "choices": ["the", "they", "to"]},
-	{"sentence": "_____ can be kind to everyone.", "answer": "We", "choices": ["went", "to", "we"]},
+	{"sentence": "_____ went to the church.", "answer": "They"},
+	{"sentence": "They _____ to the church.", "answer": "went"},
+	{"sentence": "They went _____ the church.", "answer": "to"},
+	{"sentence": "They went to _____ church.", "answer": "the"},
+	{"sentence": "_____ can help others.", "answer": "They"},
+	{"sentence": "_____ went to pray together.", "answer": "They"},
+	{"sentence": "We _____ to the church.", "answer": "went"},
+	{"sentence": "We went _____ the church.", "answer": "to"},
+	{"sentence": "We went to _____ church.", "answer": "the"},
+	{"sentence": "_____ can show kindness.", "answer": "We"},
+	{"sentence": "They went _____ pray.", "answer": "to"},
+	{"sentence": "_____ went with their family.", "answer": "They"},
+	{"sentence": "We _____ to pray.", "answer": "went"},
+	{"sentence": "They went to _____ altar.", "answer": "the"},
+	{"sentence": "_____ can help clean the church.", "answer": "We"},
+	{"sentence": "We went _____ the church together.", "answer": "to"},
+	{"sentence": "_____ went to listen to the story.", "answer": "They"},
+	{"sentence": "They _____ to the church on Sunday.", "answer": "went"},
+	{"sentence": "We went to _____ church to pray.", "answer": "the"},
+	{"sentence": "_____ can be kind to everyone.", "answer": "We"},
 ]
 
 const SIZES: Array = [
 	Vector2(1280, 720), Vector2(1024, 600), Vector2(960, 540),
-	Vector2(854, 480), Vector2(800, 450), Vector2(800, 600), Vector2(600, 800),
+	Vector2(854, 480), Vector2(844, 390), Vector2(800, 450), Vector2(800, 600),
+	Vector2(600, 800), Vector2(1600, 720),
 ]
 
 var _failures: int = 0
@@ -155,8 +156,21 @@ func _check_content() -> void:
 			"item %d sentence exact" % (i + 1))
 		_check(str(got.get("answer", "")) == str(exp.get("answer", "")),
 			"item %d answer exact" % (i + 1))
-		_check(str(got.get("choices", [])) == str(exp.get("choices", [])),
-			"item %d choices exact" % (i + 1))
+		_check(not got.has("choices"),
+			"item %d has no per-item choice subset" % (i + 1))
+		# Narration is built from the same answer, so it can never disagree.
+		screen.set("item_index", i)
+		var spoken: String = str(screen.call("_complete_sentence"))
+		var expected_spoken: String = str(exp["sentence"]).replace("_____", str(exp["answer"]))
+		_check(spoken == expected_spoken,
+			"item %d narration is the complete sentence" % (i + 1))
+		_check(spoken.find("_____") == -1 and spoken.to_lower().find("blank") == -1,
+			"item %d narration never speaks a blank" % (i + 1))
+		var accepted: int = 0
+		for word: String in TARGETS:
+			if str(word).to_lower() == str(exp["answer"]).to_lower():
+				accepted += 1
+		_check(accepted == 1, "item %d has exactly one accepted choice" % (i + 1))
 	var targets: Array = table.get("TARGET_WORDS", []) as Array
 	_check(str(targets) == str(TARGETS), "TARGET_WORDS are they,went,to,the,we")
 	await _release(viewport)
@@ -169,6 +183,28 @@ func _check_intro() -> void:
 	_check(str(screen.get("phase")) == "intro", "starts in intro phase")
 	_check(screen.find_child("IntroPanel", true, false) != null, "intro panel shown")
 	_check(screen.find_child("StartButton", true, false) != null, "Start button present")
+	# Full-screen 3D Church, mounted once as a passive background layer.
+	var scene: Control = screen.find_child("ChurchScene", true, false) as Control
+	_check(scene != null, "full-screen 3D background exists")
+	if scene != null:
+		_check(scene.get_global_rect().size.x >= 1280.0 - 2.0
+			and scene.get_global_rect().size.y >= 720.0 - 2.0,
+			"3D background covers the viewport")
+		_check(scene.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+			"3D background never blocks input")
+	var worlds: Array[Node] = screen.find_children("VillageWorld", "", true, false)
+	_check(worlds.size() == 1, "exactly one 3D village instance in the intro")
+	var avatar: Node = screen.find_child("Avatar", true, false)
+	_check(avatar != null
+		and avatar.get_viewport() == screen.find_child("ChurchViewport", true, false),
+		"the learner stands inside the 3D church viewport")
+	var camera: Camera3D = screen.find_child("ChurchCamera", true, false) as Camera3D
+	_check(camera != null and camera.current, "church camera is the active 3D view")
+	_check(bool(screen.get("church_ready")), "3D background is revealed after its build")
+	_check(screen.find_children("CharacterDisplay", "", true, false).is_empty(),
+		"the old mini character viewport is gone")
+	_check(screen.find_children("ChurchPlayBackdrop", "", true, false).is_empty(),
+		"the painted 2D church backdrop is gone")
 	await _release(viewport)
 
 
@@ -177,11 +213,18 @@ func _check_playthrough() -> void:
 	var viewport: SubViewport = built[0] as SubViewport
 	var screen: Control = built[1] as Control
 	# Start
+	var before_worlds: Array[Node] = screen.find_children("VillageWorld", "", true, false)
+	var world_id: int = before_worlds[0].get_instance_id() if before_worlds.size() == 1 else 0
 	var start: Button = screen.find_child("StartButton", true, false) as Button
 	if start != null:
 		start.pressed.emit()
 		await get_tree().process_frame
 	_check(str(screen.get("phase")) == "play", "START begins play phase")
+	_check(str(screen.get("last_audio_request")) == str(screen.call("_complete_sentence")),
+		"entering an item narrates the complete sentence")
+	var play_worlds: Array[Node] = screen.find_children("VillageWorld", "", true, false)
+	_check(play_worlds.size() == 1 and play_worlds[0].get_instance_id() == world_id,
+		"play reuses the same 3D village instance")
 	# Walk through a few items to validate behavior
 	for i: int in mini(3, TOTAL):
 		screen.set("item_index", i)
@@ -194,7 +237,10 @@ func _check_playthrough() -> void:
 		var exp: Dictionary = EXPECTED[i]
 		var right_word: String = str(exp.get("answer", ""))
 		var buttons: Array[Button] = _choices(screen)
-		_check(buttons.size() == 3, "item %d has 3 choices" % (i + 1))
+		_check(buttons.size() == 5, "item %d shows all five choices" % (i + 1))
+		for slot: int in mini(buttons.size(), TARGETS.size()):
+			_check(buttons[slot].text.to_lower() == str(TARGETS[slot]),
+				"item %d choice %d is %s" % [i + 1, slot + 1, TARGETS[slot]])
 		# Wrong attempt first
 		var wrong_btn: Button = null
 		for b: Button in buttons:
@@ -206,6 +252,25 @@ func _check_playthrough() -> void:
 			await get_tree().process_frame
 			_check(int(screen.get("score")) == 0, "item %d wrong gives no score" % (i + 1))
 			_check(bool(screen.get("answered")) == false, "item %d remains unanswered after wrong" % (i + 1))
+		if i == 0:
+			# Every wrong choice may lock, but the correct one must stay reachable.
+			for other: Button in _choices(screen):
+				if other.text.to_lower() != right_word.to_lower() \
+						and other.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+					other.pressed.emit()
+					await get_tree().process_frame
+			_check(int(screen.get("score")) == 0, "wrong choices never score")
+			var listen: Button = screen.find_child("ListenButton", true, false) as Button
+			if listen != null:
+				listen.pressed.emit()
+				await get_tree().process_frame
+				var blank: Label = screen.find_child("BlankLabel", true, false) as Label
+				_check(blank != null and blank.text == "?", "LISTEN never fills the blank")
+				_check(int(screen.get("score")) == 0, "LISTEN scores nothing")
+			var right_still: Button = _find_choice(screen, right_word)
+			_check(right_still != null
+				and right_still.mouse_filter != Control.MOUSE_FILTER_IGNORE,
+				"the correct choice stays reachable after wrong attempts")
 		var right_btn: Button = _find_choice(screen, right_word)
 		if right_btn != null:
 			right_btn.pressed.emit()
@@ -214,6 +279,22 @@ func _check_playthrough() -> void:
 			_check(bool(screen.get("answered")) == true, "item %d answered after correct" % (i + 1))
 		var next: Button = screen.find_child("NextButton", true, false) as Button
 		_check(next != null and next.visible, "item %d shows NEXT" % (i + 1))
+		if i == 0:
+			# A resize rebuilds the item; the answered state must survive it.
+			screen.call("_on_viewport_resized")
+			await get_tree().process_frame
+			next = screen.find_child("NextButton", true, false) as Button
+			_check(next != null and next.visible,
+				"resize after a correct answer keeps NEXT reachable")
+			var blank: Label = screen.find_child("BlankLabel", true, false) as Label
+			_check(blank != null and blank.text == str(EXPECTED[0]["answer"]),
+				"resize after a correct answer keeps the blank filled")
+			if next != null and next.visible:
+				next.pressed.emit()
+				next.pressed.emit()
+				await get_tree().process_frame
+				_check(int(screen.get("item_index")) == 1,
+					"NEXT advances exactly one item")
 	await _release(viewport)
 
 
@@ -241,6 +322,29 @@ func _check_completion() -> void:
 	var heading: String = _text_of(screen, "CompletionTitle")
 	_check(heading.find("COMPLETED") != -1, "completion heading shown")
 	_check(GameState.word_trail_step_completed("church", "step4"), "church step4 marked complete in GameState")
+	var done_worlds: Array[Node] = screen.find_children("VillageWorld", "", true, false)
+	_check(done_worlds.size() == 1, "completion keeps exactly one 3D village")
+	var done_scene: Control = screen.find_child("ChurchScene", true, false) as Control
+	_check(done_scene != null and done_scene.is_visible_in_tree(),
+		"completion keeps the 3D Church visible")
+	# A word may never be reported as both still needing practice and mastered after retries.
+	var practice_words_list: Array[String] = []
+	var practice: String = _text_of(screen, "CompletionPractice")
+	if practice.find(":") != -1:
+		for raw: String in practice.split(":")[1].split(","):
+			var clean: String = raw.strip_edges().to_lower()
+			if not clean.is_empty() and clean != "none":
+				practice_words_list.append(clean)
+	var retried_words_list: Array[String] = []
+	var retried: String = _text_of(screen, "CompletionMastered")
+	if retried.find(":") != -1:
+		for raw: String in retried.split(":")[1].split(","):
+			var clean: String = raw.strip_edges().to_lower()
+			if not clean.is_empty():
+				retried_words_list.append(clean)
+	for word: String in practice_words_list:
+		_check(not retried_words_list.has(word),
+			"%s is not both needing practice and retried" % word)
 	await _release(viewport)
 
 
@@ -252,4 +356,16 @@ func _check_layout_smoke() -> void:
 		var tag: String = "%dx%d" % [int(size.x), int(size.y)]
 		var intro: Control = screen.find_child("IntroPanel", true, false) as Control
 		_check(intro != null, "%s: intro panel exists" % tag)
+		var start: Button = screen.find_child("StartButton", true, false) as Button
+		if start != null:
+			start.pressed.emit()
+			await get_tree().process_frame
+			var choices: Array[Button] = _choices(screen)
+			_check(choices.size() == 5, "%s: five word choices in play" % tag)
+			for button: Button in choices:
+				_check(button.size.x >= 44.0 and button.size.y >= 44.0,
+					"%s: choice '%s' is tappable" % [tag, button.text])
+				if is_equal_approx(size.x, 1280.0) and is_equal_approx(size.y, 720.0):
+					_check(button.size.x >= 88.0 and button.size.y >= 88.0,
+						"%s: choice '%s' meets the 88x88 floor" % [tag, button.text])
 		await _release(viewport)

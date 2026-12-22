@@ -11,7 +11,7 @@ extends SceneTree
 ##       --test-save-dir=user://__test_saves__/libuacan_lost_purse_live/local `
 ##       --capture-tag=1280x720
 
-const OUT_BASE: String = "C:/Users/Rolemar Campos/AppData/Local/Temp/opencode/libuacan_lost_purse_live"
+const OUT_BASE: String = "user://captures/libuacan_lost_purse_live"
 const VILLAGE_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 
 var _failures: int = 0

@@ -11,7 +11,7 @@ extends SceneTree
 ##       --script res://scripts/tools/libuacan_explore_live_capture.gd -- `
 ##       --test-save-dir=user://__test_saves__/libuacan_explore_live_capture/local
 
-const OUT: String = "C:/Users/Rolemar Campos/AppData/Local/Temp/opencode/libuacan_explore_production"
+const OUT: String = "user://captures/libuacan_explore_production"
 const VILLAGE_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 const TOTAL: int = 20
 

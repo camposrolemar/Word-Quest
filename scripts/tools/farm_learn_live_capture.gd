@@ -5,7 +5,7 @@ extends SceneTree
 ## LEARN path with the production buttons and signals, plays through representative items
 ## and captures the rendered window at each stop.
 
-const OUT: String = "C:/Users/Rolemar Campos/AppData/Local/Temp/opencode/farm_learn_live"
+const OUT: String = "user://captures/farm_learn_live"
 const VILLAGE_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 
 var _failures: int = 0

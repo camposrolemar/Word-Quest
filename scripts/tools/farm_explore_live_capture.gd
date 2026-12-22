@@ -5,7 +5,7 @@ extends SceneTree
 ## EXPLORE path with the production buttons and signals, plays through representative
 ## items (one wrong, the rest right) and captures the rendered window at each stop.
 
-const OUT: String = "C:/Users/Rolemar Campos/AppData/Local/Temp/opencode/farm_explore_live"
+const OUT: String = "user://captures/farm_explore_live"
 const VILLAGE_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 
 var _failures: int = 0

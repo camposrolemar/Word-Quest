@@ -22,17 +22,10 @@ const HUD_INK: Color = Color(0.286, 0.239, 0.188)
 static var last_ready_ms: float = 0.0
 var _perf_first_frame_done: bool = false
 
-const HUD_TITLE_TOP: float = 4.0
-const HUD_TITLE_BOTTOM: float = 58.0
-## Two lines share the existing title band: the learner's saved name is the heading, and the
-## small line under it keeps the Word Quest / Village branding. An empty, whitespace-only or
-## missing name (fresh profile, legacy save) uses the neutral fallback instead of a blank.
-const HUD_BRAND_TEXT: String = "WORD QUEST  ·  VILLAGE"
-const HUD_WELCOME_FALLBACK: String = "WELCOME TO WORD QUEST!"
-const HUD_WELCOME_FONT: int = 28
-const HUD_BRAND_FONT: int = 14
-## Top of the HOME / RESET row, directly below the title and branding band.
-const HUD_TOP_CONTROLS_TOP: float = 66.0
+## Margin the corner controls (BACK top-left, RESET / 1ST PERSON top-right) keep
+## from the real viewport edges. A device safe area (notch, rounded corner,
+## status bar) can only make it larger.
+const HUD_CORNER_MARGIN: float = 16.0
 ## Testing-only override marker, below the top controls and clear of the top-right buttons.
 const HUD_TEST_BANNER_TOP: float = 108.0
 const HUD_TEST_BANNER_BOTTOM: float = 146.0
@@ -355,11 +348,11 @@ const SPRING_WATER_SHADER: Shader = preload("res://resources/water/spring_water.
 ## gradient is sampled per vertex instead of sampled from a radial texture.
 const SPRING_BED_STOPS: Array[float] = [0.0, 0.42, 0.72, 0.90, 1.0]
 const SPRING_BED_TINTS: Array[Color] = [
-	Color(0.018, 0.130, 0.150),
-	Color(0.025, 0.220, 0.230),
-	Color(0.060, 0.330, 0.300),
-	Color(0.300, 0.420, 0.300),
-	Color(0.480, 0.420, 0.270),
+	Color(0.012, 0.105, 0.135),
+	Color(0.018, 0.190, 0.220),
+	Color(0.045, 0.290, 0.280),
+	Color(0.240, 0.360, 0.280),
+	Color(0.420, 0.360, 0.230),
 ]
 const SCHOOL_LOCATION_ID: String = "school"
 const WINDOW_HOLE_BASE_Y: float = 1.13
@@ -464,8 +457,6 @@ var _gate_arm_prior_disabled: Dictionary = {}
 var _nature_collider_count: int = 0
 var _nature_bounds_cache: Dictionary = {}
 var _hud: Control
-var _title: Label
-var _brand: Label
 var _prompt: Label
 var _prompt_panel: PanelContainer
 var _run_button: Button
@@ -1175,26 +1166,29 @@ func _setup_ground() -> void:
 	ground.name = "Ground"
 	add_child(ground)
 	var depth: float = GROUND_Z_SOUTH - GROUND_Z_NORTH
-	# One plate with a square of it removed under the spring, where the pool basin is cut into
-	# the ground. Four boxes rather than one: the basin's own mesh carries the collision inside
-	# the hole, so the learner walks down the bowl instead of standing on a disc over it.
-	var hole: float = WaterVolume3D.GROUND_CARVE_RADIUS
-	var hole_x: float = SITE_COLD_SPRING.x
-	var hole_z: float = SITE_COLD_SPRING.z
-	var north_depth: float = (hole_z - hole) - GROUND_Z_NORTH
-	var south_depth: float = GROUND_Z_SOUTH - (hole_z + hole)
+	# One plate with a rectangle removed under the spring, its stream and its apron, where the
+	# basin is cut into the ground. Four boxes rather than one: the basin's own mesh carries the
+	# collision inside the hole, so the learner walks down the bowl instead of standing on a
+	# disc over it. The rectangle comes from `WaterVolume3D` so the mesh cut and the collider
+	# cut can never disagree.
+	var hole_xmin: float = SITE_COLD_SPRING.x + WaterVolume3D.CARVE_MIN.x
+	var hole_xmax: float = SITE_COLD_SPRING.x + WaterVolume3D.CARVE_MAX.x
+	var hole_zmin: float = SITE_COLD_SPRING.z + WaterVolume3D.CARVE_MIN.y
+	var hole_zmax: float = SITE_COLD_SPRING.z + WaterVolume3D.CARVE_MAX.y
+	var north_depth: float = hole_zmin - GROUND_Z_NORTH
+	var south_depth: float = GROUND_Z_SOUTH - hole_zmax
 	_ground_plate_collider(ground, Vector3(
-		0.0, -0.5, (GROUND_Z_NORTH + hole_z - hole) * 0.5
+		0.0, -0.5, (GROUND_Z_NORTH + hole_zmin) * 0.5
 	), Vector3(GROUND_HALF_X * 2.0, 1.0, north_depth))
 	_ground_plate_collider(ground, Vector3(
-		0.0, -0.5, (hole_z + hole + GROUND_Z_SOUTH) * 0.5
+		0.0, -0.5, (hole_zmax + GROUND_Z_SOUTH) * 0.5
 	), Vector3(GROUND_HALF_X * 2.0, 1.0, south_depth))
 	_ground_plate_collider(ground, Vector3(
-		(-GROUND_HALF_X + hole_x - hole) * 0.5, -0.5, hole_z
-	), Vector3((hole_x - hole) + GROUND_HALF_X, 1.0, hole * 2.0))
+		(-GROUND_HALF_X + hole_xmin) * 0.5, -0.5, (hole_zmin + hole_zmax) * 0.5
+	), Vector3(hole_xmin + GROUND_HALF_X, 1.0, hole_zmax - hole_zmin))
 	_ground_plate_collider(ground, Vector3(
-		(hole_x + hole + GROUND_HALF_X) * 0.5, -0.5, hole_z
-	), Vector3(GROUND_HALF_X - (hole_x + hole), 1.0, hole * 2.0))
+		(hole_xmax + GROUND_HALF_X) * 0.5, -0.5, (hole_zmin + hole_zmax) * 0.5
+	), Vector3(GROUND_HALF_X - hole_xmax, 1.0, hole_zmax - hole_zmin))
 	const CELL: float = 2.5
 	var x_segments: int = int(round(GROUND_HALF_X * 2.0 / CELL))
 	var z_segments: int = int(round(depth / CELL))
@@ -1294,8 +1288,11 @@ func _add_boundary_wall(body: StaticBody3D, centre: Vector3, size: Vector3) -> v
 ## True for a ground cell whose centre is over the spring: those triangles are not emitted, and
 ## the spring's own apron mesh covers the hole.
 static func _ground_carved_at(x: float, z: float) -> bool:
-	var gap: Vector2 = Vector2(x - SITE_COLD_SPRING.x, z - SITE_COLD_SPRING.z)
-	return gap.length() < WaterVolume3D.GROUND_CARVE_RADIUS
+	var local: Vector2 = Vector2(x - SITE_COLD_SPRING.x, z - SITE_COLD_SPRING.z)
+	return (
+		local.x >= WaterVolume3D.CARVE_MIN.x and local.x <= WaterVolume3D.CARVE_MAX.x
+		and local.y >= WaterVolume3D.CARVE_MIN.y and local.y <= WaterVolume3D.CARVE_MAX.y
+	)
 
 
 func _ground_plate_collider(ground: StaticBody3D, centre: Vector3, size: Vector3) -> void:
@@ -2383,6 +2380,13 @@ func _meadow_grass_allowed(point: Vector2, occupied: Array[Vector2], gap: float)
 		return false
 	if _in_site_clearing(point) or _in_farm_field_clearance(point):
 		return false
+	# The four school buildings are enclosed or covered space: meadow grass must
+	# never stand on a classroom floor, in a corridor or across a doorway. The
+	# gate lawn is deliberately not excluded, so the entrance stays landscaped.
+	for index: int in 4:
+		var building: AABB = SchoolCampus.BUILDING_CLEARANCES[index]
+		if building.has_point(Vector3(point.x, 0.0, point.y)):
+			return false
 	if point.distance_to(Vector2(0.0, PLAYER_SPAWN.z)) < MEADOW_GRASS_SPAWN_CLEAR:
 		return false
 	for spec: Dictionary in LOCATION_MARKERS:
@@ -3016,34 +3020,27 @@ func _setup_cold_spring() -> void:
 	var body: StaticBody3D = StaticBody3D.new()
 	body.name = "ColdSpringBody"
 	root.add_child(body)
-	
+
 	var CS_CENTER: Vector3 = SITE_COLD_SPRING
-	var pool_radius: float = 4.0
-	var ring_radius: float = 4.3
-	var walk_offset_x: float = 5.4
-	var walk_half_width: float = 1.0
-	# `Rock_Medium_1` is 3.225 m across in x, so half of it is what a scaled stone adds to its own
-	# centre when asking whether it reaches the walk.
-	var rock_half_width_unscaled: float = 1.6125
-	# Rim-stone and inner-boulder scales. A rim stone is a 1.1-1.8 m rock with roughly half of its
-	# body below the surface, so it stands about 0.4-0.6 m proud -- a bank, not a wall. The three
-	# inner stones now stand on the beach of the basin rather than on a flat bed, so they are a
-	# little larger: at 0.30-0.42 of the 2.26 m piece their tops still clear the water sheet.
-	var rim_scale_min: float = 0.35
-	var rim_scale_max: float = 0.55
-	var inner_scale_min: float = 0.30
-	var inner_scale_max: float = 0.42
-	# Bounds are read once per key: `_place_scaled_scatter()` needs them for the collider and
-	# `ModelLibrary.bounds_of()` instantiates the scene to measure it.
-	var scatter_bounds: Dictionary = {}
-	
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 20261018
 
-	# The pool is a basin cut into the ground, not a disc painted on it: a flat deep floor, a
-	# drop-off and a walkable beach, so the avatar wades in and swims instead of standing on top of
-	# the water. Its vertex colours carry the same turquoise gradient the old flat bed texture did,
-	# and it keeps the `SpringPool` name it has always had.
+	var wood: StandardMaterial3D = _flat_stone_material(Color(0.44, 0.29, 0.17))
+	wood.roughness = 0.88
+	var wood_dark: StandardMaterial3D = _flat_stone_material(Color(0.28, 0.18, 0.10))
+	wood_dark.roughness = 0.90
+	var concrete: StandardMaterial3D = _flat_stone_material(Color(0.58, 0.57, 0.53))
+	var metal: StandardMaterial3D = _flat_stone_material(Color(0.52, 0.57, 0.56))
+	metal.roughness = 0.60
+	metal.metallic = 0.22
+	var wet_stone: StandardMaterial3D = _flat_stone_material(Color(0.190, 0.250, 0.235))
+	var dry_pebble: StandardMaterial3D = _flat_stone_material(Color(0.520, 0.490, 0.400))
+
+	# --- basin, apron and outflow bed: one vertex-coloured mesh ------------------------------
+	# The old circular disc is replaced by a grid mesh that carries the irregular shore, the
+	# deeper source pocket, the stream channel and gentle bank relief. It fills the rectangle the
+	# ground plate cuts out (`WaterVolume3D.CARVE_MIN/MAX`) and its outer margin hides under the
+	# village ground, so the transition from spring terrain to grass has no seam.
 	var pool: MeshInstance3D = MeshInstance3D.new()
 	pool.name = "SpringPool"
 	pool.mesh = _spring_basin_mesh()
@@ -3057,95 +3054,46 @@ func _setup_cold_spring() -> void:
 	pool.position = CS_CENTER
 	root.add_child(pool)
 
-	var shore: MeshInstance3D = MeshInstance3D.new()
-	shore.name = "SpringShore"
-	# Draped on the beach rather than laid flat over it: the collar now follows the bed down to
-	# the waterline, so there is no gap under its inner edge where the basin was dug out.
-	shore.mesh = _spring_shore_mesh(
-		pool_radius - 0.12, ring_radius,
-		WaterVolume3D.bed_height(pool_radius - 0.12) + 0.006, 0.012
-	)
-	var shore_material: StandardMaterial3D = StandardMaterial3D.new()
-	shore_material.vertex_color_use_as_albedo = true
-	shore_material.roughness = 0.94
-	shore_material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	shore.material_override = shore_material
-	shore.position = CS_CENTER
-	root.add_child(shore)
-
-	var wet_stone_material: StandardMaterial3D = _flat_stone_material(Color(0.200, 0.255, 0.245))
-	var dry_pebble_material: StandardMaterial3D = _flat_stone_material(Color(0.520, 0.490, 0.400))
-	for i: int in 9:
-		var stone_angle: float = rng.randf_range(0.0, TAU)
-		var stone_dist: float = rng.randf_range(1.3, 3.55)
-		var stone: Node3D = ModelLibrary.nature("rock_medium_2").instantiate() as Node3D
-		if stone == null:
-			continue
-		stone.position = CS_CENTER + Vector3(
-			sin(stone_angle) * stone_dist,
-			WaterVolume3D.bed_height(stone_dist) + 0.012,
-			cos(stone_angle) * stone_dist
-		)
-		stone.rotation.y = rng.randf_range(0.0, TAU)
-		stone.scale = Vector3(
-			rng.randf_range(0.09, 0.21), rng.randf_range(0.014, 0.024), rng.randf_range(0.08, 0.19)
-		)
-		_apply_material_override(stone, wet_stone_material)
-		root.add_child(stone)
-
-	for i: int in 18:
-		var shore_angle: float = rng.randf_range(0.0, TAU)
-		var shore_dist: float = rng.randf_range(3.90, 4.28)
-		var shore_pos: Vector3 = CS_CENTER + Vector3(
-			sin(shore_angle) * shore_dist,
-			WaterVolume3D.bed_height(shore_dist) + 0.010,
-			cos(shore_angle) * shore_dist
-		)
-		if shore_pos.x - CS_CENTER.x > 4.05 or not _road_clear(shore_pos):
-			continue
-		var shore_pebble: Node3D = ModelLibrary.nature("pebble_round_1").instantiate() as Node3D
-		if shore_pebble == null:
-			continue
-		shore_pebble.position = shore_pos
-		shore_pebble.rotation.y = rng.randf_range(0.0, TAU)
-		shore_pebble.scale = Vector3.ONE * rng.randf_range(0.9, 1.7)
-		_apply_material_override(shore_pebble, dry_pebble_material)
-		root.add_child(shore_pebble)
-
-	# The water: one subdivided disc, one blended draw, animated entirely by the shader.
-	var surface: MeshInstance3D = MeshInstance3D.new()
-	surface.name = "SpringWater"
-	surface.mesh = _spring_surface_mesh(pool_radius, 64, 10)
+	# --- water: one thin shader sheet over the basin and one over the outflow stream ----------
 	var surface_material: ShaderMaterial = ShaderMaterial.new()
 	surface_material.shader = SPRING_WATER_SHADER
-	surface_material.set_shader_parameter("pool_radius", pool_radius)
+	surface_material.set_shader_parameter("pool_radius", WaterVolume3D.SHORE_BASE)
+	surface_material.set_shader_parameter("use_uv_depth", 1.0)
+	var surface: MeshInstance3D = MeshInstance3D.new()
+	surface.name = "SpringWater"
+	surface.mesh = _spring_surface_mesh()
 	surface.material_override = surface_material
 	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	surface.position = CS_CENTER + Vector3(0.0, 0.060, 0.0)
+	surface.position = CS_CENTER + Vector3(0.0, WaterVolume3D.SURFACE_HEIGHT, 0.0)
 	root.add_child(surface)
-	
-	# The basin's own surface is the pool's collision: concave, because a bowl is not a primitive.
-	# The flat cylinder that used to sit here (a 10 cm disc whose top stood 4 cm over the water
-	# sheet) was what the learner was standing on.
+	var stream_surface: MeshInstance3D = MeshInstance3D.new()
+	stream_surface.name = "SpringStreamWater"
+	stream_surface.mesh = _spring_stream_surface_mesh()
+	stream_surface.material_override = surface_material
+	stream_surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stream_surface.position = CS_CENTER + Vector3(0.0, WaterVolume3D.SURFACE_HEIGHT, 0.0)
+	root.add_child(stream_surface)
+
+	# --- collision and water volume ----------------------------------------------------------
 	var basin_collider: CollisionShape3D = CollisionShape3D.new()
 	basin_collider.name = "BasinCollider"
 	basin_collider.shape = (pool.mesh as ArrayMesh).create_trimesh_shape()
 	basin_collider.position = CS_CENTER
 	body.add_child(basin_collider)
-	# A safe bottom boundary under the bowl: nothing the learner can do puts them under it, and a
-	# fall through the basin cannot become a fall out of the world.
+	var floor_span: Vector2 = WaterVolume3D.CARVE_MAX - WaterVolume3D.CARVE_MIN
 	var floor_shape: BoxShape3D = BoxShape3D.new()
-	floor_shape.size = Vector3(
-		WaterVolume3D.APRON_RADIUS * 2.0, 0.40, WaterVolume3D.APRON_RADIUS * 2.0
-	)
+	floor_shape.size = Vector3(floor_span.x + 2.0, 0.40, floor_span.y + 2.0)
 	var basin_floor: CollisionShape3D = CollisionShape3D.new()
 	basin_floor.name = "BasinFloor"
 	basin_floor.shape = floor_shape
-	basin_floor.position = CS_CENTER + Vector3(0.0, -WaterVolume3D.BED_DEPTH - 1.15, 0.0)
+	basin_floor.position = CS_CENTER + Vector3(
+		(WaterVolume3D.CARVE_MIN.x + WaterVolume3D.CARVE_MAX.x) * 0.5,
+		-WaterVolume3D.SOURCE_DEPTH - 1.35,
+		(WaterVolume3D.CARVE_MIN.y + WaterVolume3D.CARVE_MAX.y) * 0.5
+	)
 	body.add_child(basin_floor)
 	# The volume the avatar reads its wading depth and swim state from. It is monitorable so a
-	# future system can find it, but it does not monitor: an overlap signal is a boolean, and a
-	# learner half a metre into a beach needs a depth, not a yes.
+	# future system can find it, but it does not monitor.
 	var water: WaterVolume3D = WaterVolume3D.new()
 	water.name = "WaterVolume"
 	water.center = CS_CENTER
@@ -3157,141 +3105,683 @@ func _setup_cold_spring() -> void:
 	water.add_to_group(WaterVolume3D.GROUP)
 	var volume_shape: CollisionShape3D = CollisionShape3D.new()
 	var volume_cylinder: CylinderShape3D = CylinderShape3D.new()
-	volume_cylinder.radius = WaterVolume3D.POOL_RADIUS
-	volume_cylinder.height = WaterVolume3D.BED_DEPTH + 0.60
+	volume_cylinder.radius = WaterVolume3D.SHORE_RADIUS_MAX
+	volume_cylinder.height = WaterVolume3D.SOURCE_DEPTH + 0.80
 	volume_shape.shape = volume_cylinder
 	volume_shape.position = Vector3(0.0, WaterVolume3D.SURFACE_HEIGHT - volume_cylinder.height * 0.5, 0.0)
 	water.add_child(volume_shape)
 	root.add_child(water)
-	
-	for i: int in 16:
-		var angle: float = i * TAU / 16.0
-		var rock_pos: Vector3 = CS_CENTER + Vector3(sin(angle) * ring_radius, 0.0, cos(angle) * ring_radius)
-		var rock_scale: float = rng.randf_range(rim_scale_min, rim_scale_max)
-		if rock_pos.x - CS_CENTER.x + rock_half_width_unscaled * rock_scale > walk_offset_x - walk_half_width:
+
+	# --- rim stones: irregular, scaled, never on the walk, steps, stream or structures -------
+	var scatter_bounds: Dictionary = {}
+	for index: int in 30:
+		var angle: float = float(index) * TAU / 30.0 + rng.randf_range(-0.09, 0.09)
+		var shore: float = WaterVolume3D.shore_radius_at(angle)
+		var dist: float = shore + rng.randf_range(-0.12, 0.85)
+		var local: Vector2 = Vector2(cos(angle) * dist, sin(angle) * dist)
+		if not _spring_shore_clear(local, 0.20) or not _spring_structure_clear(local, 0.35):
+			continue
+		if local.x > 3.4:
+			continue
+		var rock_pos: Vector3 = CS_CENTER + Vector3(local.x, _spring_ground_y(local) + 0.03, local.y)
+		if not _road_clear(rock_pos):
+			continue
+		var rock_scale: float = rng.randf_range(0.30, 0.62)
+		if rock_pos.x + 1.6125 * rock_scale > CS_CENTER.x + 4.2:
 			continue
 		var rock_key: String = "rock_medium_1" if rng.randi_range(0, 1) == 0 else "rock_medium_2"
 		_place_scaled_scatter(
 			root, body, rock_key, rock_pos, rng.randf_range(0.0, TAU), rock_scale, scatter_bounds
 		)
-	
-	# A few stones breaking the surface of the water, on the shallow beach where the bowl is still
-	# close below the sheet. They sit on the bed at that radius rather than at ground level, so they
-	# cannot hang in the water over the dug-out pool.
-	var inner_dist: float = 3.15
-	var inner_bed: float = WaterVolume3D.bed_height(inner_dist)
-	for i: int in 3:
-		var angle: float = i * TAU / 3.0 + 0.6
-		if not scatter_bounds.has("rock_medium_1"):
-			scatter_bounds["rock_medium_1"] = ModelLibrary.bounds_of(
-				ModelLibrary.piece_any("rock_medium_1")
-			)
-		var inner_bounds: AABB = scatter_bounds["rock_medium_1"] as AABB
-		var inner_scale: float = rng.randf_range(inner_scale_min, inner_scale_max)
-		var inner_half: float = inner_bounds.size.y * inner_scale * 0.5
-		var rock_pos: Vector3 = CS_CENTER + Vector3(
-			sin(angle) * inner_dist, inner_bed + inner_half * 0.55, cos(angle) * inner_dist
-		)
+	# Larger land boulders and outcrops embedded in the west, north and south slopes.
+	for index: int in 18:
+		var angle: float = PI * 0.45 + float(index) * TAU / 18.0 + rng.randf_range(-0.16, 0.16)
+		var shore: float = WaterVolume3D.shore_radius_at(angle)
+		var dist: float = shore * rng.randf_range(1.28, 1.70)
+		var local: Vector2 = Vector2(cos(angle) * dist, sin(angle) * dist)
+		if local.length() > 17.0 or local.x > 2.0:
+			continue
+		if not _spring_shore_clear(local, 0.6) or not _spring_structure_clear(local, 0.8):
+			continue
+		if WaterVolume3D.stream_distance_local(local.x, local.y) < 1.8:
+			continue
+		var boulder_pos: Vector3 = CS_CENTER + Vector3(local.x, _spring_ground_y(local) + 0.05, local.y)
+		if not _road_clear(boulder_pos):
+			continue
+		var boulder_key: String = "rock_medium_1" if index % 2 == 0 else "rock_medium_2"
 		_place_scaled_scatter(
-			root, body, "rock_medium_1", rock_pos, rng.randf_range(0.0, TAU),
-			inner_scale, scatter_bounds
+			root, body, boulder_key, boulder_pos, rng.randf_range(0.0, TAU),
+			rng.randf_range(0.45, 0.70), scatter_bounds
 		)
-	
-	# Spring shelter: a small wooden structure near the spring
-	var SHELTER_CENTER: Vector3 = CS_CENTER + Vector3(0.0, 0.0, 8.0)
+
+	# --- underwater rock formations: flat wet stones and a few boulders near the source ------
+	for index: int in 16:
+		var angle: float = rng.randf_range(0.0, TAU)
+		var t: float = rng.randf_range(0.36, 0.88)
+		var shore: float = WaterVolume3D.shore_radius_at(angle)
+		var local: Vector2 = Vector2(cos(angle) * shore * t, sin(angle) * shore * t)
+		var bed: float = WaterVolume3D.bed_height_local(local.x, local.y)
+		var stone: Node3D = ModelLibrary.nature("rock_medium_2").instantiate() as Node3D
+		if stone == null:
+			continue
+		stone.position = CS_CENTER + Vector3(local.x, bed + 0.035, local.y)
+		stone.rotation.y = rng.randf_range(0.0, TAU)
+		stone.scale = Vector3(
+			rng.randf_range(0.16, 0.40), rng.randf_range(0.055, 0.10), rng.randf_range(0.14, 0.32)
+		)
+		_apply_material_override(stone, wet_stone)
+		root.add_child(stone)
+	for index: int in 3:
+		var offset: Vector2 = Vector2(rng.randf_range(-1.2, 1.2), rng.randf_range(-1.2, 1.2))
+		var local: Vector2 = WaterVolume3D.SOURCE_LOCAL + offset
+		var distance: float = local.length()
+		var shore: float = WaterVolume3D.shore_radius_at(atan2(local.y, local.x))
+		if distance / maxf(shore, 0.001) > 0.45:
+			continue
+		var bed: float = WaterVolume3D.bed_height_local(local.x, local.y)
+		var boulder: Node3D = ModelLibrary.nature("rock_medium_1").instantiate() as Node3D
+		if boulder == null:
+			continue
+		boulder.position = CS_CENTER + Vector3(local.x, bed + 0.14, local.y)
+		boulder.rotation.y = rng.randf_range(0.0, TAU)
+		boulder.scale = Vector3.ONE * rng.randf_range(0.16, 0.22)
+		_apply_material_override(boulder, wet_stone)
+		root.add_child(boulder)
+
+	# --- pebbles along the wet beach ---------------------------------------------------------
+	for index: int in 52:
+		var angle: float = rng.randf_range(0.0, TAU)
+		var shore: float = WaterVolume3D.shore_radius_at(angle)
+		var dist: float = shore * rng.randf_range(1.00, 1.16)
+		var local: Vector2 = Vector2(cos(angle) * dist, sin(angle) * dist)
+		if not _spring_shore_clear(local, 0.15) or not _spring_structure_clear(local, 0.25):
+			continue
+		if local.x > 3.5:
+			continue
+		var pebble_pos: Vector3 = CS_CENTER + Vector3(
+			local.x, _spring_ground_y(local) + 0.02, local.y
+		)
+		if not _road_clear(pebble_pos):
+			continue
+		var pebble: Node3D = ModelLibrary.nature("pebble_round_1").instantiate() as Node3D
+		if pebble == null:
+			continue
+		pebble.position = pebble_pos
+		pebble.rotation.y = rng.randf_range(0.0, TAU)
+		pebble.scale = Vector3.ONE * rng.randf_range(0.9, 1.8)
+		_apply_material_override(pebble, dry_pebble)
+		root.add_child(pebble)
+
+	# --- submerged rock overhang and dark spring source cave --------------------------------
+	_spring_build_cave_source(root, body, CS_CENTER, rng)
+
+	# --- recreational facilities -------------------------------------------------------------
+	var steps_ground: float = _spring_ground_y(Vector2(4.0, -3.0))
+	_spring_build_steps(root, body, CS_CENTER, concrete, steps_ground)
+	_spring_build_bridge(root, body, CS_CENTER, wood, wood_dark)
+	var picnic_a_local: Vector2 = Vector2(-5.0, 9.8)
+	_spring_build_picnic_set(
+		root, body, "PicnicA",
+		CS_CENTER + Vector3(picnic_a_local.x, _spring_ground_y(picnic_a_local), picnic_a_local.y),
+		0.15, wood, wood_dark
+	)
+	var table2_local: Vector2 = Vector2(-7.5, -7.0)
+	_spring_build_picnic_set(
+		root, body, "PicnicB",
+		CS_CENTER + Vector3(table2_local.x, _spring_ground_y(table2_local), table2_local.y),
+		0.35, wood, wood_dark
+	)
+	var hut_local: Vector2 = Vector2(-4.2, 13.4)
+	_spring_build_changing_hut(
+		root, body, CS_CENTER + Vector3(hut_local.x, _spring_ground_y(hut_local), hut_local.y),
+		metal, wood_dark
+	)
+
+	# --- timber shelter (moved clear of the larger basin) ------------------------------------
+	var shelter_local: Vector2 = Vector2(0.5, 11.8)
+	var SHELTER_CENTER: Vector3 = CS_CENTER + Vector3(
+		shelter_local.x, _spring_ground_y(shelter_local), shelter_local.y
+	)
 	var POST_HEIGHT: float = 3.0
-	# Shelter deck: four 2 x 2 m tiles centred on the roof above them.
 	for deck_x: float in [-1.0, 1.0]:
 		for deck_z: float in [-1.0, 1.0]:
 			_place_wall_or_floor(
 				root, body, "floor_wood_light",
 				SHELTER_CENTER + Vector3(deck_x, 0.02, deck_z), 0.0
 			)
-	
-	# Shelter posts (corners).
 	for corner_x: float in [-2.0, 2.0]:
 		for corner_z: float in [-2.0, 2.0]:
-			_place_centred(root, "corner_wood",
+			_place_centred(
+				root, "corner_wood",
 				SHELTER_CENTER + Vector3(corner_x, POST_HEIGHT * 0.5, corner_z), 0.0, body
 			)
-	
-	_place_centred(root, "roof_tiles_4x4",
-		SHELTER_CENTER + Vector3(0.0, POST_HEIGHT + 1.609, 0.0), 0.0
+	_place_centred(
+		root, "roof_tiles_4x4", SHELTER_CENTER + Vector3(0.0, POST_HEIGHT + 1.609, 0.0), 0.0
 	)
-	
-	# Shelter interior light
 	BuildingKit.interior_light(root, SHELTER_CENTER + Vector3(0.0, 2.0, 0.0), 4.0, 5.0)
-	
-	for i: int in 10:
-		_place_piece(root, "floor_brick",
-			CS_CENTER + Vector3(walk_offset_x, 0.02, -8.0 + i * 2.0), 0.0
+
+	# --- paved walk from the street to the spring --------------------------------------------
+	# The walk follows the terrain: it sits low by the steps and climbs gently onto the south
+	# terrace, and each tile tilts with the slope it covers instead of floating level.
+	for index: int in 10:
+		var walk_z: float = -8.0 + float(index) * 2.0
+		var walk_local: Vector2 = Vector2(5.4, walk_z)
+		var walk_y: float = _spring_ground_y(walk_local)
+		var ahead_y: float = _spring_ground_y(Vector2(5.4, walk_z + 0.8))
+		var behind_y: float = _spring_ground_y(Vector2(5.4, walk_z - 0.8))
+		var tile: Node3D = _place_piece(
+			root, "floor_brick", CS_CENTER + Vector3(5.4, walk_y + 0.02, walk_z), 0.0
 		)
-	
-	# Vegetation around the spring. The ring's radius reaches 12 m, so its eastern arc crosses the
-	# street and those plants are dropped.
-	var nature_keys: Array = ["plant", "grass_tall", "flower_group", "clover", "fern"]
-	for i: int in 20:
+		if tile != null:
+			tile.rotation.x = atan2(behind_y - ahead_y, 1.6)
+
+	# --- vegetation: MultiMesh ground cover, shrubs, mature trees and tropical accents -------
+	_spring_build_groundcover(root, CS_CENTER, rng)
+	var shrub_keys: Array[String] = ["bush_common", "fern", "plant", "bush_common", "fern", "bush_common"]
+	var shrub_locals: Array[Vector2] = [
+		Vector2(-5.6, -10.4), Vector2(-10.8, -7.5), Vector2(-12.6, 6.4),
+		Vector2(-7.4, 11.6), Vector2(4.0, -9.4), Vector2(-14.8, -4.4),
+		Vector2(-8.2, -12.0),
+	]
+	for index: int in shrub_locals.size():
+		var local: Vector2 = shrub_locals[index]
+		var shrub_pos: Vector3 = CS_CENTER + Vector3(local.x, _spring_ground_y(local), local.y)
+		if not _road_clear(shrub_pos):
+			continue
+		var key: String = shrub_keys[index % shrub_keys.size()]
+		var shrub: Node3D = ModelLibrary.nature(key).instantiate() as Node3D
+		if shrub == null:
+			continue
+		shrub.position = shrub_pos
+		shrub.rotation.y = rng.randf_range(0.0, TAU)
+		shrub.scale = Vector3.ONE * rng.randf_range(0.85, 1.25)
+		root.add_child(shrub)
+
+	var tree_keys: Array[String] = [
+		"tree_common_1", "tree_common_3", "tree_common_1", "tree_common_3",
+	]
+	var tree_count: int = 0
+	var tree_attempts: int = 0
+	var placed_trees: Array[Vector2] = []
+	# Irregular dense tropical ring on the elevated banks: random angles and distances, with
+	# spacing and clearances, rather than evenly spaced trees.
+	while tree_count < 12 and tree_attempts < 500:
+		tree_attempts += 1
 		var angle: float = rng.randf_range(0.0, TAU)
-		var dist: float = rng.randf_range(5.0, 12.0)
-		var veg_pos: Vector3 = CS_CENTER + Vector3(sin(angle) * dist, 0.0, cos(angle) * dist)
-		var veg: Node3D = ModelLibrary.nature(nature_keys[rng.randi_range(0, 3)]).instantiate() as Node3D
-		if veg != null:
-			if not _road_clear(veg_pos):
-				veg.free()
-				continue
-			veg.position = veg_pos
-			veg.rotation.y = rng.randf_range(0.0, TAU)
-			veg.scale = Vector3.ONE * rng.randf_range(0.7, 1.3)
-			root.add_child(veg)
-	
-	for reed_spot: Vector3 in [
-		Vector3(-4.55, 0.0, 0.55), Vector3(-4.35, 0.0, 1.55), Vector3(-3.90, 0.0, -2.40),
-		Vector3(-2.95, 0.0, 3.35), Vector3(-0.35, 0.0, 4.35),
-	]:
-		var reed_pos: Vector3 = CS_CENTER + reed_spot
-		if not _road_clear(reed_pos):
+		var dist: float = rng.randf_range(8.8, 20.0)
+		var local: Vector2 = Vector2(cos(angle) * dist, sin(angle) * dist)
+		if local.length() > 21.0 or local.x > 4.7:
 			continue
-		var reed: Node3D = ModelLibrary.nature("grass_tall").instantiate() as Node3D
-		if reed == null:
+		# Keep the east approach corridor (walk and steps) open.
+		if local.x > 1.8 and absf(local.y - 0.8) < 11.0:
 			continue
-		reed.position = reed_pos
-		reed.rotation.y = rng.randf_range(0.0, TAU)
-		reed.scale = Vector3.ONE * rng.randf_range(0.8, 1.1)
-		root.add_child(reed)
+		if not _spring_structure_clear(local, 1.5):
+			continue
+		if WaterVolume3D.stream_distance_local(local.x, local.y) < 2.0:
+			continue
+		var too_close: bool = false
+		for placed: Vector2 in placed_trees:
+			if placed.distance_to(local) < 2.9:
+				too_close = true
+				break
+		if too_close:
+			continue
+		var tree_ground: float = _spring_ground_y(local)
+		# The bank can be high, but the absolute-height trunk coverage check in the nature
+		# collision test measures a fixed low-trunk band, so keep trees below 1.55 m.
+		if tree_ground > 1.55 or tree_ground < 0.10:
+			continue
+		var tree_pos: Vector3 = CS_CENTER + Vector3(local.x, tree_ground, local.y)
+		if not _road_clear(tree_pos) or not _electrical_verge_clear(tree_pos):
+			continue
+		var tree_key: String = tree_keys[rng.randi_range(0, tree_keys.size() - 1)]
+		var tree: Node3D = ModelLibrary.nature(tree_key).instantiate() as Node3D
+		if tree == null:
+			continue
+		tree.position = tree_pos
+		tree.rotation.y = rng.randf_range(0.0, TAU)
+		tree.scale = Vector3.ONE * rng.randf_range(0.90, 1.28)
+		root.add_child(tree)
+		_add_solid_nature_collider(tree, tree_key)
+		if tree_ground > 0.25:
+			_spring_widen_tree_collider(tree)
+		placed_trees.append(local)
+		tree_count += 1
+		# Exposed roots on the steep banks: a few low ridges running out from the trunk base.
+		if tree_ground > 0.45 and tree_count % 2 == 0:
+			_spring_add_tree_roots(root, CS_CENTER, tree_pos, tree.rotation.y, wood_dark, rng)
 
-	# Trees around the spring area. A 15 m ring reaches the street on its eastern side, so the
-	# corridor test drops those rather than leaving a trunk in the learner's path.
-	for i: int in 6:
-		var tree: Node3D = ModelLibrary.nature("tree_common_1").instantiate() as Node3D
-		if tree != null:
-			var angle: float = i * TAU / 6.0
-			var tree_pos: Vector3 = CS_CENTER + Vector3(sin(angle) * 15.0, 0.0, cos(angle) * 15.0)
-			if not _road_clear(tree_pos):
-				tree.free()
-				continue
-			tree.position = tree_pos
-			tree.rotation.y = rng.randf_range(0.0, TAU)
-			tree.scale = Vector3.ONE * rng.randf_range(0.9, 1.3)
-			root.add_child(tree)
-			_add_solid_nature_collider(tree, "tree_common_1")
-	
-	
-	# Add some boundary trees. The 18 m ring is the widest piece of scenery on this stop and it too
-	# crosses the street on the east side.
-	for i: int in 8:
-		var tree: Node3D = ModelLibrary.nature("tree_common_1").instantiate() as Node3D
-		if tree != null:
-			var angle: float = i * TAU / 8.0
-			var tree_pos: Vector3 = CS_CENTER + Vector3(sin(angle) * 18.0, 0.0, cos(angle) * 18.0)
-			if not _road_clear(tree_pos) or not _electrical_verge_clear(tree_pos):
-				tree.free()
-				continue
-			tree.position = tree_pos
-			tree.rotation.y = rng.randf_range(0.0, TAU)
-			tree.scale = Vector3.ONE * rng.randf_range(0.9, 1.3)
-			root.add_child(tree)
-			_add_solid_nature_collider(tree, "tree_common_1")
+	var tropical: Array[Dictionary] = [
+		{"key": "coconut_palm", "local": Vector2(-12.5, -6.5), "scale": 1.0, "yaw": 0.6},
+		{"key": "coconut_palm", "local": Vector2(-13.5, 6.2), "scale": 0.95, "yaw": 2.1},
+		{"key": "coconut_palm", "local": Vector2(-18.0, -8.0), "scale": 1.05, "yaw": 1.4},
+		{"key": "banana_plant", "local": Vector2(-8.0, -8.0), "scale": 1.1, "yaw": 1.0},
+		{"key": "banana_plant", "local": Vector2(-11.5, -11.5), "scale": 1.0, "yaw": 2.6},
+		{"key": "bamboo_clump", "local": Vector2(-2.5, -11.0), "scale": 0.9, "yaw": 0.3},
+		{"key": "bamboo_clump", "local": Vector2(-16.5, 7.5), "scale": 0.95, "yaw": 1.8},
+	]
+	for entry: Dictionary in tropical:
+		var local: Vector2 = entry["local"]
+		var plant_pos: Vector3 = CS_CENTER + Vector3(local.x, _spring_ground_y(local), local.y)
+		if not _road_clear(plant_pos):
+			continue
+		var packed: PackedScene = ModelLibrary.farm_imported(str(entry["key"]))
+		if packed == null:
+			continue
+		var plant: Node3D = packed.instantiate() as Node3D
+		if plant == null:
+			continue
+		plant.position = plant_pos
+		plant.rotation.y = float(entry["yaw"])
+		plant.scale = Vector3.ONE * float(entry["scale"])
+		root.add_child(plant)
 
+
+## Local-XZ clearance for anything placed on the bank: off the paved walk and the steps, and off
+## the outflow stream channel.
+static func _spring_shore_clear(local: Vector2, margin: float) -> bool:
+	if local.x > 3.4 - margin and local.y > -9.0 - margin and local.y < 10.5 + margin:
+		return false
+	if WaterVolume3D.stream_at(local.x, local.y).x > 0.0:
+		return false
+	return WaterVolume3D.stream_distance_local(local.x, local.y) >= 1.0 + margin
+
+
+## Local-XZ clearance around the built features (shelter, changing hut, picnic sets, bridge).
+static func _spring_structure_clear(local: Vector2, margin: float) -> bool:
+	var zones: Array[Rect2] = [
+		Rect2(-1.8, 9.0, 5.2, 5.6),     # shelter
+		Rect2(-6.2, 11.6, 4.0, 4.0),    # changing hut
+		Rect2(-6.8, 8.6, 3.6, 2.8),     # picnic table south-west
+		Rect2(-9.6, -8.8, 4.2, 3.6),    # picnic table north-west
+		Rect2(-13.2, -3.0, 4.8, 10.2),  # wooden bridge, ramps and both approaches
+	]
+	for zone: Rect2 in zones:
+		if zone.grow(margin).has_point(local):
+			return false
+	return true
+
+
+## Ground height for planting at a local XZ point: the apron relief inside the carve rectangle,
+## and the flat village ground outside it.
+static func _spring_ground_y(local: Vector2) -> float:
+	if local.x < WaterVolume3D.CARVE_MIN.x or local.x > WaterVolume3D.CARVE_MAX.x:
+		return 0.0
+	if local.y < WaterVolume3D.CARVE_MIN.y or local.y > WaterVolume3D.CARVE_MAX.y:
+		return 0.0
+	return WaterVolume3D.ground_relief_local(local.x, local.y)
+
+
+## One box mesh plus an optional matching box collider in the site's StaticBody3D.
+func _spring_box(
+	parent: Node3D, body: StaticBody3D, node_name: String, centre: Vector3, size: Vector3,
+	material: Material, yaw: float = 0.0, pitch: float = 0.0, collide: bool = true
+) -> MeshInstance3D:
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.size = size
+	var instance: MeshInstance3D = MeshInstance3D.new()
+	instance.name = node_name
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.position = centre
+	instance.rotation = Vector3(pitch, yaw, 0.0)
+	parent.add_child(instance)
+	if collide and body != null:
+		_spring_collider_box(body, centre, size, yaw, pitch)
+	return instance
+
+
+func _spring_collider_box(
+	body: StaticBody3D, centre: Vector3, size: Vector3, yaw: float = 0.0, pitch: float = 0.0
+) -> void:
+	if body == null:
+		return
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = size
+	var collider: CollisionShape3D = CollisionShape3D.new()
+	collider.shape = shape
+	collider.transform = Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0.0)), centre)
+	body.add_child(collider)
+
+
+## Concrete steps down the east bank into the shallow water, south of the marker approach.
+func _spring_build_steps(
+	root: Node3D, body: StaticBody3D, centre: Vector3, concrete: Material, ground_y: float = 0.0
+) -> void:
+	var drop_z: float = -3.0
+	var thickness: float = 0.22
+	# Top landing flush with the east bank, then treads stepping down into the shallows.
+	var top_y: float = ground_y + 0.04
+	var top_pos: Vector3 = centre + Vector3(4.02, top_y - thickness * 0.5, drop_z)
+	_spring_box(root, body, "SpringStepTop", top_pos, Vector3(0.75, thickness, 1.9), concrete)
+	var tops: Array[float] = [top_y - 0.10, top_y - 0.22, top_y - 0.34]
+	for index: int in tops.size():
+		var x: float = 3.43 - float(index) * 0.42
+		var pos: Vector3 = centre + Vector3(x, tops[index] - thickness * 0.5, drop_z)
+		_spring_box(root, body, "SpringStep%d" % (index + 1), pos, Vector3(0.42, thickness, 1.9), concrete)
+	for side_index: int in 2:
+		var side: float = -1.0 if side_index == 0 else 1.0
+		var kerb_pos: Vector3 = centre + Vector3(3.42, top_y - 0.10, drop_z + side * 0.98)
+		_spring_box(root, body, "SpringStepKerb%d" % side_index, kerb_pos, Vector3(1.9, 0.36, 0.10), concrete)
+
+
+## Rustic wooden pedestrian bridge across the outflow stream, with low ramps on both banks.
+func _spring_build_bridge(
+	root: Node3D, body: StaticBody3D, centre: Vector3, wood: Material, wood_dark: Material
+) -> void:
+	var bridge_local: Vector2 = Vector2(-10.8, 1.12)
+	var base_y: float = _spring_ground_y(bridge_local)
+	var base: Vector3 = centre + Vector3(bridge_local.x, base_y, bridge_local.y)
+	var deck_top: float = 0.34
+	for side_index: int in 2:
+		var side: float = -1.0 if side_index == 0 else 1.0
+		_spring_box(
+			root, body, "SpringBridgeBeam%d" % side_index, base + Vector3(side * 0.48, 0.14, 0.0),
+			Vector3(0.16, 0.18, 3.7), wood_dark, 0.0, 0.0, false
+		)
+	for index: int in 7:
+		var z: float = -1.56 + float(index) * 0.52
+		# Planks are visual only; the single deck collider below carries the player across so
+		# the seams between planks cannot catch the capsule.
+		_spring_box(
+			root, body, "SpringBridgePlank%d" % index,
+			base + Vector3(0.0, deck_top - 0.035, z), Vector3(1.34, 0.07, 0.46), wood,
+			0.0, 0.0, false
+		)
+	_spring_collider_box(body, base + Vector3(0.0, deck_top - 0.045, 0.0), Vector3(1.34, 0.09, 3.66))
+	for side_index: int in 2:
+		var side: float = -1.0 if side_index == 0 else 1.0
+		var ramp_z: float = side * 2.45
+		var pitch: float = side * 0.286
+		# Ramp collider/mesh centre lowered so the ramp top meets the deck top exactly (no lip).
+		_spring_box(
+			root, body, "SpringBridgeRamp%d" % side_index, base + Vector3(0.0, 0.137, ramp_z),
+			Vector3(1.30, 0.07, 1.20), wood_dark, 0.0, pitch, true
+		)
+	for side_index: int in 2:
+		var side_x: float = -1.0 if side_index == 0 else 1.0
+		var post_z_values: Array[float] = [-1.78, 0.0, 1.78]
+		for post_index: int in post_z_values.size():
+			_spring_box(
+				root, body, "SpringBridgePost%d_%d" % [side_index, post_index],
+				base + Vector3(side_x * 0.62, deck_top + 0.47, post_z_values[post_index]),
+				Vector3(0.09, 0.94, 0.09), wood_dark, 0.0, 0.0, false
+			)
+		_spring_box(
+			root, body, "SpringBridgeRailTop%d" % side_index,
+			base + Vector3(side_x * 0.62, deck_top + 0.92, 0.0),
+			Vector3(0.07, 0.07, 3.7), wood, 0.0, 0.0, false
+		)
+		_spring_box(
+			root, body, "SpringBridgeRailMid%d" % side_index,
+			base + Vector3(side_x * 0.62, deck_top + 0.52, 0.0),
+			Vector3(0.06, 0.06, 3.7), wood, 0.0, 0.0, false
+		)
+
+
+## Simple wooden picnic table with two attached benches.
+func _spring_build_picnic_set(
+	root: Node3D, body: StaticBody3D, tag: String, centre: Vector3, yaw: float,
+	wood: Material, wood_dark: Material
+) -> void:
+	var up: Vector3 = Vector3.UP
+	var top_pos: Vector3 = centre + Vector3(0.0, 0.72, 0.0).rotated(up, yaw)
+	_spring_box(root, body, "%sTop" % tag, top_pos, Vector3(1.8, 0.07, 0.8), wood, yaw, 0.0, false)
+	_spring_collider_box(body, centre + Vector3(0.0, 0.36, 0.0).rotated(up, yaw), Vector3(1.8, 0.72, 0.8), yaw)
+	var leg_x_values: Array[float] = [-0.72, 0.72]
+	var leg_z_values: Array[float] = [-0.28, 0.28]
+	for leg_x: float in leg_x_values:
+		for leg_z: float in leg_z_values:
+			var leg_pos: Vector3 = centre + Vector3(leg_x, 0.36, leg_z).rotated(up, yaw)
+			_spring_box(root, body, "%sLeg" % tag, leg_pos, Vector3(0.09, 0.72, 0.09), wood_dark, yaw, 0.0, false)
+	for side_index: int in 2:
+		var side: float = -1.0 if side_index == 0 else 1.0
+		var bench_z: float = side * 0.74
+		var bench_pos: Vector3 = centre + Vector3(0.0, 0.43, bench_z).rotated(up, yaw)
+		_spring_box(root, body, "%sBench%d" % [tag, side_index], bench_pos, Vector3(1.8, 0.06, 0.28), wood, yaw, 0.0, false)
+		_spring_collider_box(body, centre + Vector3(0.0, 0.215, bench_z).rotated(up, yaw), Vector3(1.8, 0.43, 0.28), yaw)
+		for leg_x: float in [-0.66, 0.66]:
+			var leg_pos: Vector3 = centre + Vector3(leg_x, 0.215, bench_z).rotated(up, yaw)
+			_spring_box(root, body, "%sBenchLeg" % tag, leg_pos, Vector3(0.08, 0.43, 0.08), wood_dark, yaw, 0.0, false)
+
+
+## Modest rustic changing area with corrugated-iron panels and a timber frame, as documented
+## for the community-managed spring.
+func _spring_build_changing_hut(
+	root: Node3D, body: StaticBody3D, centre: Vector3, metal: Material, wood_dark: Material
+) -> void:
+	var slab: StandardMaterial3D = _flat_stone_material(Color(0.62, 0.61, 0.57))
+	_spring_box(root, body, "ChangingBase", centre + Vector3(0.0, 0.06, 0.0), Vector3(2.7, 0.12, 2.1), slab, 0.0, 0.0, false)
+	for cx: float in [-1.2, 1.2]:
+		for cz: float in [-0.9, 0.9]:
+			_spring_box(
+				root, body, "ChangingPost", centre + Vector3(cx, 1.1, cz),
+				Vector3(0.11, 2.1, 0.11), wood_dark, 0.0, 0.0, false
+			)
+	_spring_box(root, body, "ChangingWallBack", centre + Vector3(-1.25, 1.1, 0.0), Vector3(0.08, 1.95, 1.85), metal)
+	_spring_box(root, body, "ChangingWallNorth", centre + Vector3(0.0, 1.1, -0.95), Vector3(2.5, 1.95, 0.08), metal)
+	_spring_box(root, body, "ChangingWallSouth", centre + Vector3(0.0, 1.1, 0.95), Vector3(2.5, 1.95, 0.08), metal)
+	_spring_box(root, body, "ChangingFrontScreen", centre + Vector3(1.25, 0.55, -0.48), Vector3(0.08, 1.0, 0.95), metal)
+	_spring_box(root, body, "ChangingRoof", centre + Vector3(0.05, 2.24, 0.0), Vector3(2.95, 0.07, 2.35), metal, 0.0, 0.0, false)
+
+
+## Ferns and grasses around the bank, instanced through one MultiMesh per species so the repeated
+## ground cover costs four draws on the phone target.
+## Elevated bank trees show more of their low spreading branches inside the fixed-height trunk
+## coverage band, so their capsule is widened to keep the same solid coverage.
+func _spring_widen_tree_collider(tree: Node3D) -> void:
+	var collider_path: Variant = tree.get_meta("nature_collider_path", null)
+	if not (collider_path is NodePath):
+		return
+	var collider: CollisionShape3D = get_node_or_null(collider_path as NodePath) as CollisionShape3D
+	if collider == null:
+		return
+	var capsule: CapsuleShape3D = collider.shape as CapsuleShape3D
+	if capsule != null:
+		capsule.radius *= 1.60
+
+
+## Low-poly faceted boulder used to build the submerged rock overhang around the source cave.
+func _spring_cave_rock(
+	parent: Node3D, rock_name: String, centre: Vector3, rock_scale: Vector3, yaw: float,
+	material: Material
+) -> MeshInstance3D:
+	var mesh: SphereMesh = SphereMesh.new()
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	mesh.radial_segments = 9
+	mesh.rings = 5
+	var instance: MeshInstance3D = MeshInstance3D.new()
+	instance.name = rock_name
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.position = centre
+	instance.rotation.y = yaw
+	instance.scale = rock_scale
+	parent.add_child(instance)
+	return instance
+
+
+## Small natural rocky opening at the deepest source section: a low overhanging rock mass
+## partly under the waterline, side boulders framing an irregular submerged mouth, and a dark
+## recessed interior below them. It is deliberately small and sits inside the basin water, not
+## on dry land and not as a decorative gateway.
+func _spring_build_cave_source(
+	root: Node3D, body: StaticBody3D, centre: Vector3, rng: RandomNumberGenerator
+) -> void:
+	var cave_node: Node3D = Node3D.new()
+	cave_node.name = "CaveSource"
+	root.add_child(cave_node)
+	var c: Vector2 = WaterVolume3D.CAVE_LOCAL
+	var forward: Vector2 = Vector2(0.707, 0.707)
+	var side_axis: Vector2 = Vector2(0.707, -0.707)
+	var dark_rock: StandardMaterial3D = _flat_stone_material(Color(0.210, 0.225, 0.200))
+	dark_rock.roughness = 0.90
+	var wet_rock: StandardMaterial3D = _flat_stone_material(Color(0.135, 0.165, 0.155))
+	wet_rock.roughness = 0.72
+	var cave_dark: StandardMaterial3D = StandardMaterial3D.new()
+	cave_dark.albedo_color = Color(0.006, 0.018, 0.028)
+	cave_dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cave_dark.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# The dark recessed chamber sits back under the rock overhang, below the waterline.
+	var cavity_local: Vector2 = c - forward * 0.42
+	var cavity: MeshInstance3D = _spring_cave_rock(
+		cave_node, "CaveMouthInterior",
+		centre + Vector3(cavity_local.x, -0.72, cavity_local.y),
+		Vector3(1.12, 0.68, 0.94), -PI * 0.25, cave_dark
+	)
+	cavity.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Natural low-poly rock pieces form an irregular arch and overhang around the dark mouth.
+	# Existing rock meshes keep the cave in the same stylised language as the rest of the bank.
+	var bounds_cache: Dictionary = {}
+	var specs: Array[Dictionary] = [
+		{"name": "CaveRockBack", "off": c - forward * 0.80, "y": 0.38, "scale": 0.70,
+			"key": "rock_medium_1", "mat": dark_rock},
+		{"name": "CaveRockOverhang", "off": c + forward * 0.14, "y": 0.42, "scale": 0.64,
+			"key": "rock_medium_2", "mat": dark_rock},
+		{"name": "CaveRockSideA", "off": c + side_axis * 0.92 + forward * 0.02, "y": 0.10,
+			"scale": 0.60, "key": "rock_medium_1", "mat": wet_rock},
+		{"name": "CaveRockSideB", "off": c - side_axis * 0.92 + forward * 0.02, "y": 0.07,
+			"scale": 0.62, "key": "rock_medium_2", "mat": wet_rock},
+		{"name": "CaveRockCrown", "off": c - forward * 0.20 + side_axis * 0.34, "y": 0.88,
+			"scale": 0.50, "key": "rock_medium_1", "mat": dark_rock},
+		{"name": "CaveRockLipA", "off": c + forward * 0.46 + side_axis * 0.72, "y": 0.02,
+			"scale": 0.46, "key": "rock_medium_2", "mat": wet_rock},
+		{"name": "CaveRockLipB", "off": c + forward * 0.44 - side_axis * 0.68, "y": -0.02,
+			"scale": 0.48, "key": "rock_medium_1", "mat": wet_rock},
+	]
+	for spec: Dictionary in specs:
+		var off: Vector2 = spec["off"] as Vector2
+		var rock_centre: Vector3 = centre + Vector3(off.x, float(spec["y"]), off.y)
+		var rock: Node3D = _place_scaled_scatter(
+			cave_node, body, str(spec["key"]), rock_centre,
+			rng.randf_range(0.0, TAU), float(spec["scale"]), bounds_cache
+		)
+		if rock != null:
+			rock.name = str(spec["name"])
+			_apply_material_override(rock, spec["mat"] as Material)
+	# A few broken submerged stones scatter around the foot of the overhang.
+	var low_offsets: Array[Vector2] = [
+		Vector2(-1.35, 0.15), Vector2(0.35, -1.35), Vector2(-0.55, 1.45), Vector2(1.65, 0.60),
+	]
+	for index: int in low_offsets.size():
+		var p: Vector2 = c + low_offsets[index]
+		var bed: float = WaterVolume3D.bed_height_local(p.x, p.y)
+		var low_pos: Vector3 = centre + Vector3(p.x, bed + 0.10, p.y)
+		var stone: Node3D = ModelLibrary.nature(
+			"rock_medium_1" if index % 2 == 0 else "rock_medium_2"
+		).instantiate() as Node3D
+		if stone == null:
+			continue
+		stone.name = "CaveRockLow%d" % index
+		stone.position = low_pos
+		stone.rotation.y = rng.randf_range(0.0, TAU)
+		stone.scale = Vector3(
+			rng.randf_range(0.36, 0.52), rng.randf_range(0.26, 0.38),
+			rng.randf_range(0.34, 0.50)
+		)
+		_apply_material_override(stone, wet_rock)
+		cave_node.add_child(stone)
+
+
+## Exposed roots running out from a tree base down the bank: slim dark ridges half buried in
+## the slope, not another crate-like prop.
+func _spring_add_tree_roots(
+	root: Node3D, centre: Vector3, tree_pos: Vector3, tree_yaw: float,
+	material: Material, rng: RandomNumberGenerator
+) -> void:
+	for index: int in 3:
+		var angle: float = tree_yaw + float(index) * TAU / 3.0 + rng.randf_range(-0.35, 0.35)
+		var reach: float = rng.randf_range(0.60, 1.15)
+		var local_x: float = tree_pos.x - centre.x + cos(angle) * reach
+		var local_z: float = tree_pos.z - centre.z + sin(angle) * reach
+		var end_ground: float = _spring_ground_y(Vector2(local_x, local_z))
+		var start: Vector3 = tree_pos + Vector3(0.0, 0.24, 0.0)
+		var end: Vector3 = centre + Vector3(local_x, end_ground + 0.04, local_z)
+		var span: Vector3 = end - start
+		var planar: float = Vector2(span.x, span.z).length()
+		if planar < 0.2:
+			continue
+		var yaw: float = atan2(span.x, span.z)
+		var pitch: float = atan2(-span.y, planar)
+		var mid: Vector3 = (start + end) * 0.5
+		var root_box: MeshInstance3D = _spring_box(
+			root, null, "SpringRoot_%d_%d" % [int(tree_pos.x * 10.0), index], mid,
+			Vector3(0.10, 0.08, span.length()), material, yaw, pitch, false
+		)
+		root_box.rotation.z = rng.randf_range(-0.18, 0.18)
+
+
+func _spring_build_groundcover(root: Node3D, centre: Vector3, rng: RandomNumberGenerator) -> void:
+	var specs: Array[Dictionary] = [
+		{"key": "fern", "count": 34, "scale_min": 0.65, "scale_max": 1.15},
+		{"key": "grass_tall", "count": 46, "scale_min": 0.55, "scale_max": 1.00},
+		{"key": "grass_short", "count": 56, "scale_min": 0.65, "scale_max": 1.10},
+		{"key": "plant", "count": 24, "scale_min": 0.65, "scale_max": 1.10},
+	]
+	for spec: Dictionary in specs:
+		var key: String = str(spec["key"])
+		var mesh: Mesh = _spring_single_mesh(key)
+		if mesh == null:
+			continue
+		var count: int = int(spec["count"])
+		var transforms: Array[Transform3D] = []
+		var attempts: int = 0
+		while transforms.size() < count and attempts < count * 16:
+			attempts += 1
+			var angle: float = rng.randf_range(0.0, TAU)
+			var shore: float = WaterVolume3D.shore_radius_at(angle)
+			var t: float = rng.randf_range(1.03, 2.65)
+			var local: Vector2 = Vector2(cos(angle) * shore * t, sin(angle) * shore * t)
+			if local.length() > 21.0 or local.x > 3.1:
+				continue
+			if WaterVolume3D.stream_distance_local(local.x, local.y) < 1.02:
+				continue
+			if not _spring_shore_clear(local, 0.10) or not _spring_structure_clear(local, 0.35):
+				continue
+			if WaterVolume3D.stream_distance_local(local.x, local.y) < 1.30:
+				continue
+			var world_pos: Vector3 = centre + Vector3(local.x, _spring_ground_y(local), local.y)
+			if not _road_clear(world_pos):
+				continue
+			var scale: float = rng.randf_range(float(spec["scale_min"]), float(spec["scale_max"]))
+			var basis: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3.ONE * scale)
+			transforms.append(Transform3D(basis, world_pos))
+		if transforms.is_empty():
+			continue
+		var batch: MultiMesh = MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.mesh = mesh
+		batch.instance_count = transforms.size()
+		var union: AABB = AABB()
+		for index: int in transforms.size():
+			batch.set_instance_transform(index, transforms[index])
+			var box: AABB = transforms[index] * mesh.get_aabb()
+			union = box if index == 0 else union.merge(box)
+		batch.custom_aabb = union
+		var batch_node: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		batch_node.name = "SpringCover_%s" % key
+		batch_node.multimesh = batch
+		batch_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		batch_node.custom_aabb = union
+		root.add_child(batch_node)
+
+
+func _spring_single_mesh(key: String) -> Mesh:
+	var packed: PackedScene = ModelLibrary.nature(key)
+	if packed == null:
+		return null
+	var instance: Node = packed.instantiate()
+	if instance == null:
+		return null
+	var mesh: Mesh = null
+	for node: Node in ModelLibrary.collect_nodes_of_class(instance, "MeshInstance3D"):
+		var mesh_instance: MeshInstance3D = node as MeshInstance3D
+		if mesh_instance != null and mesh_instance.mesh != null:
+			mesh = mesh_instance.mesh
+			break
+	instance.free()
+	return mesh
 func _place_scaled_scatter(
 	parent: Node3D, body: StaticBody3D, key: String, centre: Vector3, yaw: float,
 	scale: float, bounds_cache: Dictionary
@@ -3330,85 +3820,175 @@ func _apply_material_override(instance: Node3D, material: Material) -> void:
 			stack.append(child)
 
 
-func _spring_surface_mesh(radius: float, segments: int, rings: int) -> ArrayMesh:
+func _spring_apron_height(x: float, z: float) -> float:
+	var bed: float = WaterVolume3D.bed_height_local(x, z)
+	if bed < -0.0001:
+		return bed
+	var inside_hole: bool = (
+		x >= WaterVolume3D.CARVE_MIN.x and x <= WaterVolume3D.CARVE_MAX.x
+		and z >= WaterVolume3D.CARVE_MIN.y and z <= WaterVolume3D.CARVE_MAX.y
+	)
+	if inside_hole:
+		return WaterVolume3D.ground_relief_local(x, z)
+	return -0.03
+
+
+## The basin, its stream channel and the surrounding apron as one vertex-coloured grid mesh.
+## The grid follows the mesh's own height function, so the bowl, stream, bank relief and outer
+## apron share smooth normals and colours with no seam between separate meshes.
+func _spring_basin_mesh() -> ArrayMesh:
+	var margin: float = WaterVolume3D.APRON_MARGIN
+	var apron_min: Vector2 = WaterVolume3D.CARVE_MIN - Vector2(margin, margin)
+	var apron_max: Vector2 = WaterVolume3D.CARVE_MAX + Vector2(margin, margin)
+	var cell: float = 0.65
+	var nx: int = int(ceil((apron_max.x - apron_min.x) / cell))
+	var nz: int = int(ceil((apron_max.y - apron_min.y) / cell))
+	var step_x: float = (apron_max.x - apron_min.x) / float(nx)
+	var step_z: float = (apron_max.y - apron_min.y) / float(nz)
+	var row: int = nx + 1
+	var heights: PackedFloat32Array = PackedFloat32Array()
+	heights.resize(row * (nz + 1))
+	for iz: int in (nz + 1):
+		for ix: int in (nx + 1):
+			var x: float = apron_min.x + float(ix) * step_x
+			var z: float = apron_min.y + float(iz) * step_z
+			heights[iz * row + ix] = _spring_apron_height(x, z)
 	var tool: SurfaceTool = SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_normal(Vector3.UP)
-	tool.set_uv(Vector2(0.5, 0.5))
-	tool.add_vertex(Vector3.ZERO)
-	for ring: int in range(1, rings + 1):
-		var ring_fraction: float = float(ring) / float(rings)
-		var ring_radius: float = radius * ring_fraction
-		for segment: int in range(segments):
-			var angle: float = TAU * float(segment) / float(segments)
-			var wobble: float = 1.0 - (
-				0.035 * (0.5 + 0.5 * sin(angle * 5.0 + 0.9))
-				+ 0.020 * (0.5 + 0.5 * sin(angle * 9.0 + 0.35))
-			) * smoothstep(0.55, 1.0, ring_fraction)
-			var point: Vector3 = Vector3(
-				cos(angle) * ring_radius * wobble, 0.0, sin(angle) * ring_radius * wobble
-			)
-			tool.set_normal(Vector3.UP)
-			tool.set_uv(Vector2(
-				point.x / (radius * 2.0) + 0.5, point.z / (radius * 2.0) + 0.5
-			))
-			tool.add_vertex(point)
-	# Fan from the centre to the first ring.
-	for segment: int in range(segments):
-		var next: int = (segment + 1) % segments
-		tool.add_index(0)
-		tool.add_index(1 + segment)
-		tool.add_index(1 + next)
-	# Quads between consecutive rings.
-	for ring: int in range(1, rings):
-		var inner_start: int = 1 + (ring - 1) * segments
-		var outer_start: int = 1 + ring * segments
-		for segment: int in range(segments):
-			var next: int = (segment + 1) % segments
-			var inner_a: int = inner_start + segment
-			var inner_b: int = inner_start + next
-			var outer_a: int = outer_start + segment
-			var outer_b: int = outer_start + next
-			tool.add_index(inner_a)
-			tool.add_index(outer_a)
-			tool.add_index(inner_b)
-			tool.add_index(inner_b)
-			tool.add_index(outer_a)
-			tool.add_index(outer_b)
+	for iz: int in (nz + 1):
+		for ix: int in (nx + 1):
+			var index: int = iz * row + ix
+			var x: float = apron_min.x + float(ix) * step_x
+			var z: float = apron_min.y + float(iz) * step_z
+			var left_index: int = index - 1 if ix > 0 else index
+			var right_index: int = index + 1 if ix < nx else index
+			var up_index: int = index - row if iz > 0 else index
+			var down_index: int = index + row if iz < nz else index
+			var span_x: float = step_x * (2.0 if ix > 0 and ix < nx else 1.0)
+			var span_z: float = step_z * (2.0 if iz > 0 and iz < nz else 1.0)
+			var dhdx: float = (heights[right_index] - heights[left_index]) / span_x
+			var dhdz: float = (heights[down_index] - heights[up_index]) / span_z
+			tool.set_normal(Vector3(-dhdx, 1.0, -dhdz).normalized())
+			tool.set_color(_spring_apron_colour(x, z))
+			tool.add_vertex(Vector3(x, heights[index], z))
+	for iz: int in nz:
+		for ix: int in nx:
+			var i0: int = iz * row + ix
+			var i1: int = i0 + row
+			var i2: int = i0 + 1
+			var i3: int = i1 + 1
+			tool.add_index(i0)
+			tool.add_index(i2)
+			tool.add_index(i1)
+			tool.add_index(i1)
+			tool.add_index(i2)
+			tool.add_index(i3)
 	return tool.commit() as ArrayMesh
 
-## The basin the spring is cut into: a flat deep floor, a drop-off, a beach, and a flat apron out
-## to `APRON_RADIUS` that fills the hole cut in the ground plate. The apron sits 2 cm under the
-## ground and is coloured with `_ground_colour()`, so the ground's ragged cell edge is hidden by
-## grass-coloured geometry rather than by a visible scar.
-func _spring_basin_mesh() -> ArrayMesh:
-	const SEGMENTS: int = 96
-	const RINGS: int = 36
+
+## Ground colour on the apron: deep blue-green bed under the water (darkest around the source
+## cave), wet earth and pebbles at the waterline, dark mossy soil and exposed rock on the
+## slopes, and the village grass colour only where the terrain fades out at the boundary.
+func _spring_apron_colour(x: float, z: float) -> Color:
+	var distance: float = sqrt(x * x + z * z)
+	var angle: float = atan2(z, x)
+	var shore: float = WaterVolume3D.shore_radius_at(angle)
+	var t: float = distance / maxf(shore, 0.001)
+	var stream: Vector3 = WaterVolume3D.stream_at(x, z)
+	if t < 1.0:
+		var bed_colour: Color = _spring_bed_colour(t)
+		# The source pocket and cave mouth fall into a deeper blue-black.
+		var source_distance: float = Vector2(x, z).distance_to(WaterVolume3D.SOURCE_LOCAL)
+		var source_mix: float = 1.0 - smoothstep(0.7, 4.4, source_distance)
+		bed_colour = bed_colour.lerp(Color(0.006, 0.024, 0.040), source_mix * 0.78)
+		# Mottled bed keeps the shallow water from reading as a flat coloured disc.
+		var mottle: float = 0.5 + 0.5 * sin(x * 1.7 + z * 0.9) * sin(x * 0.6 - z * 1.3)
+		bed_colour = bed_colour * (0.86 + 0.22 * mottle)
+		bed_colour.a = 1.0
+		return bed_colour
+	if stream.x > 0.0001:
+		var wet_colour: Color = Color(0.220, 0.260, 0.205)
+		var pebble_colour: Color = Color(0.420, 0.395, 0.300)
+		var strength: float = clampf(stream.x / maxf(WaterVolume3D.STREAM_DEPTH_START, 0.001), 0.0, 1.0)
+		var stream_noise: float = 0.5 + 0.5 * sin(x * 2.1 + z * 1.4)
+		return pebble_colour.lerp(wet_colour, 0.35 + 0.40 * strength + 0.15 * stream_noise)
+	var world_x: float = SITE_COLD_SPRING.x + x
+	var world_z: float = SITE_COLD_SPRING.z + z
+	var ground: Color = _ground_colour(world_x, world_z)
+	var relief: float = WaterVolume3D.ground_relief_local(x, z)
+	var shore_gap: float = maxf(0.0, (t - 1.0) * shore)
+	var stream_edge: float = WaterVolume3D.stream_distance_local(x, z)
+	var bank_mix: float = clampf(
+		maxf(1.0 - smoothstep(0.0, 1.6, shore_gap), 1.0 - smoothstep(1.0, 2.0, stream_edge)),
+		0.0, 1.0
+	)
+	var patch: float = 0.5 + 0.5 * sin(x * 0.53 + z * 0.41 + 1.3) * sin(x * 0.21 - z * 0.37)
+	var soil_colour: Color = Color(0.300, 0.250, 0.165)
+	var moss_colour: Color = Color(0.190, 0.300, 0.120)
+	var rock_colour: Color = Color(0.360, 0.345, 0.300)
+	var forest_mix: float = smoothstep(0.08, 1.80, relief)
+	var colour: Color = ground.lerp(moss_colour, forest_mix * 0.35)
+	colour = colour.lerp(soil_colour, clampf(forest_mix * 0.42 + patch * 0.14, 0.0, 1.0))
+	# Exposed rock faces where the bank is steepest.
+	var dx: float = WaterVolume3D.ground_relief_local(x + 0.35, z) \
+		- WaterVolume3D.ground_relief_local(x - 0.35, z)
+	var dz: float = WaterVolume3D.ground_relief_local(x, z + 0.35) \
+		- WaterVolume3D.ground_relief_local(x, z - 0.35)
+	var slope: float = sqrt(dx * dx + dz * dz) / 0.70
+	colour = colour.lerp(rock_colour, smoothstep(0.50, 1.10, slope) * 0.65)
+	# Wet earth at the waterline, broken up by noise so there is no circular sand collar.
+	var break_noise: float = 0.35 + 0.65 * (0.5 + 0.5 * sin(x * 1.9 + z * 1.1 + 0.7)
+		* sin(x * 0.9 - z * 1.7))
+	colour = colour.lerp(Color(0.250, 0.225, 0.160), bank_mix * 0.55 * break_noise)
+	var pebble_patch: float = (1.0 - smoothstep(0.0, 0.50, shore_gap)) \
+		* smoothstep(0.62, 0.88, break_noise)
+	colour = colour.lerp(Color(0.455, 0.420, 0.335), pebble_patch * 0.55)
+	colour = colour * (0.92 + 0.12 * patch)
+	colour.a = 1.0
+	return colour
+
+
+## The painted bed's radial gradient, sampled by normalised radius t (0 at the centre, 1 at the
+## shoreline).
+func _spring_bed_colour(t: float) -> Color:
+	t = clampf(t, 0.0, 1.0)
+	for index: int in range(1, SPRING_BED_STOPS.size()):
+		if t <= SPRING_BED_STOPS[index]:
+			var span: float = SPRING_BED_STOPS[index] - SPRING_BED_STOPS[index - 1]
+			var local_t: float = 0.0 if span <= 0.0 else (t - SPRING_BED_STOPS[index - 1]) / span
+			return SPRING_BED_TINTS[index - 1].lerp(SPRING_BED_TINTS[index], local_t)
+	return SPRING_BED_TINTS[SPRING_BED_TINTS.size() - 1]
+
+
+## The visible basin water sheet: a polar mesh that follows the irregular shoreline, with
+## UV.x = normalised depth parameter and UV.y = shoreline proximity for the shader's UV mode.
+func _spring_surface_mesh() -> ArrayMesh:
+	const SEGMENTS: int = 84
+	const RINGS: int = 12
 	var tool: SurfaceTool = SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_color(_spring_basin_colour(0.0, SITE_COLD_SPRING.x, SITE_COLD_SPRING.z))
 	tool.set_normal(Vector3.UP)
-	tool.add_vertex(Vector3(0.0, WaterVolume3D.bed_height(0.0), 0.0))
+	tool.set_uv(Vector2(0.0, 0.0))
+	tool.add_vertex(Vector3.ZERO)
 	for ring: int in range(1, RINGS + 1):
-		var ring_radius: float = WaterVolume3D.APRON_RADIUS * float(ring) / float(RINGS)
-		var sink: float = WaterVolume3D.APRON_SINK * smoothstep(
-			WaterVolume3D.SHORE_RADIUS, WaterVolume3D.SHORE_RADIUS + 0.35, ring_radius
-		)
-		var ring_y: float = WaterVolume3D.bed_height(ring_radius) - sink
-		var slope: float = _spring_bed_slope(ring_radius)
-		for segment: int in SEGMENTS:
+		var t: float = float(ring) / float(RINGS)
+		for segment: int in range(SEGMENTS):
 			var angle: float = TAU * float(segment) / float(SEGMENTS)
-			var point: Vector3 = Vector3(cos(angle) * ring_radius, ring_y, sin(angle) * ring_radius)
-			tool.set_color(_spring_basin_colour(
-				ring_radius, SITE_COLD_SPRING.x + point.x, SITE_COLD_SPRING.z + point.z
-			))
-			tool.set_normal(Vector3(
-				-slope * cos(angle), 1.0, -slope * sin(angle)
-			).normalized())
-			tool.add_vertex(point)
-	# Fan from the centre to the first ring, then quads between consecutive rings. The winding is
-	# the one `_spring_surface_mesh()` already uses, which renders from above under GL Compatibility.
-	for segment: int in SEGMENTS:
+			var radius: float = WaterVolume3D.shore_radius_at(angle) \
+				* WaterVolume3D.WATER_RADIUS_SCALE * t
+			var px: float = cos(angle) * radius
+			var pz: float = sin(angle) * radius
+			# The shader's depth parameter follows the real basin bed, so the offset source
+			# pocket reads darker than the flat floor even from the same radial distance.
+			var bed: float = WaterVolume3D.bed_height_local(px, pz)
+			var depth: float = maxf(0.0, -bed)
+			var depth_t: float = clampf(
+				1.0 - depth / (WaterVolume3D.SOURCE_DEPTH * 0.85), 0.0, 1.0
+			)
+			tool.set_normal(Vector3.UP)
+			tool.set_uv(Vector2(depth_t, t))
+			tool.add_vertex(Vector3(px, 0.0, pz))
+	for segment: int in range(SEGMENTS):
 		var next: int = (segment + 1) % SEGMENTS
 		tool.add_index(0)
 		tool.add_index(1 + segment)
@@ -3416,7 +3996,7 @@ func _spring_basin_mesh() -> ArrayMesh:
 	for ring: int in range(1, RINGS):
 		var inner_start: int = 1 + (ring - 1) * SEGMENTS
 		var outer_start: int = 1 + ring * SEGMENTS
-		for segment: int in SEGMENTS:
+		for segment: int in range(SEGMENTS):
 			var next: int = (segment + 1) % SEGMENTS
 			var inner_a: int = inner_start + segment
 			var inner_b: int = inner_start + next
@@ -3431,82 +4011,55 @@ func _spring_basin_mesh() -> ArrayMesh:
 	return tool.commit() as ArrayMesh
 
 
-## Turquoise on the bed, grass on the apron, with the two blended across the bank so the water's
-## edge does not end on a hard colour seam.
-func _spring_basin_colour(distance: float, x: float, z: float) -> Color:
-	var bed: Color = _spring_bed_colour(distance)
-	var blend: float = smoothstep(
-		WaterVolume3D.POOL_RADIUS - 0.15, WaterVolume3D.SHORE_RADIUS + 0.35, distance
-	)
-	if blend <= 0.0:
-		return bed
-	return bed.lerp(_ground_colour(x, z), blend)
+func _spring_stream_point(points: Array[Vector2], t: float) -> Vector2:
+	var scaled: float = clampf(t, 0.0, 1.0) * float(points.size() - 1)
+	var index: int = mini(int(floor(scaled)), points.size() - 2)
+	return points[index].lerp(points[index + 1], scaled - float(index))
 
 
-## The original flat bed's five-stop radial gradient, sampled in code now that the bed is a mesh
-## rather than a cylinder cap with a texture. Same stops, same colours, same pool.
-func _spring_bed_colour(distance: float) -> Color:
-	var t: float = clampf(distance / WaterVolume3D.POOL_RADIUS, 0.0, 1.0)
-	for index: int in range(1, SPRING_BED_STOPS.size()):
-		if t <= SPRING_BED_STOPS[index]:
-			var span: float = SPRING_BED_STOPS[index] - SPRING_BED_STOPS[index - 1]
-			var local_t: float = 0.0 if span <= 0.0 else (t - SPRING_BED_STOPS[index - 1]) / span
-			return SPRING_BED_TINTS[index - 1].lerp(SPRING_BED_TINTS[index], local_t)
-	return SPRING_BED_TINTS[SPRING_BED_TINTS.size() - 1]
-
-
-## How steeply the bed rises with distance, used for the basin's vertex normals so the beach is
-## shaded as a slope instead of as flat ground.
-static func _spring_bed_slope(distance: float) -> float:
-	if distance <= WaterVolume3D.DEEP_RADIUS or distance >= WaterVolume3D.SHORE_RADIUS:
-		return 0.0
-	if distance <= WaterVolume3D.SHELF_RADIUS:
-		return (WaterVolume3D.SHELF_DEPTH - WaterVolume3D.BED_DEPTH) \
-			/ (WaterVolume3D.SHELF_RADIUS - WaterVolume3D.DEEP_RADIUS)
-	return WaterVolume3D.SHELF_DEPTH / (WaterVolume3D.SHORE_RADIUS - WaterVolume3D.SHELF_RADIUS)
-
-
-func _spring_shore_mesh(
-	inner_radius: float, outer_radius: float, inner_height: float, outer_height: float
-) -> ArrayMesh:
+## The outflow stream's thin water sheet: a ribbon along the stream centreline that carries the
+## shader's UV depth and edge values.
+func _spring_stream_surface_mesh() -> ArrayMesh:
+	var points: Array[Vector2] = WaterVolume3D.STREAM_POINTS
+	var segments: int = points.size() - 1
+	var subdivisions: int = 5
+	var steps: int = segments * subdivisions
+	var columns: int = 3
 	var tool: SurfaceTool = SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segments: int = 64
-	for ring: int in 2:
-		var ring_radius: float = inner_radius if ring == 0 else outer_radius
-		var ring_height: float = inner_height if ring == 0 else outer_height
-		var base_colour: Color = (
-			Color(0.300, 0.320, 0.220) if ring == 0 else Color(0.500, 0.450, 0.300)
-		)
-		for segment: int in range(segments):
-			var angle: float = TAU * float(segment) / float(segments)
-			# Inward-only wobble: the collar never grows past its 4.3 m ring, so it cannot reach
-			# the paved walk on the east side, but its edge still stops reading as a compass arc.
-			var wobble: float = 1.0 - (
-				0.045 * (0.5 + 0.5 * sin(angle * 5.0 + 1.3))
-				+ 0.025 * (0.5 + 0.5 * sin(angle * 9.0 + 0.4))
-			)
-			var point: Vector3 = Vector3(
-				cos(angle) * ring_radius * wobble, ring_height, sin(angle) * ring_radius * wobble
-			)
-			var tint: Color = base_colour * (0.94 + 0.06 * sin(angle * 7.0 + float(ring)))
-			tint.a = 1.0
-			tool.set_color(tint)
+	for step: int in range(steps + 1):
+		var along: float = float(step) / float(steps)
+		var centre: Vector2 = _spring_stream_point(points, along)
+		var ahead: Vector2 = _spring_stream_point(points, minf(1.0, along + 0.02))
+		var behind: Vector2 = _spring_stream_point(points, maxf(0.0, along - 0.02))
+		var tangent: Vector2 = (ahead - behind).normalized()
+		if tangent.length_squared() < 0.0001:
+			tangent = Vector2(-1.0, 0.0)
+		var normal: Vector2 = Vector2(-tangent.y, tangent.x)
+		var half_width: float = 0.5 * lerpf(
+			WaterVolume3D.STREAM_WIDTH_START, WaterVolume3D.STREAM_WIDTH_END, along
+		) * 0.92
+		for col: int in range(columns):
+			var u: float = float(col) / float(columns - 1) * 2.0 - 1.0
+			var point: Vector2 = centre + normal * (u * half_width)
+			var edge: float = absf(u)
 			tool.set_normal(Vector3.UP)
-			tool.add_vertex(point)
-	for segment: int in range(segments):
-		var next: int = (segment + 1) % segments
-		var inner_a: int = segment
-		var inner_b: int = next
-		var outer_a: int = segments + segment
-		var outer_b: int = segments + next
-		tool.add_index(inner_a)
-		tool.add_index(outer_a)
-		tool.add_index(inner_b)
-		tool.add_index(inner_b)
-		tool.add_index(outer_a)
-		tool.add_index(outer_b)
+			tool.set_uv(Vector2(0.58 + 0.32 * edge, edge))
+			tool.add_vertex(Vector3(point.x, 0.0, point.y))
+	for step: int in range(steps):
+		for col: int in range(columns - 1):
+			var a: int = step * columns + col
+			var b: int = a + 1
+			var c: int = a + columns
+			var d: int = c + 1
+			tool.add_index(a)
+			tool.add_index(c)
+			tool.add_index(b)
+			tool.add_index(b)
+			tool.add_index(c)
+			tool.add_index(d)
 	return tool.commit() as ArrayMesh
+
 
 func _setup_road_location() -> void:
 	if hub_mode:
@@ -4222,9 +4775,12 @@ const LOCATION_MARKERS: Array[Dictionary] = [
 		"id": SCHOOL_LOCATION_ID,
 		"title": "SCHOOL",
 		"subtitle": "Day 8",
-		# Marker sits at the main gate on the central playground axis, outside all four buildings.
-		# Raised framing shows the open playground between the two building columns.
-		"anchor": Vector3(25.1, 0.0, -127.0),
+		# Marker stands OUTSIDE the entrance, on the exterior approach lawn left (west)
+		# of the gate, from the approaching player's viewpoint. The gate boundary is
+		# z = -126.0 (gate posts x 21.25..28.95), so this is 4.5 m in front of it and
+		# 2.45 m clear of the west post: unmistakably outside, never in the courtyard.
+		# The board keeps facing +Z, which is the direction the player approaches from.
+		"anchor": Vector3(18.8, 0.0, -121.5),
 		"camera_offset": Vector3(0.0, 8.0, 13.0),
 		"camera_look": Vector3(0.0, 1.5, -14.0),
 		"width": 1.70,
@@ -4636,50 +5192,8 @@ func _setup_hud() -> void:
 	# Picks up the project's shared theme and its viewport-derived scale factor, so the
 	# prototype's chrome matches the 2D screens instead of inventing a second scale rule.
 	UIKit.begin_for(_hud)
-	_title = Label.new()
-	_title.name = "WelcomeTitle"
-	_title.text = _welcome_text()
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", UIKit.sfont(HUD_WELCOME_FONT))
-	_title.add_theme_color_override("font_color", Color(1, 1, 1))
-	_title.add_theme_color_override("font_outline_color", Color(0.2, 0.12, 0.06))
-	_title.add_theme_constant_override("outline_size", 8)
-	# Safety net for a pathological legacy name that cannot fit even at the readable floor: the
-	# line is trimmed with an ellipsis inside its own band instead of drawing under the HUD.
-	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_title.clip_text = true
-	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	_brand = Label.new()
-	_brand.name = "BrandLabel"
-	_brand.text = HUD_BRAND_TEXT
-	_brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_brand.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_brand.add_theme_font_size_override(
-		"font_size", maxi(HUD_BRAND_FONT, int(round(float(HUD_BRAND_FONT) * UIKit.scale)))
-	)
-	_brand.add_theme_color_override("font_color", Color(1.0, 0.91, 0.60))
-	_brand.add_theme_color_override("font_outline_color", Color(0.2, 0.12, 0.06))
-	_brand.add_theme_constant_override("outline_size", 4)
-	_brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	# The heading keeps the original 4..58 band; the top-right HOME / RESET controls sit in
-	# the clear band below it, with no desktop control legend between them.
-	var heading: VBoxContainer = VBoxContainer.new()
-	heading.name = "Heading"
-	heading.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	heading.offset_top = UIKit.px(HUD_TITLE_TOP)
-	heading.offset_bottom = UIKit.px(HUD_TITLE_BOTTOM)
-	heading.alignment = BoxContainer.ALIGNMENT_CENTER
-	heading.add_theme_constant_override("separation", 0)
-	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	heading.add_child(_title)
-	heading.add_child(_brand)
-	_hud.add_child(heading)
-	# Renaming the child in Settings, loading another save or starting a new profile updates
-	# this heading in place: the village never has to reload to show the right name.
-	GameState.profile_changed.connect(_refresh_welcome_heading)
+	# No welcome/branding heading: the top band is left to the 3D village itself.
+	# The HOME / RESET controls keep their existing band below it.
 	_prompt_panel = PanelContainer.new()
 	_prompt_panel.name = "InteractPrompt"
 	var prompt_style: StyleBoxFlat = WQStyles.wooden()
@@ -4759,10 +5273,10 @@ func _setup_hud() -> void:
 	_jump_button.button_down.connect(_on_jump_pressed)
 	_hud.add_child(_jump_button)
 	_apply_button_styles(_jump_button, "jump")
-	_home_button = UIKit.button("HOME", false, Vector2(96.0, 96.0), 20)
+	_home_button = UIKit.button("BACK", false, Vector2(96.0, 96.0), 20)
 	_home_button.name = "HomeButton"
 	_home_button.focus_mode = Control.FOCUS_NONE
-	_home_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_home_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_home_button.tooltip_text = "Return to the Player Hub"
 	_home_button.pressed.connect(_on_home_pressed)
 	_hud.add_child(_home_button)
@@ -4831,45 +5345,6 @@ func _build_testing_banner() -> Control:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.add_child(label)
 	return chip
-
-
-## The child's own saved name, in the HUD's voice. Empty or missing names fall back to the
-## neutral welcome, so a legacy save or a fresh profile never shows a blank heading.
-func _welcome_text() -> String:
-	var stored: String = GameState.player_name.strip_edges()
-	if stored.is_empty():
-		return HUD_WELCOME_FALLBACK
-	return "WELCOME, %s!" % stored
-
-
-## Re-reads the profile and repaints the heading. Connected to `GameState.profile_changed`.
-func _refresh_welcome_heading() -> void:
-	if _title == null:
-		return
-	_title.text = _welcome_text()
-	_fit_welcome_heading()
-
-
-## Shrinks the welcome line only as far as it must to stay inside the safe margins. The entry
-## field caps names at 16 characters, but a legacy save can carry a longer one, and the
-## heading must never clip or run under the HUD controls at any width.
-func _fit_welcome_heading() -> void:
-	if _title == null:
-		return
-	var canvas: Vector2 = get_viewport().get_visible_rect().size
-	var available: float = canvas.x - UIKit.safe_inset(canvas.x, true) * 2.0 - UIKit.px(24.0)
-	var floor_size: int = UIKit.sfont(18)
-	var size: int = UIKit.sfont(HUD_WELCOME_FONT)
-	var font: Font = _title.get_theme_font("font")
-	if font != null:
-		while size > floor_size:
-			var width: float = font.get_string_size(
-				_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size
-			).x
-			if width <= available:
-				break
-			size -= 1
-	_title.add_theme_font_size_override("font_size", size)
 
 
 ## The line above the bottom edge while the learner is standing at a signpost. The desktop
@@ -4943,10 +5418,30 @@ func _fit_prompt_panel() -> void:
 	_prompt_panel.offset_bottom = panel_size.y * 0.5
 
 
+## Logical margin for the top-left corner control: the design margin, raised only
+## when the display reports a safe area that needs more. Desktop and headless
+## report no usable screen size and keep the design margin. This measures the
+## safe area the same way UIKit.safe_inset does, without its global 24 px / 5%
+## floor, which is meant for full-width panels rather than a corner button.
+func _corner_margin(canvas: Vector2, horizontal: bool) -> float:
+	var margin: float = UIKit.px(HUD_CORNER_MARGIN)
+	var screen: Vector2i = DisplayServer.screen_get_size()
+	if screen.x <= 0 or screen.y <= 0:
+		return margin
+	var safe: Rect2i = DisplayServer.get_display_safe_area()
+	var fraction: float = 0.0
+	if horizontal:
+		fraction = maxf(float(safe.position.x) / float(screen.x),
+			float(screen.x - safe.end.x) / float(screen.x))
+	else:
+		fraction = maxf(float(safe.position.y) / float(screen.y),
+			float(screen.y - safe.end.y) / float(screen.y))
+	return maxf(margin, canvas.x * fraction if horizontal else canvas.y * fraction)
+
+
 func _apply_hud_layout() -> void:
 	if _hud == null:
 		return
-	_fit_welcome_heading()
 	var canvas: Vector2 = get_viewport().get_visible_rect().size
 	var target: float = maxf(UIKit.touch_size(), UIKit.px(96.0))
 	# Clearance grows with the target so the gap stays proportionate: 16 px at the 720p design
@@ -4998,7 +5493,10 @@ func _apply_hud_layout() -> void:
 		_jump_button.offset_left = action_right - jump_width
 		_jump_button.offset_top = -(margin_y + target)
 		_jump_button.offset_bottom = -margin_y
-	var top: float = UIKit.px(HUD_TOP_CONTROLS_TOP) + gap
+	# Both corner controls use the same margin: BACK on the left, the
+	# RESET / 1ST PERSON group on the right, each hugging the real viewport edge.
+	var corner_left: float = _corner_margin(canvas, true)
+	var corner_top: float = _corner_margin(canvas, false)
 	var home_width: float = 0.0
 	var reset_width: float = 0.0
 	if _home_button != null:
@@ -5007,43 +5505,35 @@ func _apply_hud_layout() -> void:
 			"font_size", maxi(20, int(round(target * 0.24)))
 		)
 		home_width = maxf(target, _home_button.get_combined_minimum_size().x)
-		_home_button.offset_right = -margin_x
-		_home_button.offset_left = -(margin_x + home_width)
-		_home_button.offset_top = top
-		_home_button.offset_bottom = top + target
+		_home_button.offset_left = corner_left
+		_home_button.offset_right = corner_left + home_width
+		_home_button.offset_top = corner_top
+		_home_button.offset_bottom = corner_top + target
 	if _reset_button != null:
 		_reset_button.custom_minimum_size = Vector2(target, target)
 		_reset_button.add_theme_font_size_override(
 			"font_size", maxi(20, int(round(target * 0.24)))
 		)
-		# Beside HOME with the same clearance as the action row, but always to its left so the
-		# two never cover each other on a narrow canvas.
+		# Rightmost control of the top-right group, on the same corner margin as BACK.
 		reset_width = maxf(target, _reset_button.get_combined_minimum_size().x)
-		var reset_right: float = -(margin_x + gap)
-		if _home_button != null:
-			reset_right -= home_width
-		_reset_button.offset_right = reset_right
-		_reset_button.offset_left = reset_right - reset_width
-		_reset_button.offset_top = top
-		_reset_button.offset_bottom = top + target
+		_reset_button.offset_right = -corner_left
+		_reset_button.offset_left = -(corner_left + reset_width)
+		_reset_button.offset_top = corner_top
+		_reset_button.offset_bottom = corner_top + target
 	if _camera_toggle_button != null:
 		_camera_toggle_button.custom_minimum_size = Vector2(target, target)
 		_camera_toggle_button.add_theme_font_size_override(
 			"font_size", maxi(20, int(round(target * 0.22)))
 		)
-		# Left of RESET in the same top row, same clearance chain: the row
-		# grows leftward from the right edge and never covers HOME/RESET.
+		# Immediately left of RESET on the same top edge: one compact group that
+		# reads 1ST PERSON | RESET from left to right.
 		var cam_width: float = maxf(
 			target, _camera_toggle_button.get_combined_minimum_size().x)
-		var cam_right: float = -margin_x - gap
-		if _home_button != null:
-			cam_right -= home_width
-		if _reset_button != null:
-			cam_right -= reset_width + gap
+		var cam_right: float = -(corner_left + reset_width + gap)
 		_camera_toggle_button.offset_right = cam_right
 		_camera_toggle_button.offset_left = cam_right - cam_width
-		_camera_toggle_button.offset_top = top
-		_camera_toggle_button.offset_bottom = top + target
+		_camera_toggle_button.offset_top = corner_top
+		_camera_toggle_button.offset_bottom = corner_top + target
 	_fit_prompt_panel()
 static func _road_clear(point: Vector3) -> bool:
 	return absf(point.x) >= ROAD_KEEP_CLEAR

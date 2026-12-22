@@ -19,6 +19,11 @@ const BASE_EXPERIENCE_TO_NEXT_LEVEL: int = 200
 
 var player_name: String = ""
 var character_id: String = ""
+## True only after the registration screen saved a valid name and character
+## successfully. A save written before this key existed counts as completed when
+## it already carries a usable profile (see `apply_save`), so returning players
+## are never sent through registration again.
+var profile_completed: bool = false
 var level: int = 1
 var experience: int = 0
 var experience_to_next_level: int = BASE_EXPERIENCE_TO_NEXT_LEVEL
@@ -101,6 +106,12 @@ func has_profile() -> bool:
 	return player_name != "" and character_id != ""
 
 
+## The registration gate: a profile is only "done" when registration actually
+## completed (the explicit flag) and the profile it guards is still usable.
+func has_completed_profile() -> bool:
+	return profile_completed and has_profile()
+
+
 ## Updates the in-memory profile only. Screens that confirm a user edit call
 ## `save_progress()` afterwards; tests and throwaway profiles must not write the real save.
 func set_profile(name_text: String, character: String) -> bool:
@@ -113,6 +124,26 @@ func set_profile(name_text: String, character: String) -> bool:
 	profile_changed.emit()
 	progression_changed.emit()
 	return true
+
+
+## The one registration write path: applies the profile, marks registration
+## complete and persists it. Nothing is kept when the write fails, so a failed
+## save can never look like a finished registration.
+func complete_profile(name_text: String, character: String) -> bool:
+	var previous_name: String = player_name
+	var previous_character: String = character_id
+	var previous_completed: bool = profile_completed
+	if not set_profile(name_text, character):
+		return false
+	profile_completed = true
+	if save_progress():
+		return true
+	player_name = previous_name
+	character_id = previous_character
+	profile_completed = previous_completed
+	profile_changed.emit()
+	progression_changed.emit()
+	return false
 
 
 # --- unlock / completion -----------------------------------------------------
@@ -261,6 +292,7 @@ func to_dictionary() -> Dictionary:
 	return {
 		"player_name": player_name,
 		"character_id": character_id,
+		"profile_completed": profile_completed,
 		"level": level,
 		"experience": experience,
 		"experience_to_next_level": experience_to_next_level,
@@ -293,6 +325,12 @@ func _player_transform_dictionary() -> Dictionary:
 func apply_save(data: Dictionary) -> void:
 	player_name = str(data.get("player_name", ""))
 	character_id = str(data.get("character_id", ""))
+	# Legacy v2 saves predate the explicit flag: a usable profile counts as
+	# completed, an incomplete one never does. An explicitly stored false is
+	# respected as-is.
+	var legacy_complete: bool = not player_name.strip_edges().is_empty() \
+		and not character_id.strip_edges().is_empty()
+	profile_completed = bool(data.get("profile_completed", legacy_complete))
 	level = int(data.get("level", 1))
 	experience = int(data.get("experience", 0))
 	experience_to_next_level = int(data.get("experience_to_next_level", BASE_EXPERIENCE_TO_NEXT_LEVEL))
@@ -407,6 +445,7 @@ func load_progress() -> bool:
 func reset_progress() -> void:
 	player_name = ""
 	character_id = ""
+	profile_completed = false
 	level = 1
 	experience = 0
 	experience_to_next_level = BASE_EXPERIENCE_TO_NEXT_LEVEL

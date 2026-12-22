@@ -1713,8 +1713,15 @@ static func _building(
 			var cx: float = -total_w * 0.5 + room_w * (float(i) + 0.5)
 			var room_name: String = "%s_%d_F%d" % [prefix, i, floor]
 			_room(wrapper, body, room_name, cx, fy, room_w, themes[i])
-			var label: String = names[i] if floors == 1 else "%s / F%d" % [names[i], floor + 1]
-			_sign(wrapper, label, Vector3(cx, fy + 2.85, FRONT_Z + 0.18), room_w * 0.82, 0.46)
+			# Multi-storey exterior signs carry the room number only: the first
+			# digit is the floor, the last two the room's left-to-right position
+			# (101-103 on the ground floor, 201-203 above). Node names and room
+			# data keep their own naming.
+			var label: String = names[i] if floors == 1 else "%d%02d" % [floor + 1, i + 1]
+			# A three-digit number needs far less plank than a room name: the
+			# narrower board keeps the digits filling it instead of overflowing it.
+			var sign_w: float = room_w * 0.82 if floors == 1 else room_w * 0.30
+			_sign(wrapper, label, Vector3(cx, fy + 2.85, FRONT_Z + 0.18), sign_w, 0.46)
 		# The +X end walls of A and B are plain exterior walls beside the stair
 		# landings. A previously carried the GRADE 3 front facade here, which put
 		# green door leaves and glazed window assemblies on the wall facing the
@@ -1899,33 +1906,27 @@ static func build(world: Node) -> void:
 
 
 static func _build_grounds(root: Node3D) -> void:
-	# Gate and south approach: the entrance path between the gate posts stays
-	# concrete; the flanking ground beside it is lawn, not apron.
-	_box(root, "GateLawn_West", Vector3(19.625, 0.035, -129.5), Vector3(3.25, 0.07, 7.0), GRASS_PLAY_DEEP)
-	_box(root, "MainGateWalk", Vector3(25.1, 0.035, -129.5), Vector3(7.7, 0.07, 7.0), CONCRETE)
-	_box(root, "GateLawn_East", Vector3(30.475, 0.035, -129.5), Vector3(3.05, 0.07, 7.0), GRASS_PLAY_LIGHT)
-	# Central playground: clear open grass between the two columns, in three
-	# butt-joined strips of slightly varied natural greens over the same
-	# footprint and elevation (x 17.70..32.50, z -157..-133, top y 0.04).
-	_box(root, "CentralPlayground_West", Vector3(20.1667, 0.020, -145.0), Vector3(4.9333, 0.04, 24.0), GRASS_PLAY_DEEP)
-	_box(root, "CentralPlayground_Centre", Vector3(25.1, 0.020, -145.0), Vector3(4.9333, 0.04, 24.0), GRASS_PLAY)
-	_box(root, "CentralPlayground_East", Vector3(30.0333, 0.020, -145.0), Vector3(4.9333, 0.04, 24.0), GRASS_PLAY_LIGHT)
-	# Simple playground markings (child-friendly, not cluttered).
-	_box(root, "PlayLine_NS", Vector3(25.1, 0.045, -145.0), Vector3(0.20, 0.01, 18.0), WHITE)
-	_box(root, "PlayLine_EW", Vector3(25.1, 0.045, -145.0), Vector3(12.0, 0.01, 0.20), WHITE)
-	_box(root, "Hopscotch_1", Vector3(22.5, 0.045, -139.0), Vector3(1.2, 0.01, 0.12), WHITE)
-	_box(root, "Hopscotch_2", Vector3(22.5, 0.045, -140.5), Vector3(1.2, 0.01, 0.12), WHITE)
-	_box(root, "Hopscotch_3", Vector3(22.5, 0.045, -142.0), Vector3(1.2, 0.01, 0.12), WHITE)
-	# Perimeter walkways around playground (not occupying center).
-	# Perimeter grass bands around the playground (former walk slabs, kept at the
-	# same elevation): butt-jointed at the corners — the long E/W bands stop at
-	# the S/N bands' inner edges, and the S/N bands span the full corner-to-corner
-	# width, so no coplanar overlaps (z-fighting) and no corner gaps. The actual
-	# pedestrian routes remain the building corridor floors and the gate path.
-	_box(root, "Walk_South", Vector3(25.1, 0.045, -131.5), Vector3(16.0, 0.09, 3.0), GRASS_PLAY)
-	_box(root, "Walk_North", Vector3(25.1, 0.045, -158.5), Vector3(16.0, 0.09, 3.0), GRASS_PLAY)
-	_box(root, "Walk_West", Vector3(18.4, 0.045, -145.0), Vector3(2.6, 0.09, 24.0), GRASS_PLAY_DEEP)
-	_box(root, "Walk_East", Vector3(31.8, 0.045, -145.0), Vector3(2.6, 0.09, 24.0), GRASS_PLAY_LIGHT)
+	# The whole school ground is ONE continuous lawn: every patch uses the
+	# same grass material and the same top elevation (y 0.04), and the
+	# patches are butt-jointed instead of overlapping. The previous layout
+	# mixed three playground greens plus two walkway greens at two
+	# different heights (top 0.04 vs 0.09) over overlapping footprints,
+	# which is what read as long rectangular green strips of varying
+	# shades. Collision is unaffected: these ground boxes carry no
+	# collider (walkability comes from the village terrain below).
+	#
+	# Gate and south approach: lawn flush with the rest of the ground.
+	_box(root, "GateLawn", Vector3(25.1, 0.020, -128.0), Vector3(14.0, 0.04, 4.0), GRASS_PLAY)
+	# Central playground: clear open grass between the two columns over the
+	# documented footprint (x 17.70..32.50, z -157..-133, top y 0.04).
+	_box(root, "CentralPlayground", Vector3(25.1, 0.020, -145.0), Vector3(14.8, 0.04, 24.0), GRASS_PLAY)
+	# Perimeter grass bands, butt-jointed outside the playground footprint
+	# (no coplanar overlap, so no z-fighting) and flush with it. Pedestrian
+	# routes remain the building corridor floors and the gate path.
+	_box(root, "Walk_South", Vector3(25.1, 0.020, -131.5), Vector3(20.0, 0.04, 3.0), GRASS_PLAY)
+	_box(root, "Walk_North", Vector3(25.1, 0.020, -158.5), Vector3(20.0, 0.04, 3.0), GRASS_PLAY)
+	_box(root, "Walk_West", Vector3(16.4, 0.020, -145.0), Vector3(2.6, 0.04, 24.0), GRASS_PLAY)
+	_box(root, "Walk_East", Vector3(33.8, 0.020, -145.0), Vector3(2.6, 0.04, 24.0), GRASS_PLAY)
 	# Gate
 	for x: float in [21.5, 28.7]:
 		_box(root, "GatePost", Vector3(x, 1.50, -126.0), Vector3(0.50, 3.00, 0.50), CONCRETE)
@@ -1954,16 +1955,15 @@ static func _build_buildings(root: Node3D) -> void:
 
 
 static func _build_amenities(root: Node3D) -> void:
-	# Benches at playground perimeter (outside clear play area).
-	for z: float in [-136.0, -154.0]:
-		_box(root, "Bench_W_%d" % int(z), Vector3(19.2, 0.45, z), Vector3(1.6, 0.12, 0.50), WOOD)
-		_box(root, "Bench_E_%d" % int(z), Vector3(31.0, 0.45, z), Vector3(1.6, 0.12, 0.50), WOOD)
-	# Accessible ramp at gate
-	var ramp: MeshInstance3D = _box(root, "AccessibleRamp", Vector3(25.1, 0.22, -128.6),
-		Vector3(1.60, 0.10, 2.80), CONCRETE)
-	ramp.rotation.x = -0.045
-	_box(root, "RampRail_L", Vector3(24.25, 0.70, -128.6), Vector3(0.08, 0.08, 2.8), RAIL_GREEN)
-	_box(root, "RampRail_R", Vector3(25.95, 0.70, -128.6), Vector3(0.08, 0.08, 2.8), RAIL_GREEN)
+	# The old perimeter "benches" were single floating wooden slabs - no
+	# legs, 0.39 m above the lawn - so they read as loose planks lying on
+	# the school ground. They were removed rather than kept as furniture;
+	# the classroom benches inside the buildings are separate furniture
+	# and are untouched. The waste bins below stay: they are grounded,
+	# intentional amenities.
+	# The gate ramp, its two green rails and the concrete apron beneath them were
+	# removed: the entrance is flat, so the ramp led nowhere, and the rails read as
+	# a raised bridge across the approach. The ground there is plain lawn now.
 	# The Philippine flag stands on the former toilet footprint at the north
 	# walkway, replacing the toilet block and wash station entirely.
 	_philippine_flag(root, Vector3(25.1, 0.0, -160.5))

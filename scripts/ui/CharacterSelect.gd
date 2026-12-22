@@ -4,6 +4,10 @@ extends Control
 ## Uses a 3D village backdrop with real-time previews of the Boy and Girl characters.
 ## Writes the chosen name and character through GameState, then continues to the Player Hub,
 ## which is the way into the 3D village. Day 1 HOME is entered from the village itself.
+##
+## This screen is the registration gate: the title only opens it while no completed
+## profile exists, and START marks registration complete only after the profile was
+## saved successfully (GameState.complete_profile).
 
 const TITLE_SCREEN_SCENE: String = "res://scenes/ui/TitleScreen.tscn"
 const HUB_SCENE: String = "res://scenes/ui/PlayerHub.tscn"
@@ -26,10 +30,7 @@ var girl_preview: Player3D = null
 
 var _selected_id: String = ""
 var _selection_state: Dictionary = {"boy": false, "girl": false}
-var _saved_name: String = ""
-var _saved_char: String = ""
 var _name_prompt_default: String = ""
-var _was_new_profile: bool = false
 ## Router destination progress (Phase 12D-A): fraction of _setup_3d_world()
 ## actually completed. SceneRouter polls get_loading_progress() and keeps
 ## the loading overlay up until this reaches 1.0, so the empty gray
@@ -57,15 +58,10 @@ func _ready() -> void:
 		# Full profile restoration
 		_selected_id = CharacterProfiles.normalize_id(GameState.character_id)
 		name_input.text = GameState.player_name
-		_saved_name = GameState.player_name
-		_saved_char = GameState.character_id
 	else:
 		# Incomplete or new profile: start fresh
 		_selected_id = ""
 		name_input.text = ""
-		_was_new_profile = true
-		_saved_name = ""
-		_saved_char = ""
 
 	_selection_state["boy"] = (_selected_id == "boy")
 	_selection_state["girl"] = (_selected_id == "girl")
@@ -358,33 +354,27 @@ func _on_scene_change_failed(path: String) -> void:
 func _show_start_feedback() -> void:
 	var prompt: Label = $UI_Layer/NamePrompt
 	if prompt != null:
-		prompt.text = "Could not continue — please tap START again."
+		prompt.text = "Could not save - please tap START again."
 
 func _on_back_pressed() -> void:
 	SceneRouter.goto_scene(TITLE_SCREEN_SCENE)
 
 func _on_start_pressed() -> void:
 	var name_text: String = name_input.text.strip_edges()
-	if name_text.is_empty():
+	if name_text.is_empty() or _selected_id.is_empty():
 		# This is a fallback; the button should be disabled.
 		return
 	start_button.disabled = true
-	# A genuinely new player is one whose name or character differs from the saved
-	# profile (or where no saved profile existed). Reset progress in that case so a
-	# new character never inherits a previous player's stars, XP or completed sessions.
-	var is_new_player: bool = _was_new_profile \
-		or name_text != _saved_name \
-		or CharacterProfiles.normalize_id(_selected_id) != CharacterProfiles.normalize_id(_saved_char)
-	if is_new_player:
-		GameState.reset_progress()
 	var character: String = CharacterProfiles.normalize_id(_selected_id)
-	print("[WQ-START] CharacterSelect START id=%s new=%s" % [character, str(is_new_player)])
-	if not GameState.set_profile(name_text, character):
-		push_warning("[CharacterSelect] Profile updated in memory but could not be saved.")
+	print("[WQ-START] CharacterSelect START id=%s" % character)
+	# Registration counts as complete only once this write succeeds. Existing
+	# progress is deliberately left untouched: an incomplete or corrupt profile
+	# must never erase a learner's stars, sessions or word-trail records.
+	if not GameState.complete_profile(name_text, character):
+		push_warning("[CharacterSelect] Profile could not be saved.")
 		start_button.disabled = false
+		_show_start_feedback()
 		return
-	if not GameState.save_progress():
-		push_warning("[CharacterSelect] Profile updated in memory but could not be saved.")
 	if village != null and is_instance_valid(village):
 		SceneRouter.register_detach_candidate(village)
 	if not SceneRouter.goto_scene_faded(HUB_SCENE):

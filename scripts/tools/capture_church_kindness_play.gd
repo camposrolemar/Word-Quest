@@ -14,13 +14,16 @@ var _shots: int = 0
 
 func _ready() -> void:
 	_save = TestSaveGuard.new("capture_church_kindness_play")
+	var char_id: String = "boy"
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--out="):
 			_out_dir = ReviewPaths.build_screenshots() + "/" + argument.substr(6)
+		elif argument.begins_with("--char="):
+			char_id = argument.substr(7)
 	DirAccess.make_dir_recursive_absolute(_out_dir)
 	get_tree().root.get_viewport().gui_disable_input = true
 	GameState.reset_progress()
-	GameState.set_profile("TEST_PLAYER_ONLY", "boy")
+	GameState.set_profile("TEST_PLAYER_ONLY", char_id)
 	if not GameState.unlocked_locations.has("church"):
 		GameState.unlocked_locations.append("church")
 	await get_tree().process_frame
@@ -28,6 +31,11 @@ func _ready() -> void:
 	_screen = (load(SCREEN) as PackedScene).instantiate() as Control
 	get_tree().root.add_child(_screen)
 	await _settle(20)
+	# The full-screen village builds in slices; wait for the real reveal.
+	for _i: int in 600:
+		if bool(_screen.get("church_ready")):
+			break
+		await get_tree().process_frame
 	await _shot("01_introduction")
 
 	_press("StartButton")
@@ -78,6 +86,12 @@ func _ready() -> void:
 		_screen.call("_rebuild")
 		await _settle(8)
 		await _shot("10_q20")
+		# Completion keeps the 3D Church behind the result card.
+		_press_choice_by_target()
+		await _settle(4)
+		await _next_if_visible()
+		await _settle(16)
+		await _shot("11_completion")
 
 	print("CAPTURE DONE - %d screenshot(s)" % _shots)
 	if not _save.finish():

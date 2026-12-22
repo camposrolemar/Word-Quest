@@ -60,6 +60,11 @@ func _capture_for(char_id: String) -> void:
 	get_tree().root.add_child(_screen)
 	for _i: int in WARM_UP:
 		await get_tree().process_frame
+	# The full-screen store builds in slices; wait for the real reveal.
+	for _i: int in 600:
+		if bool(_screen.get("store_ready")):
+			break
+		await get_tree().process_frame
 
 	# 1. LEARN introduction: first item, word cards, controls and panels.
 	await _shot("%s_01_learn_intro" % char_id)

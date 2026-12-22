@@ -3,12 +3,19 @@ extends Control
 ## CHURCH / Activity 3 - SIMULATE: The Kindness Words at Church.
 ##
 ## Client-locked sequence:
-##   LISTEN -> TAP THE WORD -> FOLLOW THE SENTENCE -> UNDERSTAND THE SENTENCE
+##   READ AND DISCUSS -> TAP THE WORD IN THE SENTENCE -> FOLLOW THE SENTENCE
+##   -> UNDERSTAND THE SENTENCE
 ##
-## Part 1 (10 items) reads "They went to the church." (items 1-5) and
-## "We went to the church." (items 6-10), then asks for one word among three choices.
-## A correct answer locks the choice, awards one point and one star, reads the sentence
-## again, and highlights the five words from left to right before NEXT appears.
+## The intro is not scored: it reads "They went to the church.", asks who went and
+## where they went, explains "they" (the people) and "went" (the action), helps the
+## learner recognise all five target words, and reminds them to respect community
+## places. The real 3D Church from the production village stands behind the words.
+##
+## Part 1 (10 items) shows the complete sentence "They went to the church." (items 1-5)
+## and "We went to the church." (items 6-10) with every word tappable. There is no
+## missing-word blank and no choice list: the learner taps the requested word directly
+## in the sentence. A correct answer locks the sentence, awards one point and one star,
+## reads the sentence again, and reveals NEXT at once.
 ##
 ## Part 2 (10 items) shows the same sentences as five tappable word blocks. The learner
 ## must tap the word in the requested position (first word, went, to, the, last word).
@@ -27,7 +34,7 @@ const WordTrailAudio = preload("res://scripts/ui/word_trail_audio.gd")
 const Session1Audio = preload("res://scripts/ui/session1_audio.gd")
 
 const WORD_TRAIL_SCENE: String = "res://scenes/ui/WordTrailSession.tscn"
-const CHURCH_TEX: Texture2D = preload("res://assets/art/locations/church.svg")
+const VILLAGE_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 
 const LOCATION_ID: String = "church"
 const STEP_ID: String = "step3"
@@ -46,32 +53,32 @@ const TARGET_WORDS: Array[String] = ["they", "went", "to", "the", "we"]
 ## five target vocabulary words. It is tracked for honest practice feedback.
 const VOCAB_WORDS: Array[String] = ["they", "went", "to", "the", "we", "church"]
 
-const DISCUSSION_TEXT: String = "At church, we listen, read, and show respect."
-const DISCUSSION_QUESTIONS: Array[String] = []
-const DISCUSSION_ANSWERS: Array[String] = []
+const DISCUSSION_QUESTIONS: Array[String] = ["Who went to the church?", "Where did they go?"]
+const DISCUSSION_ANSWERS: Array[String] = ["They", "To the church"]
+const RESPECT_TEXT: String = "Show respect in a church and in every community place."
 
 const INSTRUCTIONS: Array[String] = [
-	"Listen to the complete sentence.",
-	"Find the missing word.",
-	"Tap the correct word.",
-	"Listen and follow the sentence.",
-	"Tap the word in the correct position.",
-	"Answer the two comprehension questions.",
+	"Listen to the sentence.",
+	"Look at the church.",
+	"Tap the asked word.",
+	"Follow left to right.",
+	"Practice five words.",
+	"Answer two questions.",
 ]
 
-## Part 1 - exact client sequence. Three choices per item: the correct word plus two
-## distractors drawn from the same two sentences. "church" stays a target in items 5/10.
+## Part 1 - exact client sequence. The whole sentence stays visible and every word is
+## tappable; "church" is requested in items 5/10 but is not a target vocabulary word.
 const PART1: Array[Dictionary] = [
-	{"id": "p1_01", "part": 1, "sentence": "They went to the church.", "target": "they", "choices": ["went", "they", "we"]},
-	{"id": "p1_02", "part": 1, "sentence": "They went to the church.", "target": "went", "choices": ["to", "went", "the"]},
-	{"id": "p1_03", "part": 1, "sentence": "They went to the church.", "target": "to", "choices": ["they", "the", "to"]},
-	{"id": "p1_04", "part": 1, "sentence": "They went to the church.", "target": "the", "choices": ["we", "went", "the"]},
-	{"id": "p1_05", "part": 1, "sentence": "They went to the church.", "target": "church", "choices": ["they", "church", "went"]},
-	{"id": "p1_06", "part": 1, "sentence": "We went to the church.", "target": "we", "choices": ["they", "to", "we"]},
-	{"id": "p1_07", "part": 1, "sentence": "We went to the church.", "target": "went", "choices": ["they", "went", "we"]},
-	{"id": "p1_08", "part": 1, "sentence": "We went to the church.", "target": "to", "choices": ["to", "we", "the"]},
-	{"id": "p1_09", "part": 1, "sentence": "We went to the church.", "target": "the", "choices": ["went", "the", "they"]},
-	{"id": "p1_10", "part": 1, "sentence": "We went to the church.", "target": "church", "choices": ["we", "church", "to"]},
+	{"id": "p1_01", "part": 1, "sentence": "They went to the church.", "target": "they"},
+	{"id": "p1_02", "part": 1, "sentence": "They went to the church.", "target": "went"},
+	{"id": "p1_03", "part": 1, "sentence": "They went to the church.", "target": "to"},
+	{"id": "p1_04", "part": 1, "sentence": "They went to the church.", "target": "the"},
+	{"id": "p1_05", "part": 1, "sentence": "They went to the church.", "target": "church"},
+	{"id": "p1_06", "part": 1, "sentence": "We went to the church.", "target": "we"},
+	{"id": "p1_07", "part": 1, "sentence": "We went to the church.", "target": "went"},
+	{"id": "p1_08", "part": 1, "sentence": "We went to the church.", "target": "to"},
+	{"id": "p1_09", "part": 1, "sentence": "We went to the church.", "target": "the"},
+	{"id": "p1_10", "part": 1, "sentence": "We went to the church.", "target": "church"},
 ]
 
 ## Part 2 - exact client sequence. Every item carries the expected block index so the
@@ -111,11 +118,22 @@ const WORD_COLORS: Dictionary = {
 }
 
 static var suppress_navigation: bool = false
-## Timings are variables so the headless test and capture tools can shorten visual waits
-## without changing the production rhythm.
-static var follow_start_seconds: float = 0.36
-static var follow_highlight_seconds: float = 0.30
+## Timing is a variable so the headless test and capture tools can shorten the
+## wrong-answer flash without changing the production rhythm.
 static var wrong_flash_seconds: float = 0.55
+
+## The 3D Church backdrop is one permanent VillageWorld for the whole activity.
+## The learning panel and its header cover the left of the screen, so the Church
+## and the child are framed in the open right-hand window.
+const CHURCH_CAMERA_OFFSET: Vector3 = Vector3(10.0, 3.8, 22.0)
+const CHURCH_CAMERA_PITCH_DEGREES: float = -5.5
+const CHURCH_CAMERA_YAW_DEGREES: float = 50.0
+const CHURCH_AVATAR_OFFSET: Vector3 = Vector3(7.2, 0.0, 16.3)
+## Portrait keeps the church centred in a much narrower horizontal field.
+const CHURCH_CAMERA_OFFSET_PORTRAIT: Vector3 = Vector3(8.0, 3.4, 18.0)
+const CHURCH_CAMERA_PITCH_PORTRAIT: float = -3.0
+const CHURCH_CAMERA_YAW_PORTRAIT: float = 24.0
+const CHURCH_AVATAR_OFFSET_PORTRAIT: Vector3 = Vector3(6.0, 0.0, 10.0)
 
 var phase: String = "intro"
 var item_index: int = 0
@@ -128,8 +146,7 @@ var comprehension_score: int = 0
 var answered: bool = false
 var completed: bool = false
 var completion_recorded: bool = false
-var follow_ready: bool = false
-var follow_active: bool = false
+var church_ready: bool = false
 var last_audio_request: String = ""
 var last_audio_ok: bool = false
 var last_tapped: String = ""
@@ -143,21 +160,21 @@ var item_results: Array[Dictionary] = []
 var comprehension_results: Array[Dictionary] = []
 var missed: Array[String] = []
 
-var _follow_token: int = 0
 var _status_label: Label = null
 var _feedback_label: Label = null
 var _next_button: Button = null
 var _score_label: Label = null
 var _star_label: Label = null
 var _question_label: Label = null
-var _choice_buttons: Array[Button] = []
+var _word_tap_buttons: Array[Button] = []
 var _part2_buttons: Array[Button] = []
-var _follow_word_panels: Array[PanelContainer] = []
-var _follow_word_labels: Array[Label] = []
-var _blank_label: Label = null
-var _character_container: SubViewportContainer = null
-var _character_viewport: SubViewport = null
-var _character_avatar: Player3D = null
+var _church_scene: SubViewportContainer = null
+var _church_viewport: SubViewport = null
+var _church_world: Node3D = null
+var _church_camera: Camera3D = null
+var _church_avatar: Player3D = null
+var _church_idle_timer: Timer = null
+var _sky_fallback: ColorRect = null
 var layout_metrics: Dictionary = {}
 
 
@@ -171,7 +188,6 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	_follow_token += 1
 	WordTrailAudio.stop()
 
 
@@ -195,6 +211,15 @@ func _compact() -> bool:
 	return not _portrait() and _layout_size().y <= 600.0
 
 
+## Width of the learning panel. Zero means full width (portrait or very narrow);
+## otherwise the panel keeps the right side of the screen open for the 3D Church.
+func _panel_width() -> float:
+	var view: Vector2 = _layout_size()
+	if _portrait() or view.x < 700.0:
+		return 0.0
+	return view.x * 0.62
+
+
 func _lv(normal: float, compact: float, portrait: float) -> float:
 	if _portrait():
 		return portrait
@@ -206,11 +231,12 @@ func _lv(normal: float, compact: float, portrait: float) -> float:
 func _fs(desktop: int, mobile: int, portrait: int = 0) -> int:
 	var view: Vector2 = _layout_size()
 	var base: int = mobile if view.x < 1000.0 else desktop
+	# AGENTS.md section 6: no text in this activity renders below 20 px.
 	if _portrait():
-		return portrait if portrait > 0 else maxi(12, int(round(float(base) * 0.94)))
+		return maxi(20, portrait if portrait > 0 else int(round(float(base) * 0.94)))
 	if _compact():
-		return maxi(12, int(round(float(base) * 0.90)))
-	return base
+		return maxi(20, int(round(float(base) * 0.90)))
+	return maxi(20, base)
 
 
 func _init_results() -> void:
@@ -280,21 +306,27 @@ func _current_part() -> int:
 
 
 func _part_title() -> String:
+	if phase == "intro":
+		return "Introduction"
 	if phase == "comprehension":
 		return "Comprehension Questions"
 	if phase == "complete":
 		return "Activity Complete"
 	return ("Part 2 - Follow the Words" if _current_part() == 2
-		else "Part 1 - Listen and Tap the Correct Word")
+		else "Part 1 - Tap the Word in the Sentence")
 
 
 func _question_counter_text() -> String:
-	if completed:
-		return "20 / 20"
+	if phase == "comprehension":
+		return "Question %d of %d" % [comp_index + 1, COMPREHENSION_TOTAL]
+	if completed or phase == "complete":
+		return "Done"
 	return "Item %d of %d" % [clampi(item_index + 1, 1, TOTAL_ITEMS), TOTAL_ITEMS]
 
 
 func _score_text() -> String:
+	if phase == "comprehension":
+		return "Comprehension: %d / %d" % [comprehension_score, COMPREHENSION_TOTAL]
 	return "Score: %d / %d" % [score, TOTAL_ITEMS]
 
 
@@ -317,9 +349,13 @@ func _sentence_words(sentence: String) -> Array[String]:
 
 
 func _clear() -> void:
-	_follow_token += 1
 	WordTrailAudio.stop()
+	# The full-screen 3D Church background and its sky fallback are permanent
+	# children of this screen: they are never detached, rebuilt or freed here, so
+	# exactly one VillageWorld lives for the whole activity entry.
 	for child: Node in get_children():
+		if child == _church_scene or child == _sky_fallback:
+			continue
 		remove_child(child)
 		child.queue_free()
 	_status_label = null
@@ -328,14 +364,8 @@ func _clear() -> void:
 	_score_label = null
 	_star_label = null
 	_question_label = null
-	_choice_buttons.clear()
+	_word_tap_buttons.clear()
 	_part2_buttons.clear()
-	_follow_word_panels.clear()
-	_follow_word_labels.clear()
-	_blank_label = null
-	_character_container = null
-	_character_viewport = null
-	_character_avatar = null
 
 
 func _rebuild() -> void:
@@ -343,7 +373,8 @@ func _rebuild() -> void:
 		return
 	_clear()
 	UIKit.begin(_layout_size())
-	add_child_with_name(_build_backdrop(), "KindnessBackdrop")
+	_mount_church_background()
+	_apply_church_composition()
 
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.name = "PageScroll"
@@ -356,8 +387,11 @@ func _rebuild() -> void:
 	page.name = "Page"
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var side: float = clampf(UIKit.safe_inset(_layout_size().x, true), 10.0, 26.0)
-	var vert: float = clampf(UIKit.safe_inset(_layout_size().y, false), 4.0, 6.0)
+	# AGENTS.md section 6: critical UI stays out of the outer 5% of the viewport.
+	# Landscape Android notches and gesture zones are on the left/right edges, so
+	# the horizontal margin uses the measured safe area instead of a fixed 26 px.
+	var side: float = clampf(UIKit.safe_inset(_layout_size().x, true), 10.0, 80.0)
+	var vert: float = clampf(UIKit.safe_inset(_layout_size().y, false), 4.0, 4.0)
 	page.add_theme_constant_override("margin_left", int(round(UIKit.px(side))))
 	page.add_theme_constant_override("margin_right", int(round(UIKit.px(side))))
 	page.add_theme_constant_override("margin_top", int(round(UIKit.px(vert))))
@@ -385,59 +419,34 @@ func add_child_with_name(node: Node, node_name: String) -> void:
 	add_child(node)
 
 
+## The 3D background is mounted once and stays mounted for every phase. Later
+## page children are added after it, so the UI always draws on top.
+func _mount_church_background() -> void:
+	if _sky_fallback == null or not is_instance_valid(_sky_fallback):
+		_sky_fallback = ColorRect.new()
+		_sky_fallback.name = "SkyFallback"
+		_sky_fallback.color = Color(0.66, 0.86, 0.99)
+		_sky_fallback.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_sky_fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_sky_fallback)
+	var scene: SubViewportContainer = _ensure_church_scene()
+	if scene != null and scene.get_parent() == null:
+		add_child(scene)
+
+
 # -----------------------------------------------------------------------------
-# Backdrop, header and intro
+# Header and intro
 # -----------------------------------------------------------------------------
-
-func _build_backdrop() -> Control:
-	var root: Control = Backdrop.new()
-	root.name = "ChurchKindnessBackdrop"
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var glow: ColorRect = ColorRect.new()
-	glow.name = "SunWash"
-	glow.color = Color(1.0, 0.97, 0.78, 0.20)
-	glow.set_anchors_preset(Control.PRESET_FULL_RECT)
-	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(glow)
-
-	var church: TextureRect = TextureRect.new()
-	church.name = "ChurchArt"
-	church.texture = CHURCH_TEX
-	church.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	church.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	church.modulate = Color(1.0, 1.0, 1.0, 0.18)
-	church.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	church.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	var art_size: float = UIKit.px(220.0 if not _portrait() else 150.0)
-	church.offset_left = -art_size - UIKit.px(10.0)
-	church.offset_top = -art_size - UIKit.px(6.0)
-	church.offset_right = -UIKit.px(6.0)
-	church.offset_bottom = -UIKit.px(4.0)
-	root.add_child(church)
-
-	_add_foliage(root, Control.PRESET_TOP_LEFT, Vector2(UIKit.px(10.0), UIKit.px(8.0)), 0.52)
-	_add_foliage(root, Control.PRESET_TOP_RIGHT, Vector2(-UIKit.px(78.0), UIKit.px(8.0)), 0.44)
-	_add_foliage(root, Control.PRESET_BOTTOM_LEFT, Vector2(UIKit.px(8.0), -UIKit.px(78.0)), 0.38)
-	return root
-
-
-func _add_foliage(root: Control, preset: int, position: Vector2, alpha: float) -> void:
-	var leaf: TextureRect = ArtLibrary.sprite(ArtLibrary.UI_FOLIAGE,
-		Vector2(UIKit.px(68.0), UIKit.px(68.0)))
-	leaf.name = "Foliage_%s" % str(preset)
-	leaf.modulate = Color(1.0, 1.0, 1.0, alpha)
-	leaf.set_anchors_preset(preset)
-	leaf.position = position
-	leaf.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(leaf)
 
 
 func _build_header() -> Control:
 	var board: PanelContainer = PanelContainer.new()
 	board.name = "HeaderSign"
-	board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# The sign sits over the learning column, leaving the 3D Church window on the
+	# right open from the very top of the screen.
+	board.size_flags_horizontal = (Control.SIZE_EXPAND_FILL if _panel_width() <= 0.0
+		else Control.SIZE_SHRINK_BEGIN)
+	board.custom_minimum_size = Vector2(_panel_width(), 0.0)
 	board.add_theme_stylebox_override("panel", WQStyles.wooden_sign_compact())
 
 	var row: HBoxContainer = HBoxContainer.new()
@@ -445,15 +454,12 @@ func _build_header() -> Control:
 	row.add_theme_constant_override("separation", int(round(UIKit.px(8.0))))
 	board.add_child(row)
 
-	var home: Button = _pill_button("HOME", false, Vector2(84.0, 42.0))
-	home.name = "HomeButton"
-	home.icon = ArtLibrary.UI_ICON_HOME
-	home.add_theme_constant_override("icon_max_width", int(round(UIKit.px(18.0))))
-	home.add_theme_constant_override("h_separation", int(round(UIKit.px(4.0))))
-	home.add_theme_font_size_override("font_size", _fs(13, 11, 11))
-	home.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	home.pressed.connect(_on_back_pressed)
-	row.add_child(home)
+	var back: Button = _pill_button("BACK", false, Vector2(110.0, 88.0))
+	back.name = "BackButton"
+	back.add_theme_font_size_override("font_size", _fs(28, 22, 22))
+	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	back.pressed.connect(_on_back_pressed)
+	row.add_child(back)
 
 	var titles: VBoxContainer = VBoxContainer.new()
 	titles.name = "HeaderTitles"
@@ -462,61 +468,69 @@ func _build_header() -> Control:
 	titles.add_theme_constant_override("separation", 0)
 	row.add_child(titles)
 
-	var dest: Label = UIKit.display_label(DESTINATION_TEXT, 13, Color(1.0, 0.86, 0.48))
+	var dest: Label = UIKit.display_label(DESTINATION_TEXT, 20, Color(1.0, 0.86, 0.48))
 	dest.name = "DestinationLabel"
 	dest.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dest.add_theme_font_size_override("font_size", _fs(13, 12, 12))
+	dest.add_theme_font_size_override("font_size", _fs(24, 20, 20))
 	dest.add_theme_color_override("font_outline_color", WQColors.WOOD_DARK)
 	dest.add_theme_constant_override("outline_size", 2)
 	titles.add_child(dest)
 
-	var title: Label = UIKit.display_label(TITLE_TEXT.to_upper(), 28, Color(1.0, 0.97, 0.86))
+	var title: Label = UIKit.display_label(TITLE_TEXT.to_upper(), 34, Color(1.0, 0.97, 0.86))
 	title.name = "TitleLabel"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.add_theme_font_size_override("font_size", _fs(26, 18, 20))
+	title.add_theme_font_size_override("font_size", _fs(36, 26, 28))
 	title.add_theme_color_override("font_outline_color", WQColors.WOOD_DARK)
 	title.add_theme_constant_override("outline_size", 3)
+	title.add_theme_constant_override("line_spacing", 0)
 	titles.add_child(title)
 
-	var part: Label = UIKit.display_label(_part_title(), 13,
+	var part: Label = UIKit.display_label(_part_title(), 22,
 		Color(0.98, 0.93, 0.78))
 	part.name = "PartLabel"
 	part.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	part.add_theme_font_size_override("font_size", _fs(13, 12, 12))
+	part.add_theme_font_size_override("font_size", _fs(24, 20, 20))
 	part.add_theme_color_override("font_outline_color", WQColors.WOOD_DARK)
 	part.add_theme_constant_override("outline_size", 2)
 	titles.add_child(part)
 
-	var stats: VBoxContainer = VBoxContainer.new()
-	stats.name = "StatsColumn"
-	stats.custom_minimum_size = Vector2(UIKit.px(_lv(132.0, 118.0, 118.0)), 0.0)
-	stats.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(stats)
+	# The intro has nothing scored yet and the completion card repeats every
+	# result, so both phases keep the sign clean. Comprehension reports its own
+	# question progress instead of the 20-item counter.
+	if phase in ["part1", "part2", "comprehension"]:
+		var stats: VBoxContainer = VBoxContainer.new()
+		stats.name = "StatsColumn"
+		stats.custom_minimum_size = Vector2(UIKit.px(_lv(208.0, 172.0, 172.0)), 0.0)
+		stats.alignment = BoxContainer.ALIGNMENT_CENTER
+		stats.add_theme_constant_override("separation", int(round(UIKit.px(2.0))))
+		row.add_child(stats)
 
-	_question_label = UIKit.display_label(_question_counter_text(), 15, Color(1.0, 0.96, 0.82))
-	_question_label.name = "QuestionCounter"
-	_question_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_question_label.add_theme_font_size_override("font_size", _fs(15, 13, 13))
-	_question_label.add_theme_color_override("font_outline_color", WQColors.WOOD_DARK)
-	_question_label.add_theme_constant_override("outline_size", 2)
-	stats.add_child(_question_label)
+		_question_label = UIKit.display_label(_question_counter_text(), 20,
+			Color(1.0, 0.96, 0.82))
+		_question_label.name = "QuestionCounter"
+		_question_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_question_label.add_theme_font_size_override("font_size", _fs(22, 20, 20))
+		_question_label.add_theme_color_override("font_outline_color", WQColors.WOOD_DARK)
+		_question_label.add_theme_constant_override("outline_size", 2)
+		stats.add_child(_question_label)
 
-	_score_label = UIKit.display_label(_score_text(), 14, Color(0.92, 1.0, 0.84))
-	_score_label.name = "ScoreLabel"
-	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_score_label.add_theme_font_size_override("font_size", _fs(14, 12, 12))
-	_score_label.add_theme_color_override("font_outline_color", WQColors.WOOD_DARK)
-	_score_label.add_theme_constant_override("outline_size", 2)
-	stats.add_child(_score_label)
+		_score_label = UIKit.display_label(_score_text(), 20, Color(0.92, 1.0, 0.84))
+		_score_label.name = "ScoreLabel"
+		_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_score_label.add_theme_font_size_override("font_size", _fs(22, 20, 20))
+		_score_label.add_theme_color_override("font_outline_color", WQColors.WOOD_DARK)
+		_score_label.add_theme_constant_override("outline_size", 2)
+		stats.add_child(_score_label)
 
-	_star_label = UIKit.display_label(_star_text(), 14, Color(1.0, 0.90, 0.40))
-	_star_label.name = "StarLabel"
-	_star_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_star_label.add_theme_font_size_override("font_size", _fs(14, 12, 12))
-	_star_label.add_theme_color_override("font_outline_color", WQColors.WOOD_DARK)
-	_star_label.add_theme_constant_override("outline_size", 2)
-	stats.add_child(_star_label)
+		if phase in ["part1", "part2"]:
+			_star_label = UIKit.display_label(_star_text(), 20, Color(1.0, 0.90, 0.40))
+			_star_label.name = "StarLabel"
+			_star_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			_star_label.add_theme_font_size_override("font_size", _fs(22, 20, 20))
+			_star_label.add_theme_color_override("font_outline_color", WQColors.WOOD_DARK)
+			_star_label.add_theme_constant_override("outline_size", 2)
+			stats.add_child(_star_label)
 	return board
 
 
@@ -529,21 +543,25 @@ func _build_main_panel() -> Control:
 func _build_intro() -> Control:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.name = "IntroPanel"
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.size_flags_horizontal = (Control.SIZE_EXPAND_FILL if _panel_width() <= 0.0
+		else Control.SIZE_SHRINK_BEGIN)
+	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	panel.custom_minimum_size = Vector2(_panel_width(), 0.0)
 	panel.add_theme_stylebox_override("panel", WQStyles.card_elevated())
 
 	var column: VBoxContainer = VBoxContainer.new()
 	column.name = "IntroColumn"
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", int(round(UIKit.px(_lv(8.0, 4.0, 5.0)))))
+	column.add_theme_constant_override("separation", int(round(UIKit.px(_lv(3.0, 2.0, 3.0)))))
 	panel.add_child(column)
 
-	# Phase A layout: prominent scene (3D guide + church garden + sentence preview)
-	# beside a dedicated 6-step instructions panel, then a prominent target-words
-	# board and a large START ACTIVITY button.
-	var top: BoxContainer = (VBoxContainer.new() if _portrait() else HBoxContainer.new())
+	# Sentence and target words first (full panel width), then the discussion
+	# beside the six short steps, then START.
+	column.add_child(_build_intro_sentence_row())
+	column.add_child(_build_intro_target_words_board())
+
+	var top: BoxContainer = (VBoxContainer.new() if _portrait()
+		else HBoxContainer.new())
 	top.name = "IntroTop"
 	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_theme_constant_override("separation", int(round(UIKit.px(_lv(10.0, 6.0, 6.0)))))
@@ -552,31 +570,47 @@ func _build_intro() -> Control:
 	top.add_child(_build_intro_story())
 	top.add_child(_build_intro_instructions())
 
-	var footer: BoxContainer = (VBoxContainer.new() if _portrait() else HBoxContainer.new())
-	footer.name = "IntroFooterRow"
-	footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	footer.alignment = BoxContainer.ALIGNMENT_CENTER
-	footer.add_theme_constant_override("separation", int(round(UIKit.px(8.0))))
-	column.add_child(footer)
-
-	footer.add_child(_build_intro_target_words_board())
-
 	var start: Button = _pill_button("START ACTIVITY", true,
-		Vector2(_lv(260.0, 200.0, 240.0), _lv(58.0, 48.0, 52.0)))
+		Vector2(_lv(280.0, 210.0, 250.0), _lv(90.0, 64.0, 72.0)))
 	start.name = "StartButton"
-	start.add_theme_font_size_override("font_size", _fs(22, 18, 20))
+	start.add_theme_font_size_override("font_size", _fs(30, 22, 24))
 	start.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	start.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	start.pressed.connect(_on_start_pressed)
-	footer.add_child(start)
+	column.add_child(start)
 	return panel
 
 
+## The sentence appears exactly once, with LISTEN beside it.
+func _build_intro_sentence_row() -> Control:
+	var row: BoxContainer = (VBoxContainer.new() if _portrait()
+		else HBoxContainer.new())
+	row.name = "IntroSentenceRow"
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", int(round(UIKit.px(6.0))))
+
+	var sentence_card: PanelContainer = _sentence_card("They went to the church.",
+		"IntroSentence", _fs(38, 28, 30))
+	sentence_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(sentence_card)
+
+	var listen: Button = _pill_button("LISTEN", false, Vector2(150.0, 90.0))
+	listen.name = "IntroListenButton"
+	listen.icon = ArtLibrary.UI_ACTIVITY_SOUND
+	listen.add_theme_constant_override("icon_max_width", int(round(UIKit.px(28.0))))
+	listen.add_theme_font_size_override("font_size", _fs(28, 20, 22))
+	listen.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	listen.pressed.connect(_on_intro_listen_pressed)
+	row.add_child(listen)
+	return row
+
+
+## Compact discussion only: who / where / what the two key words mean / remember.
 func _build_intro_story() -> Control:
 	var story: PanelContainer = PanelContainer.new()
 	story.name = "StoryPanel"
 	story.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	story.size_flags_stretch_ratio = 1.15
+	story.size_flags_stretch_ratio = 1.2
 	var box: StyleBoxFlat = WQStyles.card_soft()
 	box.bg_color = Color(0.94, 0.99, 0.92, 0.98)
 	box.border_color = Color(0.58, 0.78, 0.50)
@@ -590,86 +624,21 @@ func _build_intro_story() -> Control:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.name = "StoryColumn"
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", int(round(UIKit.px(_lv(6.0, 3.0, 4.0)))))
+	column.add_theme_constant_override("separation", int(round(UIKit.px(_lv(5.0, 3.0, 4.0)))))
 	story.add_child(column)
 
-	column.add_child(_group_caption("CHURCH GARDEN", WQColors.GREEN_DEEP,
-		"StoryCaption"))
+	for qi: int in DISCUSSION_ANSWERS.size():
+		var prompt: String = "WHO?" if qi == 0 else "WHERE?"
+		var qa: Label = _body("%s  %s" % [prompt, DISCUSSION_ANSWERS[qi]],
+			26, WQColors.WOOD_DARK, "DiscussionQA%d" % (qi + 1), true)
+		column.add_child(qa)
 
-	var hero: BoxContainer = (HBoxContainer.new() if not _portrait() or _layout_size().x >= 520.0 else VBoxContainer.new())
-	hero.name = "IntroHero"
-	hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hero.add_theme_constant_override("separation", int(round(UIKit.px(_lv(10.0, 6.0, 6.0)))))
-	column.add_child(hero)
+	var meanings: Label = _body("they = people  â€¢  went = action", 26, WQColors.GREEN_DEEP,
+		"WordMeaningsText", true)
+	column.add_child(meanings)
 
-	var avatar_col: VBoxContainer = VBoxContainer.new()
-	avatar_col.name = "IntroAvatarColumn"
-	avatar_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	avatar_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hero.add_child(avatar_col)
-	_character_container = _create_character_display()
-	avatar_col.add_child(_character_container)
-
-	if not _compact():
-		var bubble: PanelContainer = PanelContainer.new()
-		bubble.name = "GuideBubble"
-		var bubble_box: StyleBoxFlat = WQStyles.card_soft()
-		bubble_box.bg_color = Color(1.0, 0.99, 0.92, 0.98)
-		bubble_box.content_margin_left = UIKit.px(8.0)
-		bubble_box.content_margin_right = UIKit.px(8.0)
-		bubble_box.content_margin_top = UIKit.px(4.0)
-		bubble_box.content_margin_bottom = UIKit.px(4.0)
-		bubble.add_theme_stylebox_override("panel", bubble_box)
-		avatar_col.add_child(bubble)
-		var bubble_label: Label = UIKit.body_medium_label("Let's read these\nwords together!", 12, true, true)
-		bubble_label.name = "GuideBubbleText"
-		bubble_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		bubble_label.add_theme_font_size_override("font_size", _fs(12, 11, 11))
-		bubble_label.add_theme_color_override("font_color", WQColors.INK_SOFT)
-		bubble_label.add_theme_constant_override("outline_size", 0)
-		bubble.add_child(bubble_label)
-
-	var details: VBoxContainer = VBoxContainer.new()
-	details.name = "IntroDetails"
-	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	details.add_theme_constant_override("separation", int(round(UIKit.px(6.0))))
-	hero.add_child(details)
-
-	var discussion: Label = _body(DISCUSSION_TEXT, 15, WQColors.INK, "DiscussionText", true)
-	discussion.add_theme_font_size_override("font_size", _fs(15, 13, 13))
-	details.add_child(discussion)
-
-	var sentence_card: PanelContainer = _sentence_card("They went to the church.",
-		"IntroSentence", _fs(28, 22, 22))
-	details.add_child(sentence_card)
-
-	var listen: Button = _pill_button("LISTEN", false, Vector2(132.0, 44.0))
-	listen.name = "IntroListenButton"
-	listen.icon = ArtLibrary.UI_ACTIVITY_SOUND
-	listen.add_theme_constant_override("icon_max_width", int(round(UIKit.px(20.0))))
-	listen.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	listen.pressed.connect(_on_intro_listen_pressed)
-	details.add_child(listen)
-
-	var art: TextureRect = TextureRect.new()
-	art.name = "IntroChurchArt"
-	art.texture = CHURCH_TEX
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	art.custom_minimum_size = Vector2(UIKit.px(_lv(170.0, 110.0, 120.0)),
-		UIKit.px(_lv(140.0, 90.0, 96.0)))
-	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if _portrait() else Control.SIZE_EXPAND_FILL
-	art.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if _portrait():
-		# Keep the church art visible but compact in portrait to protect START visibility.
-		if _layout_size().y <= 820.0:
-			art.custom_minimum_size = Vector2(UIKit.px(96.0), UIKit.px(76.0))
-		else:
-			art.custom_minimum_size = Vector2(UIKit.px(120.0), UIKit.px(96.0))
-		column.add_child(art)
-	else:
-		hero.add_child(art)
+	var respect: Label = _body(RESPECT_TEXT, 26, WQColors.CORAL_EDGE, "RespectText", true)
+	column.add_child(respect)
 	return story
 
 
@@ -689,16 +658,13 @@ func _build_intro_instructions() -> Control:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.name = "InstructionsColumn"
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", int(round(UIKit.px(_lv(6.0, 4.0, 4.0)))))
+	column.add_theme_constant_override("separation", int(round(UIKit.px(_lv(4.0, 2.0, 3.0)))))
 	panel.add_child(column)
-
-	column.add_child(_group_caption("HOW TO PLAY", WQColors.GREEN_DEEP,
-		"InstructionsCaption"))
 
 	var rows: VBoxContainer = VBoxContainer.new()
 	rows.name = "InstructionRows"
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rows.add_theme_constant_override("separation", int(round(UIKit.px(_lv(6.0, 4.0, 4.0)))))
+	rows.add_theme_constant_override("separation", int(round(UIKit.px(_lv(3.0, 2.0, 2.0)))))
 	column.add_child(rows)
 
 	for i: int in INSTRUCTIONS.size():
@@ -714,13 +680,13 @@ func _build_instruction_row(number: int, text: String) -> Control:
 
 	var badge: PanelContainer = PanelContainer.new()
 	badge.name = "NumberBadge%d" % number
-	badge.custom_minimum_size = Vector2(UIKit.px(_lv(30.0, 24.0, 26.0)), UIKit.px(_lv(30.0, 24.0, 26.0)))
+	badge.custom_minimum_size = Vector2(UIKit.px(_lv(28.0, 24.0, 26.0)), UIKit.px(_lv(28.0, 24.0, 26.0)))
 	badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var badge_box: StyleBoxFlat = StyleBoxFlat.new()
 	badge_box.bg_color = Color(0.40, 0.63, 0.30, 1.0)
 	badge_box.border_color = Color(0.24, 0.40, 0.18, 1.0)
 	badge_box.set_border_width_all(2)
-	badge_box.set_corner_radius_all(int(round(UIKit.px(_lv(15.0, 12.0, 13.0)))))
+	badge_box.set_corner_radius_all(int(round(UIKit.px(_lv(14.0, 12.0, 13.0)))))
 	badge_box.content_margin_left = 0.0
 	badge_box.content_margin_right = 0.0
 	badge_box.content_margin_top = 0.0
@@ -728,21 +694,21 @@ func _build_instruction_row(number: int, text: String) -> Control:
 	badge.add_theme_stylebox_override("panel", badge_box)
 	row.add_child(badge)
 
-	var number_label: Label = UIKit.display_label(str(number), 14, Color(1.0, 0.98, 0.92))
+	var number_label: Label = UIKit.display_label(str(number), 22, Color(1.0, 0.98, 0.92))
 	number_label.name = "NumberLabel%d" % number
 	number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	number_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	number_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	number_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	number_label.add_theme_font_size_override("font_size", _fs(14, 11, 11))
+	number_label.add_theme_font_size_override("font_size", _fs(22, 20, 20))
 	number_label.add_theme_constant_override("outline_size", 0)
 	badge.add_child(number_label)
 
-	var label: Label = UIKit.body_medium_label(text, 14, true, true)
+	var label: Label = UIKit.body_medium_label(text, 20, true, true)
 	label.name = "InstructionLabel%d" % number
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", _fs(14, 11, 12))
+	label.add_theme_font_size_override("font_size", _fs(26, 20, 22))
 	label.add_theme_color_override("font_color", WQColors.INK)
 	label.add_theme_constant_override("outline_size", 0)
 	row.add_child(label)
@@ -759,49 +725,43 @@ func _build_intro_target_words_board() -> Control:
 	box.set_border_width_all(2)
 	box.content_margin_left = UIKit.px(_lv(10.0, 8.0, 8.0))
 	box.content_margin_right = UIKit.px(_lv(10.0, 8.0, 8.0))
-	box.content_margin_top = UIKit.px(_lv(6.0, 4.0, 4.0))
-	box.content_margin_bottom = UIKit.px(_lv(6.0, 4.0, 4.0))
+	box.content_margin_top = UIKit.px(2.0)
+	box.content_margin_bottom = UIKit.px(2.0)
 	panel.add_theme_stylebox_override("panel", box)
 
-	var row: BoxContainer = (VBoxContainer.new() if _portrait() else HBoxContainer.new())
-	row.name = "TargetWordsBoardRow"
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", int(round(UIKit.px(10.0))))
-	panel.add_child(row)
+	var cards: HFlowContainer = HFlowContainer.new()
+	cards.name = "TargetWordsBoardCards"
+	cards.alignment = FlowContainer.ALIGNMENT_CENTER
+	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cards.add_theme_constant_override("h_separation", int(round(UIKit.px(6.0))))
+	cards.add_theme_constant_override("v_separation", int(round(UIKit.px(4.0))))
+	panel.add_child(cards)
 
-	var title: Label = UIKit.display_label("TARGET WORDS", 16, WQColors.GREEN_DEEP)
+	var title: Label = UIKit.display_label("TARGET WORDS:", 22, WQColors.GREEN_DEEP)
 	title.name = "TargetWordsCaption"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", _fs(16, 14, 14))
-	title.add_theme_constant_override("outline_size", 0)
 	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(title)
-
-	var cards: HBoxContainer = HBoxContainer.new()
-	cards.name = "TargetWordsBoardCards"
-	cards.alignment = BoxContainer.ALIGNMENT_CENTER
-	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cards.add_theme_constant_override("separation", int(round(UIKit.px(8.0))))
-	row.add_child(cards)
+	title.add_theme_font_size_override("font_size", _fs(22, 20, 20))
+	title.add_theme_constant_override("outline_size", 0)
+	cards.add_child(title)
 
 	for word: String in TARGET_WORDS:
 		var card: PanelContainer = PanelContainer.new()
 		card.name = "TargetWordBoard_%s" % word
-		card.custom_minimum_size = Vector2(maxf(UIKit.px(_lv(100.0, 76.0, 64.0)), 52.0),
-			maxf(UIKit.px(_lv(50.0, 42.0, 40.0)), 38.0))
+		card.custom_minimum_size = Vector2(maxf(UIKit.px(_lv(96.0, 76.0, 64.0)), 52.0),
+			maxf(UIKit.px(_lv(40.0, 36.0, 34.0)), 36.0))
 		var cbox: StyleBoxFlat = WQStyles.card_soft()
 		cbox.bg_color = WORD_COLORS.get(word, WQColors.CREAM)
 		cbox.border_color = Color(0.56, 0.44, 0.24)
 		cbox.set_border_width_all(2)
 		cbox.set_corner_radius_all(10)
 		card.add_theme_stylebox_override("panel", cbox)
-		var label: Label = UIKit.display_label(word.to_upper(), 22, WQColors.INK)
+		var label: Label = UIKit.display_label(word, 28, WQColors.INK)
 		label.name = "TargetWordBoardLabel_%s" % word
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("font_size", _fs(24, 20, 18))
+		label.add_theme_font_size_override("font_size", _fs(28, 22, 22))
 		label.add_theme_constant_override("outline_size", 0)
 		card.add_child(label)
 		cards.add_child(card)
@@ -821,151 +781,29 @@ func _on_start_pressed() -> void:
 	phase = "part1"
 	item_index = 0
 	answered = false
-	follow_ready = false
 	_rebuild()
 
 
 func _build_play_panel() -> Control:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.name = "MainPanel"
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_horizontal = (Control.SIZE_EXPAND_FILL if _panel_width() <= 0.0
+		else Control.SIZE_SHRINK_BEGIN)
+	panel.custom_minimum_size = Vector2(_panel_width(), 0.0)
 	panel.add_theme_stylebox_override("panel", WQStyles.card_elevated())
 
 	var column: VBoxContainer = VBoxContainer.new()
 	column.name = "PlayColumn"
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", int(round(UIKit.px(_lv(4.0, 3.0, 3.0)))))
+	column.add_theme_constant_override("separation", int(round(UIKit.px(_lv(6.0, 4.0, 4.0)))))
 	panel.add_child(column)
 
 	var item: Dictionary = _current_item()
 	if item.is_empty():
 		return panel
 
-	# Middle: church scene (left) + main sentence work (right), reference-style.
-	var middle: BoxContainer = (VBoxContainer.new() if _portrait() else HBoxContainer.new())
-	middle.name = "PlayMiddle"
-	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	middle.add_theme_constant_override("separation", int(round(UIKit.px(10.0))))
-	column.add_child(middle)
-
-	middle.add_child(_build_scene_panel())
-	middle.add_child(_build_work_panel(item))
-
-	# Dedicated Follow and Read strip for Part 1. Part 2's sentence board already
-	# provides the tappable word blocks, so repeating the strip there would only
-	# duplicate the same controls.
-	if _current_part() == 1:
-		column.add_child(_build_follow_read_strip(item))
-
-	# Compact footer: target words and progress share one small strip so the
-	# current task keeps the vertical space. Comprehension-only content lives in
-	# its own phase instead of competing with the sentence activity.
-	column.add_child(_build_progress(_current_part() == 1))
-	return panel
-
-
-func _build_scene_panel() -> Control:
-	var panel: PanelContainer = PanelContainer.new()
-	panel.name = "ScenePanel"
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.size_flags_stretch_ratio = 1.0
-	panel.custom_minimum_size = Vector2(UIKit.px(_lv(340.0, 280.0, 0.0)),
-		UIKit.px(_lv(300.0, 220.0, 210.0)))
-	var box: StyleBoxFlat = WQStyles.card_soft()
-	box.bg_color = Color(1.0, 0.98, 0.88, 1.0)
-	box.border_color = Color(0.55, 0.73, 0.42)
-	box.set_border_width_all(3)
-	box.set_corner_radius_all(int(round(UIKit.px(16.0))))
-	box.content_margin_left = UIKit.px(4.0)
-	box.content_margin_right = UIKit.px(4.0)
-	box.content_margin_top = UIKit.px(4.0)
-	box.content_margin_bottom = UIKit.px(4.0)
-	panel.add_theme_stylebox_override("panel", box)
-
-	var layer: Control = Control.new()
-	layer.name = "SceneLayer"
-	layer.clip_contents = true
-	layer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	layer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_child(layer)
-
-	var garden: GardenScene = GardenScene.new()
-	garden.name = "GardenArt"
-	garden.set_anchors_preset(Control.PRESET_FULL_RECT)
-	garden.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(garden)
-
-	var plaque: PanelContainer = PanelContainer.new()
-	plaque.name = "SceneTitlePlaque"
-	plaque.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	plaque.offset_left = -UIKit.px(88.0)
-	plaque.offset_right = UIKit.px(88.0)
-	plaque.offset_top = UIKit.px(6.0)
-	plaque.offset_bottom = UIKit.px(34.0)
-	var plaque_box: StyleBoxFlat = WQStyles.wooden()
-	plaque_box.content_margin_left = UIKit.px(10.0)
-	plaque_box.content_margin_right = UIKit.px(10.0)
-	plaque_box.content_margin_top = UIKit.px(2.0)
-	plaque_box.content_margin_bottom = UIKit.px(2.0)
-	plaque.add_theme_stylebox_override("panel", plaque_box)
-	layer.add_child(plaque)
-	var title: Label = UIKit.display_label("CHURCH GARDEN", 14, Color(1.0, 0.96, 0.84))
-	title.name = "SceneTitle"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", _fs(14, 12, 12))
-	title.add_theme_color_override("font_outline_color", WQColors.WOOD_DARK)
-	title.add_theme_constant_override("outline_size", 2)
-	plaque.add_child(title)
-
-	var art: TextureRect = TextureRect.new()
-	art.name = "PlayChurchArt"
-	art.texture = CHURCH_TEX
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	art.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	art.offset_left = -UIKit.px(_lv(210.0, 170.0, 180.0))
-	art.offset_right = -UIKit.px(6.0)
-	art.offset_top = -UIKit.px(_lv(105.0, 85.0, 90.0))
-	art.offset_bottom = UIKit.px(_lv(55.0, 45.0, 50.0))
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(art)
-
-	_character_container = _create_character_display()
-	_character_container.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	var av_size: Vector2 = _character_container.custom_minimum_size
-	_character_container.offset_left = UIKit.px(8.0)
-	_character_container.offset_right = UIKit.px(8.0) + av_size.x
-	_character_container.offset_top = -av_size.y - UIKit.px(6.0)
-	_character_container.offset_bottom = -UIKit.px(6.0)
-	layer.add_child(_character_container)
-
-	var bubble: PanelContainer = PanelContainer.new()
-	bubble.name = "GuideBubble"
-	bubble.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	bubble.offset_left = -UIKit.px(_lv(150.0, 124.0, 130.0))
-	bubble.offset_right = -UIKit.px(8.0)
-	bubble.offset_top = -UIKit.px(_lv(54.0, 46.0, 48.0))
-	bubble.offset_bottom = -UIKit.px(8.0)
-	var bubble_box: StyleBoxFlat = WQStyles.card_soft()
-	bubble_box.bg_color = Color(1.0, 0.99, 0.92, 0.98)
-	bubble_box.border_color = Color(0.72, 0.56, 0.30)
-	bubble_box.set_border_width_all(2)
-	bubble_box.set_corner_radius_all(int(round(UIKit.px(12.0))))
-	bubble_box.content_margin_left = UIKit.px(6.0)
-	bubble_box.content_margin_right = UIKit.px(6.0)
-	bubble_box.content_margin_top = UIKit.px(3.0)
-	bubble_box.content_margin_bottom = UIKit.px(3.0)
-	bubble.add_theme_stylebox_override("panel", bubble_box)
-	layer.add_child(bubble)
-	var bubble_label: Label = UIKit.body_medium_label("Let's read these\nwords together!", 11, true, true)
-	bubble_label.name = "GuideBubbleText"
-	bubble_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bubble_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	bubble_label.add_theme_font_size_override("font_size", _fs(11, 10, 10))
-	bubble_label.add_theme_color_override("font_color", WQColors.INK_SOFT)
-	bubble_label.add_theme_constant_override("outline_size", 0)
-	bubble.add_child(bubble_label)
+	column.add_child(_build_work_panel(item))
+	column.add_child(_build_progress())
 	return panel
 
 
@@ -982,7 +820,6 @@ func _build_work_panel(item: Dictionary) -> Control:
 	else:
 		work.add_child(_build_part1_sentence_board(item))
 		work.add_child(_build_request_panel(item))
-		work.add_child(_build_choices(item))
 
 	work.add_child(_build_controls())
 	work.add_child(_build_feedback_row())
@@ -990,7 +827,6 @@ func _build_work_panel(item: Dictionary) -> Control:
 
 
 func _build_part1_sentence_board(item: Dictionary) -> Control:
-	var narrow: bool = (_layout_size().x >= 200.0 and _layout_size().x < 430.0)
 	var board: PanelContainer = PanelContainer.new()
 	board.name = "SentenceBoard"
 	board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1000,182 +836,57 @@ func _build_part1_sentence_board(item: Dictionary) -> Control:
 	box.border_color = Color(0.72, 0.54, 0.26)
 	box.set_border_width_all(3)
 	box.set_corner_radius_all(int(round(UIKit.px(14.0))))
-	box.content_margin_left = UIKit.px(6.0 if narrow else 12.0)
-	box.content_margin_right = UIKit.px(6.0 if narrow else 12.0)
-	box.content_margin_top = UIKit.px(4.0 if narrow else 8.0)
-	box.content_margin_bottom = UIKit.px(4.0 if narrow else 8.0)
+	box.content_margin_left = UIKit.px(8.0)
+	box.content_margin_right = UIKit.px(8.0)
+	box.content_margin_top = UIKit.px(6.0)
+	box.content_margin_bottom = UIKit.px(6.0)
 	board.add_theme_stylebox_override("panel", box)
 
 	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", int(round(UIKit.px(_lv(4.0, 2.0, 2.0)))))
-	board.add_child(column)
-	column.add_child(_banner_caption("MISSING-WORD SENTENCE",
-		Color(0.62, 0.45, 0.24), Color(1.0, 0.96, 0.84), "SentenceCaption"))
-
-	var row: Container
-	if narrow:
-		var flow: HFlowContainer = HFlowContainer.new()
-		flow.alignment = FlowContainer.ALIGNMENT_CENTER
-		flow.add_theme_constant_override("h_separation", int(round(UIKit.px(4.0))))
-		flow.add_theme_constant_override("v_separation", int(round(UIKit.px(2.0))))
-		row = flow
-	else:
-		var h: HBoxContainer = HBoxContainer.new()
-		h.alignment = BoxContainer.ALIGNMENT_CENTER
-		h.add_theme_constant_override("separation", int(round(UIKit.px(6.0))))
-		row = h
-	row.name = "SentenceWords"
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_child(row)
-
-	var words: Array[String] = _sentence_words(str(item.get("sentence", "")))
-	var target: String = _normalise(str(item.get("target", "")))
-	var shown: bool = false
-	for i: int in words.size():
-		var is_target: bool = _normalise(words[i]) == target and not shown
-		if is_target:
-			shown = true
-			var blank: PanelContainer = PanelContainer.new()
-			blank.name = "MissingWordBlank"
-			blank.custom_minimum_size = Vector2(maxf(UIKit.px(_lv(156.0, 124.0, 100.0) if not narrow else 64.0), 56.0),
-				maxf(UIKit.px(_lv(62.0, 52.0, 48.0) if not narrow else 40.0), 40.0))
-			var blank_box: StyleBoxFlat = WQStyles.card_soft()
-			blank_box.bg_color = Color(1.0, 0.94, 0.72, 1.0)
-			blank_box.border_color = Color(0.78, 0.54, 0.16)
-			blank_box.set_border_width_all(4)
-			blank_box.set_corner_radius_all(int(round(UIKit.px(14.0))))
-			blank.add_theme_stylebox_override("panel", blank_box)
-			_blank_label = UIKit.display_label("_____", 28, WQColors.WOOD_DARK)
-			_blank_label.name = "BlankWordLabel"
-			_blank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_blank_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			_blank_label.add_theme_font_size_override("font_size", _fs(28, 22, 18) if not narrow else _fs(18, 16, 16))
-			_blank_label.add_theme_constant_override("outline_size", 0)
-			blank.add_child(_blank_label)
-			row.add_child(blank)
-		else:
-			var label: Label = UIKit.display_label(words[i], 30, WQColors.INK)
-			label.name = "SentenceWordStatic_%d" % (i + 1)
-			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			label.add_theme_font_size_override("font_size", _fs(30, 24, 20) if not narrow else _fs(18, 16, 15))
-			label.add_theme_constant_override("outline_size", 0)
-			row.add_child(label)
-		if i < words.size() - 1:
-			var spacer: Control = Control.new()
-			spacer.custom_minimum_size = Vector2(UIKit.px(2.0 if not narrow else 1.0), 0.0)
-			row.add_child(spacer)
-	var period: Label = UIKit.display_label(".", 30, WQColors.INK)
-	period.name = "SentencePeriod"
-	period.add_theme_font_size_override("font_size", _fs(30, 24, 24))
-	period.add_theme_constant_override("outline_size", 0)
-	row.add_child(period)
-
-	var help: Label = _body("Tap the missing word below.", 13, WQColors.INK_SOFT,
-		"SentenceHelp", true)
-	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(help)
-	return board
-
-
-func _build_follow_read_strip(item: Dictionary) -> Control:
-	var panel: PanelContainer = PanelContainer.new()
-	panel.name = "FollowReadPanel"
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var box: StyleBoxFlat = WQStyles.card_soft()
-	box.bg_color = Color(1.0, 0.98, 0.88, 0.99)
-	box.border_color = Color(0.86, 0.66, 0.28)
-	box.set_border_width_all(3)
-	box.set_corner_radius_all(int(round(UIKit.px(14.0))))
-	box.content_margin_left = UIKit.px(8.0)
-	box.content_margin_right = UIKit.px(8.0)
-	box.content_margin_top = UIKit.px(3.0)
-	box.content_margin_bottom = UIKit.px(3.0)
-	panel.add_theme_stylebox_override("panel", box)
-
-	var column: VBoxContainer = VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", int(round(UIKit.px(2.0))))
-	panel.add_child(column)
+	column.add_theme_constant_override("separation", int(round(UIKit.px(4.0))))
+	board.add_child(column)
 
-	var header: HBoxContainer = HBoxContainer.new()
-	header.name = "FollowReadHeader"
-	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.alignment = BoxContainer.ALIGNMENT_CENTER
-	header.add_theme_constant_override("separation", int(round(UIKit.px(8.0))))
-	column.add_child(header)
-	header.add_child(_banner_caption("FOLLOW AND READ",
-		Color(0.60, 0.42, 0.22), Color(1.0, 0.96, 0.84), "FollowReadCaption"))
-	var hint: Label = _body("Listen, then follow the words from left to right.", 12,
-		WQColors.INK_SOFT, "FollowReadHint", true)
-	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(hint)
-
-	var row: HBoxContainer = HBoxContainer.new()
-	row.name = "FollowReadRow"
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	# The full sentence stays visible. Every word is a real button: no blank,
+	# no choice list, no duplicate row of the same sentence.
+	var row: HFlowContainer = HFlowContainer.new()
+	row.name = "SentenceWords"
+	_word_tap_buttons.clear()
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", int(round(UIKit.px(4.0))))
+	row.add_theme_constant_override("h_separation", int(round(UIKit.px(16.0))))
+	row.add_theme_constant_override("v_separation", int(round(UIKit.px(16.0))))
 	column.add_child(row)
 
-	_follow_word_panels.clear()
-	_follow_word_labels.clear()
+	_word_tap_buttons.clear()
 	var words: Array[String] = _sentence_words(str(item.get("sentence", "")))
-	var narrow: bool = (_layout_size().x >= 200.0 and _layout_size().x < 430.0)
 	for i: int in words.size():
-		var word_panel: PanelContainer = PanelContainer.new()
-		word_panel.name = "SentenceWord_%d" % (i + 1)
-		word_panel.custom_minimum_size = Vector2(
-			maxf(UIKit.px(_lv(118.0, 94.0, 76.0) if not narrow else _lv(58.0, 52.0, 52.0)), 44.0),
-			maxf(UIKit.px(_lv(46.0, 38.0, 42.0) if not narrow else 38.0), 38.0))
-		word_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_FILL
-		var word_box: StyleBoxFlat = _word_box("normal")
-		word_box.bg_color = WORD_COLORS.get(words[i].to_lower(), Color(1.0, 1.0, 0.97))
-		word_box.border_color = word_box.bg_color.darkened(0.38)
-		word_box.set_corner_radius_all(int(round(UIKit.px(12.0))))
-		word_panel.add_theme_stylebox_override("panel", word_box)
-		var label: Label = UIKit.display_label(words[i], 24, WQColors.INK)
-		label.name = "WordText_%d" % (i + 1)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("font_size", _fs(24, 20, 16) if not narrow else _fs(16, 15, 14))
-		label.add_theme_constant_override("outline_size", 0)
-		word_panel.add_child(label)
-		row.add_child(word_panel)
-		_follow_word_panels.append(word_panel)
-		_follow_word_labels.append(label)
-		if i < words.size() - 1 and not narrow:
-			var arrow: Label = UIKit.display_label("→", 18, WQColors.INK_SOFT)
-			arrow.name = "WordArrow_%d" % (i + 1)
-			arrow.add_theme_font_size_override("font_size", _fs(18, 15, 14))
-			arrow.add_theme_constant_override("outline_size", 0)
-			arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			row.add_child(arrow)
-	var period: Label = UIKit.display_label(".", 24, WQColors.INK)
+		var button: Button = Button.new()
+		button.name = "WordTap_%d" % (i + 1)
+		button.text = words[i]
+		button.focus_mode = Control.FOCUS_NONE
+		button.clip_text = false
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		button.custom_minimum_size = Vector2(
+			maxf(UIKit.px(_lv(128.0, 96.0, 92.0)), 56.0),
+			maxf(UIKit.px(_lv(100.0, 80.0, 76.0)), 52.0))
+		button.add_theme_font_override("font", UIKit.font_display_face())
+		button.add_theme_font_size_override("font_size", _fs(38, 28, 30))
+		for state: String in ["font_color", "font_hover_color", "font_pressed_color",
+				"font_focus_color", "font_disabled_color"]:
+			button.add_theme_color_override(state, WQColors.INK)
+		_style_word_block(button, "normal")
+		button.pressed.connect(_on_sentence_word_pressed.bind(i, words[i], button))
+		row.add_child(button)
+		_word_tap_buttons.append(button)
+
+	var period: Label = UIKit.display_label(".", 38, WQColors.INK)
 	period.name = "SentencePeriod"
-	period.add_theme_font_size_override("font_size", _fs(24, 20, 18))
+	period.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	period.add_theme_font_size_override("font_size", _fs(38, 28, 30))
 	period.add_theme_constant_override("outline_size", 0)
 	row.add_child(period)
-
-	# Progress indicators (5 dots/markers) for the follow/read strip.
-	var dots: HBoxContainer = HBoxContainer.new()
-	dots.name = "FollowReadDots"
-	dots.alignment = BoxContainer.ALIGNMENT_CENTER
-	dots.add_theme_constant_override("separation", int(round(UIKit.px(8.0))))
-	column.add_child(dots)
-	for i: int in words.size():
-		var dot: PanelContainer = PanelContainer.new()
-		dot.name = "FollowDot_%d" % (i + 1)
-		var side: float = maxf(UIKit.px(_lv(14.0, 12.0, 12.0)), 10.0)
-		dot.custom_minimum_size = Vector2(side, side)
-		var dbox: StyleBoxFlat = StyleBoxFlat.new()
-		dbox.bg_color = Color(0.94, 0.92, 0.84)
-		dbox.border_color = Color(0.62, 0.56, 0.40)
-		dbox.set_border_width_all(2)
-		dbox.set_corner_radius_all(int(round(side * 0.5)))
-		dot.add_theme_stylebox_override("panel", dbox)
-		dots.add_child(dot)
-	return panel
+	return board
 
 
 func _build_part2_sentence_board(item: Dictionary) -> Control:
@@ -1197,17 +908,14 @@ func _build_part2_sentence_board(item: Dictionary) -> Control:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", int(round(UIKit.px(2.0))))
 	board.add_child(column)
-	column.add_child(_group_caption("FOLLOW THE WORDS • TAP THE BLOCK ASKED FOR",
-		WQColors.GREEN_DEEP, "SentenceCaption"))
 
-	var row: HBoxContainer = HBoxContainer.new()
+	var row: HFlowContainer = HFlowContainer.new()
 	row.name = "WordBlockRow"
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", int(round(UIKit.px(3.0))))
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("h_separation", int(round(UIKit.px(6.0))))
+	row.add_theme_constant_override("v_separation", int(round(UIKit.px(6.0))))
 	column.add_child(row)
 
-	_follow_word_panels.clear()
-	_follow_word_labels.clear()
 	_part2_buttons.clear()
 	var words: Array[String] = _sentence_words(str(item["sentence"]))
 	for i: int in words.size():
@@ -1218,10 +926,10 @@ func _build_part2_sentence_board(item: Dictionary) -> Control:
 		cell.add_theme_constant_override("separation", 0)
 		row.add_child(cell)
 
-		var badge: Label = UIKit.display_label(str(i + 1), 12, WQColors.INK_SOFT)
+		var badge: Label = UIKit.display_label(str(i + 1), 20, WQColors.INK_SOFT)
 		badge.name = "PositionBadge_%d" % (i + 1)
 		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		badge.add_theme_font_size_override("font_size", _fs(12, 11, 10))
+		badge.add_theme_font_size_override("font_size", _fs(22, 20, 20))
 		badge.add_theme_constant_override("outline_size", 0)
 		cell.add_child(badge)
 
@@ -1232,11 +940,11 @@ func _build_part2_sentence_board(item: Dictionary) -> Control:
 		button.clip_text = false
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		button.custom_minimum_size = Vector2(
-			maxf(UIKit.px(_lv(118.0, 94.0, 82.0) if not narrow else _lv(58.0, 52.0, 52.0)), 44.0),
-			maxf(UIKit.px(_lv(64.0, 54.0, 50.0) if not narrow else 44.0), 44.0))
+			maxf(UIKit.px(_lv(124.0, 96.0, 86.0) if not narrow else _lv(58.0, 52.0, 52.0)), 44.0),
+			maxf(UIKit.px(_lv(100.0, 80.0, 76.0) if not narrow else 64.0), 44.0))
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL if narrow else Control.SIZE_FILL
 		button.add_theme_font_override("font", UIKit.font_display_face())
-		button.add_theme_font_size_override("font_size", _fs(28, 22, 18) if not narrow else _fs(16, 15, 14))
+		button.add_theme_font_size_override("font_size", _fs(36, 26, 28) if not narrow else _fs(24, 20, 20))
 		for state: String in ["font_color", "font_hover_color", "font_pressed_color",
 				"font_focus_color", "font_disabled_color"]:
 			button.add_theme_color_override(state, WQColors.INK)
@@ -1246,18 +954,18 @@ func _build_part2_sentence_board(item: Dictionary) -> Control:
 		_part2_buttons.append(button)
 
 		if i < words.size() - 1 and not narrow:
-			var arrow: Label = UIKit.display_label("›", 18, WQColors.INK_SOFT)
+			var arrow: Label = UIKit.display_label("â€º", 24, WQColors.INK_SOFT)
 			arrow.name = "DirectionArrow_%d" % (i + 1)
 			arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			arrow.add_theme_font_size_override("font_size", _fs(18, 15, 15))
+			arrow.add_theme_font_size_override("font_size", _fs(24, 20, 20))
 			arrow.add_theme_constant_override("outline_size", 0)
 			arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(arrow)
 
-	var period: Label = UIKit.display_label(".", 26, WQColors.INK)
+	var period: Label = UIKit.display_label(".", 38, WQColors.INK)
 	period.name = "SentencePeriod"
 	period.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	period.add_theme_font_size_override("font_size", _fs(26, 21, 21))
+	period.add_theme_font_size_override("font_size", _fs(38, 28, 30))
 	period.add_theme_constant_override("outline_size", 0)
 	row.add_child(period)
 	return board
@@ -1285,63 +993,43 @@ func _build_request_panel(item: Dictionary) -> Control:
 		else:
 			text = "Tap the word \"%s\" in the sentence." % str(item["request"])
 	else:
-		text = "Tap the word \"%s\"." % str(item["target"])
-	var request: Label = UIKit.display_label(text, 18, WQColors.WOOD_DARK)
+		text = "Tap the word \"%s\" in the sentence." % str(item["target"])
+	var request: Label = UIKit.display_label(text, 26, WQColors.WOOD_DARK)
 	request.name = "RequestText"
 	request.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	request.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	request.add_theme_font_size_override("font_size", _fs(18, 15, 15))
+	request.add_theme_font_size_override("font_size", _fs(32, 24, 26))
 	request.add_theme_constant_override("outline_size", 0)
 	panel.add_child(request)
 	return panel
-
-
-func _build_choices(item: Dictionary) -> Control:
-	var holder: VBoxContainer = VBoxContainer.new()
-	holder.name = "ChoicesHolder"
-	holder.add_theme_constant_override("separation", int(round(UIKit.px(2.0))))
-	var row: HBoxContainer = HBoxContainer.new()
-	row.name = "ChoicesRow"
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", int(round(UIKit.px(_lv(14.0, 10.0, 8.0)))))
-	holder.add_child(row)
-	_choice_buttons.clear()
-	var choices: Array = item.get("choices", []) as Array
-	for i: int in choices.size():
-		var word: String = str(choices[i])
-		var button: Button = _create_choice_button(word)
-		button.name = "Choice_%s" % word.to_lower()
-		row.add_child(button)
-		_choice_buttons.append(button)
-	return holder
 
 
 func _build_controls() -> Control:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = "ControlsRow"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", int(round(UIKit.px(8.0))))
+	row.add_theme_constant_override("separation", int(round(UIKit.px(16.0))))
 
-	var listen: Button = _pill_button("LISTEN", true, Vector2(148.0, 56.0))
+	var listen: Button = _pill_button("LISTEN", true, Vector2(150.0, 96.0))
 	listen.name = "ListenButton"
 	listen.icon = ArtLibrary.UI_ACTIVITY_SOUND
-	listen.add_theme_constant_override("icon_max_width", int(round(UIKit.px(24.0))))
-	listen.add_theme_font_size_override("font_size", _fs(18, 15, 16))
+	listen.add_theme_constant_override("icon_max_width", int(round(UIKit.px(28.0))))
+	listen.add_theme_font_size_override("font_size", _fs(28, 20, 22))
 	listen.pressed.connect(_on_listen_pressed)
 	row.add_child(listen)
 
-	var replay: Button = _pill_button("REPLAY", false, Vector2(132.0, 56.0))
+	var replay: Button = _pill_button("REPLAY", false, Vector2(150.0, 96.0))
 	replay.name = "ReplayButton"
-	replay.add_theme_font_size_override("font_size", _fs(18, 15, 16))
+	replay.add_theme_font_size_override("font_size", _fs(28, 20, 22))
 	replay.pressed.connect(_on_replay_pressed)
 	row.add_child(replay)
 
 	_status_label = UIKit.body_medium_label(
-		"LISTEN reads the whole sentence.", 13, true, true)
+		"", 22, true, true)
 	_status_label.name = "AudioStatus"
 	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status_label.add_theme_font_size_override("font_size", _fs(13, 11, 11))
+	_status_label.add_theme_font_size_override("font_size", _fs(22, 20, 20))
 	_status_label.add_theme_color_override("font_color", WQColors.INK_SOFT)
 	_status_label.add_theme_constant_override("outline_size", 0)
 	row.add_child(_status_label)
@@ -1351,21 +1039,22 @@ func _build_controls() -> Control:
 func _build_feedback_row() -> Control:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = "FeedbackRow"
-	row.custom_minimum_size = Vector2(0.0, maxf(UIKit.px(34.0), 34.0))
+	row.custom_minimum_size = Vector2(0.0, maxf(UIKit.px(44.0), 44.0))
 	row.add_theme_constant_override("separation", int(round(UIKit.px(6.0))))
 
-	_feedback_label = UIKit.body_medium_label("", 14, true, true)
+	_feedback_label = UIKit.body_medium_label("", 20, true, true)
 	_feedback_label.name = "FeedbackLabel"
 	_feedback_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_feedback_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_feedback_label.add_theme_font_size_override("font_size", _fs(14, 12, 12))
+	_feedback_label.add_theme_font_size_override("font_size", _fs(24, 20, 20))
 	_feedback_label.add_theme_constant_override("outline_size", 0)
 	row.add_child(_feedback_label)
 
-	_next_button = _pill_button("NEXT", true, Vector2(112.0, 48.0))
+	_next_button = _pill_button("NEXT", true, Vector2(150.0, 96.0))
 	_next_button.name = "NextButton"
+	_next_button.add_theme_font_size_override("font_size", _fs(30, 22, 24))
 	_next_button.visible = _can_advance()
 	_next_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_next_button.pressed.connect(_on_next_pressed)
@@ -1373,7 +1062,9 @@ func _build_feedback_row() -> Control:
 	return row
 
 
-func _build_progress(with_targets: bool = false) -> Control:
+## One visual progress display: the twenty checkpoint dots. The header already
+## carries the numeric item counter and the score, so the strip repeats neither.
+func _build_progress() -> Control:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.name = "ProgressPanel"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1381,62 +1072,45 @@ func _build_progress(with_targets: bool = false) -> Control:
 	box.bg_color = Color(1.0, 0.98, 0.91, 0.96)
 	box.content_margin_left = UIKit.px(8.0)
 	box.content_margin_right = UIKit.px(8.0)
-	box.content_margin_top = UIKit.px(2.0)
-	box.content_margin_bottom = UIKit.px(2.0)
+	box.content_margin_top = UIKit.px(3.0)
+	box.content_margin_bottom = UIKit.px(3.0)
 	panel.add_theme_stylebox_override("panel", box)
 
-	var row: HFlowContainer = HFlowContainer.new()
-	row.name = "ProgressSummary"
-	row.alignment = FlowContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("h_separation", int(round(UIKit.px(_lv(10.0, 8.0, 8.0)))))
-	row.add_theme_constant_override("v_separation", int(round(UIKit.px(2.0))))
-	panel.add_child(row)
+	var summary: HFlowContainer = HFlowContainer.new()
+	summary.name = "ProgressSummary"
+	summary.alignment = FlowContainer.ALIGNMENT_CENTER
+	summary.add_theme_constant_override("h_separation", int(round(UIKit.px(6.0))))
+	summary.add_theme_constant_override("v_separation", int(round(UIKit.px(2.0))))
+	panel.add_child(summary)
 
-	var part_score: Label = UIKit.body_medium_label(
-		"Part 1: %d / %d    •    Part 2: %d / %d" % [
-			part1_score, PART_SIZE, part2_score, PART_SIZE],
-		12, true, false)
-	part_score.name = "PartScoreLabel"
-	part_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	part_score.add_theme_font_size_override("font_size", _fs(13, 12, 12))
-	part_score.add_theme_color_override("font_color", WQColors.INK_SOFT)
-	part_score.add_theme_constant_override("outline_size", 0)
-	row.add_child(part_score)
-
-	if with_targets:
-		var targets: HBoxContainer = HBoxContainer.new()
-		targets.name = "TargetWords"
-		targets.alignment = BoxContainer.ALIGNMENT_CENTER
-		targets.add_theme_constant_override("separation", int(round(UIKit.px(4.0))))
-		row.add_child(targets)
-		var tcap: Label = UIKit.body_medium_label("TARGET WORDS", 11, true, false)
-		tcap.name = "TargetWordsCaption"
-		tcap.add_theme_font_size_override("font_size", _fs(11, 10, 10))
-		tcap.add_theme_color_override("font_color", WQColors.INK_SOFT)
-		tcap.add_theme_constant_override("outline_size", 0)
-		targets.add_child(tcap)
-		for word: String in TARGET_WORDS:
-			var chip: Label = UIKit.display_label(word, 12, WQColors.INK)
-			chip.name = "TargetChip_%s" % word
-			chip.add_theme_font_size_override("font_size", _fs(13, 11, 11))
-			chip.add_theme_constant_override("outline_size", 0)
-			chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			var chip_box: StyleBoxFlat = WQStyles.card_soft()
-			chip_box.bg_color = WORD_COLORS.get(word, WQColors.CREAM)
-			chip_box.content_margin_left = UIKit.px(6.0)
-			chip_box.content_margin_right = UIKit.px(6.0)
-			chip_box.content_margin_top = UIKit.px(0.0)
-			chip_box.content_margin_bottom = UIKit.px(0.0)
-			var holder: PanelContainer = PanelContainer.new()
-			holder.add_theme_stylebox_override("panel", chip_box)
-			holder.add_child(chip)
-			targets.add_child(holder)
+	# The five target words stay visible during play as a compact colour row.
+	var targets: HBoxContainer = HBoxContainer.new()
+	targets.name = "TargetWords"
+	targets.alignment = BoxContainer.ALIGNMENT_CENTER
+	targets.add_theme_constant_override("separation", int(round(UIKit.px(4.0))))
+	summary.add_child(targets)
+	for word: String in TARGET_WORDS:
+		var chip: Label = UIKit.display_label(word, 20, WQColors.INK)
+		chip.name = "TargetChip_%s" % word
+		chip.add_theme_font_size_override("font_size", _fs(24, 20, 20))
+		chip.add_theme_constant_override("outline_size", 0)
+		chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var chip_box: StyleBoxFlat = WQStyles.card_soft()
+		chip_box.bg_color = WORD_COLORS.get(word, WQColors.CREAM)
+		chip_box.content_margin_left = UIKit.px(5.0)
+		chip_box.content_margin_right = UIKit.px(5.0)
+		chip_box.content_margin_top = UIKit.px(0.0)
+		chip_box.content_margin_bottom = UIKit.px(0.0)
+		var holder: PanelContainer = PanelContainer.new()
+		holder.add_theme_stylebox_override("panel", chip_box)
+		holder.add_child(chip)
+		targets.add_child(holder)
 
 	var dots: HBoxContainer = HBoxContainer.new()
 	dots.name = "CheckpointRow"
 	dots.alignment = BoxContainer.ALIGNMENT_CENTER
-	dots.add_theme_constant_override("separation", int(round(UIKit.px(2.0))))
-	row.add_child(dots)
+	dots.add_theme_constant_override("separation", int(round(UIKit.px(3.0))))
+	summary.add_child(dots)
 	for i: int in TOTAL_ITEMS:
 		var dot: CheckpointDot = CheckpointDot.new()
 		dot.name = "Checkpoint_%02d" % (i + 1)
@@ -1450,32 +1124,7 @@ func _build_progress(with_targets: bool = false) -> Control:
 
 
 func _can_advance() -> bool:
-	if completed or not answered:
-		return false
-	if _current_part() == 2:
-		return true
-	return follow_ready
-
-
-func _word_box(state: String) -> StyleBoxFlat:
-	var box: StyleBoxFlat = WQStyles.card_soft()
-	box.bg_color = Color(1.0, 1.0, 0.97, 1.0)
-	box.border_color = Color(0.72, 0.62, 0.44)
-	box.set_border_width_all(2)
-	box.set_corner_radius_all(12)
-	box.content_margin_left = UIKit.px(6.0)
-	box.content_margin_right = UIKit.px(6.0)
-	box.content_margin_top = UIKit.px(3.0)
-	box.content_margin_bottom = UIKit.px(3.0)
-	if state == "active":
-		box.bg_color = Color(1.0, 0.88, 0.46, 1.0)
-		box.border_color = Color(0.82, 0.52, 0.10)
-		box.set_border_width_all(4)
-	elif state == "done":
-		box.bg_color = Color(0.74, 0.92, 0.66, 1.0)
-		box.border_color = Color(0.24, 0.58, 0.24)
-		box.set_border_width_all(3)
-	return box
+	return not completed and answered
 
 
 func _style_word_block(button: Button, state: String) -> void:
@@ -1491,46 +1140,6 @@ func _style_word_block(button: Button, state: String) -> void:
 		edge = Color(0.76, 0.24, 0.28)
 	elif state == "disabled":
 		fill = fill.lerp(Color(0.85, 0.85, 0.85), 0.42)
-	for state_name: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		button.add_theme_stylebox_override(state_name,
-			WQStyles.answer(fill, edge, state_name if state_name != "hover_pressed" else "pressed"))
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-
-
-func _create_choice_button(word: String) -> Button:
-	var narrow: bool = (_layout_size().x >= 200.0 and _layout_size().x < 430.0)
-	var button: Button = Button.new()
-	button.text = word
-	button.focus_mode = Control.FOCUS_NONE
-	button.clip_text = false
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.custom_minimum_size = Vector2(
-		maxf(UIKit.px(_lv(170.0, 138.0, 120.0) if not narrow else 84.0), 84.0 if narrow else 88.0),
-		maxf(UIKit.px(_lv(92.0, 76.0, 70.0) if not narrow else 64.0), 64.0))
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_override("font", UIKit.font_display_face())
-	button.add_theme_font_size_override("font_size", _fs(32, 26, 22) if not narrow else _fs(22, 19, 18))
-	for state: String in ["font_color", "font_hover_color", "font_pressed_color",
-			"font_focus_color", "font_disabled_color"]:
-		button.add_theme_color_override(state, WQColors.INK)
-	_style_choice_button(button, "normal")
-	button.pressed.connect(_on_choice_pressed.bind(word, button))
-	return button
-
-
-func _style_choice_button(button: Button, state: String) -> void:
-	if button == null or not is_instance_valid(button):
-		return
-	var fill: Color = WORD_COLORS.get(button.text.to_lower(), WQColors.CREAM)
-	var edge: Color = Color(0.52, 0.40, 0.24)
-	if state == "correct":
-		fill = Color(0.64, 0.90, 0.58)
-		edge = Color(0.20, 0.56, 0.20)
-	elif state == "wrong":
-		fill = Color(1.0, 0.70, 0.70)
-		edge = Color(0.76, 0.24, 0.28)
-	elif state == "disabled":
-		fill = fill.lerp(Color(0.86, 0.86, 0.86), 0.38)
 	for state_name: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		button.add_theme_stylebox_override(state_name,
 			WQStyles.answer(fill, edge, state_name if state_name != "hover_pressed" else "pressed"))
@@ -1567,119 +1176,54 @@ func _play_current_sentence() -> void:
 			else "No voice available - read the sentence yourself.")
 
 
-func _on_choice_pressed(choice: String, chosen: Button) -> void:
+## Part 1: the learner taps a word directly in the complete sentence. There is no
+## blank and no choice list, so the tapped token itself must match the request.
+func _on_sentence_word_pressed(index: int, word: String, chosen: Button) -> void:
 	if phase != "part1" or answered or completed:
 		return
 	var item: Dictionary = _current_item()
 	if item.is_empty() or item_index < 0 or item_index >= item_results.size():
 		return
 	choice_press_count += 1
-	last_tapped = choice
+	last_tapped = word
 	var rec: Dictionary = item_results[item_index]
 	rec["attempts"] = int(rec.get("attempts", 0)) + 1
-	var correct: bool = _normalise(choice) == _normalise(str(item["target"]))
+	var correct: bool = _normalise(word) == _normalise(str(item["target"]))
 	WordTrailAudio.stop()
 
 	if not correct:
 		rec["wrong_attempts"] = int(rec.get("wrong_attempts", 0)) + 1
 		item_results[item_index] = rec
 		_record_miss(str(item["target"]))
-		_style_choice_button(chosen, "wrong")
-		chosen.disabled = true
-		chosen.mouse_default_cursor_shape = Control.CURSOR_ARROW
 		Session1Audio.play_sfx(Session1Audio.KEY_INCORRECT)
-		_set_feedback("Try again! Listen carefully and tap the word.", false)
+		_set_feedback("Try again! Find \"%s\" in the sentence." % str(item["target"]), false)
+		_flash_word_block(chosen)
 		return
 
 	answered = true
 	rec["final_correct"] = true
 	rec["first_try_correct"] = int(rec.get("wrong_attempts", 0)) == 0
+	rec["sequence_completed"] = true
 	rec["score"] = 1
 	rec["stars"] = 1
 	item_results[item_index] = rec
 	score += 1
 	stars_earned += 1
 	part1_score += 1
-	_style_choice_button(chosen, "correct")
-	if _blank_label != null and is_instance_valid(_blank_label):
-		_blank_label.text = str(item.get("target", choice))
-		_blank_label.add_theme_color_override("font_color", WQColors.GREEN_DEEP)
-	for button: Button in _choice_buttons:
+	_style_word_block(chosen, "correct")
+	for button: Button in _word_tap_buttons:
 		if button != chosen:
-			_style_choice_button(button, "disabled")
+			_style_word_block(button, "disabled")
 			button.disabled = true
 			button.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	_update_stats_labels()
 	Session1Audio.play_sfx(Session1Audio.KEY_CORRECT)
 	_show_star_reward()
-	_set_feedback("Correct! +1 point and +1 star. Follow the words.", true)
-	_set_next_visible(false)
-	# The client sequence asks for the sentence to be read again before the learner
-	# follows it. The highlight pass is presentation only and never awards again.
+	_set_feedback("Correct! You found \"%s\". +1 point and +1 star." % word, true)
+	# Read the sentence again after the answer, then let the learner move on.
 	last_audio_request = str(item["sentence"])
 	last_audio_ok = WordTrailAudio.speak_sentence(last_audio_request)
-	_start_follow_read()
-
-
-func _start_follow_read() -> void:
-	_follow_token += 1
-	var token: int = _follow_token
-	follow_ready = false
-	follow_active = true
-	var delay: float = maxf(0.01, follow_start_seconds)
-	await get_tree().create_timer(delay).timeout
-	if not _follow_token_valid(token):
-		return
-	for i: int in _follow_word_panels.size():
-		_style_follow_word(i, "active")
-		await get_tree().create_timer(maxf(0.01, follow_highlight_seconds)).timeout
-		if not _follow_token_valid(token):
-			return
-		_style_follow_word(i, "done")
-	await get_tree().create_timer(0.06).timeout
-	if not _follow_token_valid(token):
-		return
-	follow_active = false
-	follow_ready = true
-	if item_index >= 0 and item_index < item_results.size():
-		var rec: Dictionary = item_results[item_index]
-		rec["sequence_completed"] = true
-		item_results[item_index] = rec
-	_set_feedback("Nice reading! You followed every word.", true)
 	_set_next_visible(true)
-
-
-func _follow_token_valid(token: int) -> bool:
-	return token == _follow_token and is_inside_tree() and phase == "part1" \
-		and not completed
-
-
-func _style_follow_word(index: int, state: String) -> void:
-	if index < 0 or index >= _follow_word_panels.size():
-		return
-	var panel: PanelContainer = _follow_word_panels[index]
-	if panel == null or not is_instance_valid(panel):
-		return
-	panel.add_theme_stylebox_override("panel", _word_box(state))
-	if index < _follow_word_labels.size():
-		var label: Label = _follow_word_labels[index]
-		if label != null and is_instance_valid(label):
-			label.add_theme_color_override("font_color",
-				WQColors.GREEN_DEEP if state == "done" else WQColors.WOOD_DARK)
-	var dot: PanelContainer = find_child("FollowDot_%d" % (index + 1), true, false) as PanelContainer
-	if dot != null and is_instance_valid(dot):
-		var dbox: StyleBoxFlat = StyleBoxFlat.new()
-		dbox.bg_color = Color(0.94, 0.92, 0.84)
-		dbox.border_color = Color(0.62, 0.56, 0.40)
-		dbox.set_border_width_all(1)
-		dbox.set_corner_radius_all(7)
-		if state == "active":
-			dbox.bg_color = Color(1.0, 0.82, 0.30)
-			dbox.border_color = Color(0.72, 0.46, 0.08)
-		elif state == "done":
-			dbox.bg_color = Color(0.42, 0.76, 0.36)
-			dbox.border_color = Color(0.20, 0.48, 0.18)
-		dot.add_theme_stylebox_override("panel", dbox)
 
 
 func _on_word_block_pressed(index: int, word: String, button: Button) -> void:
@@ -1739,7 +1283,9 @@ func _flash_word_block(button: Button) -> void:
 	button.disabled = true
 	_style_word_block(button, "wrong")
 	await get_tree().create_timer(maxf(0.05, wrong_flash_seconds)).timeout
-	if not is_instance_valid(button) or answered or phase != "part2":
+	if not is_instance_valid(button) or answered or completed:
+		return
+	if phase not in ["part1", "part2"]:
 		return
 	button.disabled = false
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -1771,7 +1317,7 @@ func _mark_part2_sequence_progress() -> void:
 		var badge: Label = find_child("PositionBadge_%d" % (position + 1),
 			true, false) as Label
 		if badge != null and is_instance_valid(badge):
-			badge.text = "✓"
+			badge.text = "âœ“"
 			badge.add_theme_color_override("font_color", WQColors.GREEN_DEEP)
 
 
@@ -1799,7 +1345,7 @@ func _update_stats_labels() -> void:
 
 
 func _show_star_reward() -> void:
-	var star: Label = UIKit.display_label("★ +1", 26, Color(1.0, 0.80, 0.16))
+	var star: Label = UIKit.display_label("â˜… +1", 28, Color(1.0, 0.80, 0.16))
 	star.name = "StarReward"
 	star.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	star.position = Vector2(-UIKit.px(128.0), UIKit.px(66.0))
@@ -1820,8 +1366,6 @@ func _on_next_pressed() -> void:
 	Session1Audio.play_sfx(Session1Audio.KEY_CLICK)
 	WordTrailAudio.stop()
 	answered = false
-	follow_ready = false
-	follow_active = false
 	if phase == "part1" and item_index >= PART_SIZE - 1:
 		phase = "part2"
 		item_index = PART_SIZE
@@ -1996,16 +1540,16 @@ func _build_comprehension() -> Control:
 	wrapper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	wrapper.add_theme_constant_override("separation", int(round(UIKit.px(6.0))))
 
-	var top: BoxContainer = (VBoxContainer.new() if _portrait() else HBoxContainer.new())
+	var top: BoxContainer = VBoxContainer.new()
 	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_theme_constant_override("separation", int(round(UIKit.px(10.0))))
 	wrapper.add_child(top)
-	top.add_child(_build_scene_panel())
 
 	var panel: PanelContainer = PanelContainer.new()
 	panel.name = "ComprehensionPanel"
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.size_flags_stretch_ratio = 1.2
+	panel.size_flags_horizontal = (Control.SIZE_EXPAND_FILL if _panel_width() <= 0.0
+		else Control.SIZE_SHRINK_BEGIN)
+	panel.custom_minimum_size = Vector2(_panel_width(), 0.0)
 	panel.add_theme_stylebox_override("panel", WQStyles.card_elevated())
 	top.add_child(panel)
 
@@ -2016,44 +1560,32 @@ func _build_comprehension() -> Control:
 	panel.add_child(column)
 
 	var title: Label = UIKit.display_label("COMPREHENSION QUESTIONS",
-		20, WQColors.GREEN_DEEP)
+		30, WQColors.GREEN_DEEP)
 	title.name = "ComprehensionTitle"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.add_theme_font_size_override("font_size", _fs(20, 16, 16))
+	title.add_theme_font_size_override("font_size", _fs(32, 24, 26))
 	title.add_theme_constant_override("outline_size", 0)
 	column.add_child(title)
 
-	var score_label: Label = UIKit.body_medium_label(
-		"Comprehension: %d / %d    •    Question %d of %d" % [
-			comprehension_score, COMPREHENSION_TOTAL, comp_index + 1,
-			COMPREHENSION_TOTAL],
-		13, true, false)
-	score_label.name = "ComprehensionScoreLabel"
-	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	score_label.add_theme_font_size_override("font_size", _fs(13, 12, 12))
-	score_label.add_theme_color_override("font_color", WQColors.INK_SOFT)
-	score_label.add_theme_constant_override("outline_size", 0)
-	column.add_child(score_label)
-
 	column.add_child(_sentence_card("They went to the church.",
-		"ComprehensionSentence", 24))
+		"ComprehensionSentence", 34))
 
 	var question: Dictionary = _current_comprehension()
 	if question.is_empty():
 		return wrapper
-	var q: Label = UIKit.display_label(str(question["question"]), 26, WQColors.INK)
+	var q: Label = UIKit.display_label(str(question["question"]), 30, WQColors.INK)
 	q.name = "ComprehensionQuestion"
 	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	q.add_theme_font_size_override("font_size", _fs(26, 20, 20))
+	q.add_theme_font_size_override("font_size", _fs(32, 24, 26))
 	q.add_theme_constant_override("outline_size", 0)
 	column.add_child(q)
 
 	var row: HBoxContainer = HBoxContainer.new()
 	row.name = "ComprehensionChoices"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", int(round(UIKit.px(10.0))))
+	row.add_theme_constant_override("separation", int(round(UIKit.px(16.0))))
 	column.add_child(row)
 	var choices: Array = question.get("choices", []) as Array
 	for i: int in choices.size():
@@ -2065,10 +1597,10 @@ func _build_comprehension() -> Control:
 		button.clip_text = false
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		button.custom_minimum_size = Vector2(
-			maxf(UIKit.px(_lv(160.0, 140.0, 130.0)), 88.0),
-			maxf(UIKit.px(_lv(66.0, 54.0, 52.0)), 44.0))
+			maxf(UIKit.px(_lv(190.0, 156.0, 146.0)), 88.0),
+			maxf(UIKit.px(_lv(96.0, 80.0, 76.0)), 44.0))
 		button.add_theme_font_override("font", UIKit.font_display_face())
-		button.add_theme_font_size_override("font_size", _fs(21, 16, 16))
+		button.add_theme_font_size_override("font_size", _fs(30, 22, 24))
 		for state: String in ["font_color", "font_hover_color", "font_pressed_color",
 				"font_focus_color", "font_disabled_color"]:
 			button.add_theme_color_override(state, WQColors.INK)
@@ -2076,19 +1608,20 @@ func _build_comprehension() -> Control:
 		button.pressed.connect(_on_comprehension_pressed.bind(text, button))
 		row.add_child(button)
 
-	var feedback: Label = UIKit.body_medium_label("", 14, true, true)
+	var feedback: Label = UIKit.body_medium_label("", 20, true, true)
 	feedback.name = "ComprehensionFeedback"
 	feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	feedback.custom_minimum_size = Vector2(0.0, maxf(UIKit.px(30.0), 30.0))
-	feedback.add_theme_font_size_override("font_size", _fs(14, 12, 12))
+	feedback.custom_minimum_size = Vector2(0.0, maxf(UIKit.px(44.0), 44.0))
+	feedback.add_theme_font_size_override("font_size", _fs(24, 20, 20))
 	feedback.add_theme_constant_override("outline_size", 0)
 	column.add_child(feedback)
 
 	var next: Button = _pill_button(
 		"FINISH" if comp_index >= COMPREHENSION_TOTAL - 1 else "NEXT QUESTION",
-		true, Vector2(190.0, 50.0))
+		true, Vector2(230.0, 96.0))
 	next.name = "ComprehensionNextButton"
+	next.add_theme_font_size_override("font_size", _fs(30, 22, 24))
 	next.visible = answered
 	next.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	next.pressed.connect(_on_comprehension_next)
@@ -2136,11 +1669,7 @@ func _on_comprehension_pressed(choice: String, button: Button) -> void:
 			other.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	Session1Audio.play_sfx(Session1Audio.KEY_CORRECT)
 	_set_comprehension_feedback("Correct! Great thinking.", true)
-	var score_label: Label = find_child("ComprehensionScoreLabel", true, false) as Label
-	if score_label != null and is_instance_valid(score_label):
-		score_label.text = "Comprehension: %d / %d    •    Question %d of %d" % [
-			comprehension_score, COMPREHENSION_TOTAL, comp_index + 1,
-			COMPREHENSION_TOTAL]
+	_update_stats_labels()
 	var next: Button = find_child("ComprehensionNextButton", true, false) as Button
 	if next != null and is_instance_valid(next):
 		next.visible = true
@@ -2233,7 +1762,9 @@ func _finish() -> void:
 func _build_completion() -> Control:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.name = "CompletionPanel"
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_horizontal = (Control.SIZE_EXPAND_FILL if _panel_width() <= 0.0
+		else Control.SIZE_SHRINK_BEGIN)
+	panel.custom_minimum_size = Vector2(_panel_width(), 0.0)
 	panel.add_theme_stylebox_override("panel", WQStyles.card_elevated())
 
 	var column: VBoxContainer = VBoxContainer.new()
@@ -2245,23 +1776,23 @@ func _build_completion() -> Control:
 	var rating: int = 3 if score >= 18 else 2 if score >= 14 else 1 if score >= 8 else 0
 	if comprehension_score == COMPREHENSION_TOTAL and rating < 3:
 		rating += 1
-	var star_row: HBoxContainer = UIKit.star_row(rating, 3, 38)
+	var star_row: HBoxContainer = UIKit.star_row(rating, 3, 44)
 	star_row.name = "CompletionStarsRow"
 	column.add_child(star_row)
 
-	var heading: Label = UIKit.display_label(COMPLETION_TITLE, 25, WQColors.GREEN_DEEP)
+	var heading: Label = UIKit.display_label(COMPLETION_TITLE, 32, WQColors.GREEN_DEEP)
 	heading.name = "CompletionTitle"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	heading.add_theme_font_size_override("font_size", _fs(25, 19, 19))
+	heading.add_theme_font_size_override("font_size", _fs(36, 26, 28))
 	heading.add_theme_constant_override("outline_size", 0)
 	column.add_child(heading)
 
-	var message: Label = UIKit.body_medium_label(COMPLETION_MESSAGE, 16, true, true)
+	var message: Label = UIKit.body_medium_label(COMPLETION_MESSAGE, 22, true, true)
 	message.name = "CompletionMessage"
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	message.add_theme_font_size_override("font_size", _fs(16, 14, 14))
+	message.add_theme_font_size_override("font_size", _fs(26, 20, 22))
 	message.add_theme_color_override("font_color", WQColors.GREEN_DEEP)
 	message.add_theme_constant_override("outline_size", 0)
 	column.add_child(message)
@@ -2269,16 +1800,15 @@ func _build_completion() -> Control:
 	var performance: Dictionary = _word_performance()
 	var stats: Array = [
 		["CompletionScore", "Final score: %d / %d" % [score, TOTAL_ITEMS]],
-		["CompletionQuestions", "Questions completed: %d / %d" % [TOTAL_ITEMS, TOTAL_ITEMS]],
+		["CompletionQuestions", "Sentence items: %d / %d" % [TOTAL_ITEMS, TOTAL_ITEMS]],
 		["CompletionPart1", "Part 1 score: %d / %d" % [part1_score, PART_SIZE]],
 		["CompletionPart2", "Part 2 score: %d / %d" % [part2_score, PART_SIZE]],
 		["CompletionStars", "Stars earned: %d / %d" % [stars_earned, TOTAL_ITEMS]],
 		["CompletionComprehension", "Comprehension: %d / %d" % [
 			comprehension_score, COMPREHENSION_TOTAL]],
-		["CompletionTargetWords", "Target words: %s" % _format_word_list(TARGET_WORDS)],
-		["CompletionPractice", "Words needing more practice: %s" % _format_word_list(
-			performance["review"])],
-		["CompletionMasteredRetries", "Words mastered after retries: %s" % _format_word_list(
+		["CompletionPractice", "Still needs practice: %s" % _format_word_list(
+			_words_needing_practice())],
+		["CompletionMasteredRetries", "Tried again and got it right: %s" % _format_word_list(
 			performance["retry_mastered"])],
 	]
 	var stats_grid: GridContainer = GridContainer.new()
@@ -2289,24 +1819,34 @@ func _build_completion() -> Control:
 	stats_grid.add_theme_constant_override("v_separation", int(round(UIKit.px(2.0))))
 	column.add_child(stats_grid)
 	for entry: Array in stats:
-		var label: Label = _body(str(entry[1]), 14, WQColors.INK, str(entry[0]), true)
+		var label: Label = _body(str(entry[1]), 20, WQColors.INK, str(entry[0]), true)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("font_size", _fs(14, 12, 12))
+		label.add_theme_font_size_override("font_size", _fs(22, 20, 20))
 		stats_grid.add_child(label)
+
+	# The word recap needs the full width: half a column wraps it and breaks the
+	# alignment of the results grid.
+	var target_recap: Label = _body("Target words: %s" % _format_word_list(TARGET_WORDS),
+		22, WQColors.INK, "CompletionTargetWords", true)
+	target_recap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	target_recap.add_theme_font_size_override("font_size", _fs(22, 20, 20))
+	column.add_child(target_recap)
 
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.name = "CompletionButtons"
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", int(round(UIKit.px(10.0))))
+	buttons.add_theme_constant_override("separation", int(round(UIKit.px(16.0))))
 	column.add_child(buttons)
 
-	var replay: Button = _pill_button("REPLAY ACTIVITY", true, Vector2(180.0, 52.0))
+	var replay: Button = _pill_button("REPLAY ACTIVITY", true, Vector2(240.0, 96.0))
 	replay.name = "ReplayActivityButton"
+	replay.add_theme_font_size_override("font_size", _fs(28, 20, 22))
 	replay.pressed.connect(_on_replay_activity_pressed)
 	buttons.add_child(replay)
 
-	var back: Button = _pill_button("BACK TO CHURCH", false, Vector2(180.0, 52.0))
+	var back: Button = _pill_button("BACK TO CHURCH", false, Vector2(240.0, 96.0))
 	back.name = "BackToChurchButton"
+	back.add_theme_font_size_override("font_size", _fs(28, 20, 22))
 	back.pressed.connect(_on_back_pressed)
 	buttons.add_child(back)
 	return panel
@@ -2344,24 +1884,21 @@ func _word_performance() -> Dictionary:
 
 
 func _words_needing_practice() -> Array[String]:
+	# A word that was missed but later answered correctly is "mastered after a
+	# retry", not still needing practice. Only unresolved words belong here, so
+	# the two completion lists can never name the same word.
 	var out: Array[String] = []
-	for word: String in _word_performance()["review"]:
-		out.append(word)
-	var range_items: Array = missed.duplicate()
-	for word: String in range_items:
-		var normalised: String = _normalise(str(word))
-		if normalised.is_empty() or out.has(normalised):
-			continue
-		# A missed word that was later answered correctly on every appearance is
-		# "mastered after retries", not a word that still needs practice.
-		var still_unresolved: bool = false
+	for word: String in VOCAB_WORDS:
+		var seen: bool = false
+		var unresolved: bool = false
 		for rec: Dictionary in item_results:
-			if _normalise(str(rec.get("requested_word", ""))) == normalised \
-					and not bool(rec.get("final_correct", false)):
-				still_unresolved = true
-				break
-		if still_unresolved:
-			out.append(normalised)
+			if _normalise(str(rec.get("requested_word", ""))) != _normalise(word):
+				continue
+			seen = true
+			if not bool(rec.get("final_correct", false)):
+				unresolved = true
+		if seen and unresolved:
+			out.append(word)
 	return out
 
 
@@ -2407,8 +1944,6 @@ func _on_replay_activity_pressed() -> void:
 	answered = false
 	completed = false
 	completion_recorded = false
-	follow_ready = false
-	follow_active = false
 	last_audio_request = ""
 	last_audio_ok = false
 	last_tapped = ""
@@ -2432,16 +1967,6 @@ func _on_back_pressed() -> void:
 # -----------------------------------------------------------------------------
 # Shared layout helpers
 # -----------------------------------------------------------------------------
-
-func _group_caption(text: String, colour: Color, node_name: String) -> Label:
-	var label: Label = UIKit.display_label(text, 13, colour)
-	label.name = node_name
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	label.add_theme_font_size_override("font_size", _fs(13, 11, 11))
-	label.add_theme_constant_override("outline_size", 0)
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return label
-
 
 ## Small wooden-banner caption used on the learning panels: a rounded plaque with a
 ## centred display-face label. Purely decorative, so it never intercepts input.
@@ -2535,7 +2060,7 @@ func _pill_button(text: String, primary: bool, min_size: Vector2) -> Button:
 	button.custom_minimum_size = Vector2(
 		maxf(UIKit.px(min_size.x), 88.0), maxf(UIKit.px(min_size.y), 44.0))
 	button.add_theme_font_override("font", UIKit.font_display_face())
-	button.add_theme_font_size_override("font_size", _fs(15, 13, 13))
+	button.add_theme_font_size_override("font_size", _fs(26, 20, 22))
 	var ink: Color = Color(1.0, 0.98, 0.92) if primary else WQColors.INK
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color",
 			"font_focus_color", "font_disabled_color"]:
@@ -2571,8 +2096,7 @@ func _capture_layout_metrics() -> void:
 	var rows: Control = find_child("InstructionRows", true, false) as Control
 	var targets: Control = find_child("TargetWordsPanel", true, false) as Control
 	var start: Button = find_child("StartButton", true, false) as Button
-	var avatar: Control = find_child("CharacterDisplay", true, false) as Control
-	var art: Control = find_child("IntroChurchArt", true, false) as Control
+	var church_scene: Control = find_child("ChurchScene", true, false) as Control
 	layout_metrics = {
 		"viewport": _layout_size(),
 		"phase": phase,
@@ -2593,10 +2117,8 @@ func _capture_layout_metrics() -> void:
 		"start_visible": start.visible if start else false,
 		"start_width": start.size.x if start else 0.0,
 		"start_height": start.size.y if start else 0.0,
-		"avatar_width": avatar.size.x if avatar else 0.0,
-		"avatar_height": avatar.size.y if avatar else 0.0,
-		"art_width": art.size.x if art else 0.0,
-		"art_height": art.size.y if art else 0.0,
+		"church_scene_width": church_scene.size.x if church_scene else 0.0,
+		"church_scene_height": church_scene.size.y if church_scene else 0.0,
 		"instruction_rows": [],
 	}
 	if rows != null:
@@ -2618,66 +2140,84 @@ func _capture_layout_metrics() -> void:
 				})
 	# Vertical budget per section: used by the no-scroll QA pass to prove every
 	# essential element fits inside the usable viewport.
-	for section: String in ["HeaderSign", "PlayMiddle", "SentenceBoard", "ChoicesRow",
-			"ControlsRow", "FollowReadPanel", "LowerLearningPanels", "ProgressPanel",
-			"FeedbackRow", "RequestPanel"]:
+	for section: String in ["HeaderSign", "PlayMiddle", "SentenceBoard", "SentenceWords",
+			"ControlsRow", "ProgressPanel", "FeedbackRow", "RequestPanel", "ChurchScene"]:
 		var node: Control = find_child(section, true, false) as Control
 		layout_metrics["section_" + section] = node.size.y if node else 0.0
 	print("[ChurchKindnessWords][layout] %s" % JSON.stringify(layout_metrics))
 
 
 # -----------------------------------------------------------------------------
-# Selected production 3D character
+# Production 3D Church presentation
 # -----------------------------------------------------------------------------
 
-func _create_character_display() -> SubViewportContainer:
+## Builds the real production VillageWorld in hub mode once, with the real
+## ParishChurch and the selected learner, and a camera that frames them.
+## Returns the same SubViewportContainer every call: the intro, the play panel
+## and the comprehension panel share one 3D world instead of duplicating it.
+func _ensure_church_scene() -> SubViewportContainer:
+	if _church_scene != null and is_instance_valid(_church_scene):
+		return _church_scene
+
 	var container: SubViewportContainer = SubViewportContainer.new()
-	container.name = "CharacterDisplay"
-	container.custom_minimum_size = Vector2(UIKit.px(104.0), UIKit.px(136.0))
-	container.size = container.custom_minimum_size
+	container.name = "ChurchScene"
 	container.stretch = true
 	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	container.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Revealed once the village build and its deferred batch settle, so the
+	# half-built or unbatched village is never drawn full screen.
+	container.visible = false
 
 	var viewport: SubViewport = SubViewport.new()
-	viewport.name = "CharacterViewport"
+	viewport.name = "ChurchViewport"
 	viewport.own_world_3d = true
-	viewport.transparent_bg = true
+	viewport.handle_input_locally = false
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	viewport.size = Vector2i(208, 272)
+	if OS.has_feature("mobile"):
+		viewport.scaling_3d_scale = 0.85
 	container.add_child(viewport)
-	_character_viewport = viewport
+	_church_viewport = viewport
 
-	var ambient: Environment = Environment.new()
-	ambient.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	ambient.ambient_light_color = Color(0.74, 0.81, 0.90)
-	ambient.ambient_light_energy = 0.55
-	ambient.background_mode = Environment.BG_COLOR
-	ambient.background_color = Color(0.0, 0.0, 0.0, 0.0)
-	var world_environment: WorldEnvironment = WorldEnvironment.new()
-	world_environment.environment = ambient
-	viewport.add_child(world_environment)
+	if OS.has_feature("mobile"):
+		# The full-screen 3D is fill-bound on Android. The only moving content
+		# is the idle avatar, so render it at a low steady rate instead of every
+		# frame; desktop keeps the smooth idle.
+		_church_idle_timer = Timer.new()
+		_church_idle_timer.name = "ChurchIdleTimer"
+		_church_idle_timer.wait_time = 0.2
+		_church_idle_timer.timeout.connect(_on_church_idle_tick)
+		viewport.add_child(_church_idle_timer)
+		_church_idle_timer.start()
 
-	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52.0, -38.0, 0.0)
-	sun.light_energy = 0.78
-	sun.light_color = Color(1.0, 0.97, 0.9)
-	sun.shadow_enabled = false
-	viewport.add_child(sun)
+	var packed: PackedScene = load(VILLAGE_SCENE) as PackedScene
+	if packed == null:
+		push_error("ChurchKindnessWords: %s could not be loaded." % VILLAGE_SCENE)
+		_church_scene = container
+		container.visible = true
+		return container
+	var village: Node3D = packed.instantiate() as Node3D
+	# Hub mode builds scenery only; the default gameplay player is freed before
+	# tree entry exactly like the other hub backdrops (CharacterSelect, Road3D).
+	var default_player: Node = village.get_node_or_null("Player")
+	if default_player != null:
+		default_player.free()
+	village.hub_mode = true
+	viewport.add_child(village)
+	_church_world = village
+	var rig: Node = village.get_node_or_null("CameraRig")
+	if rig != null:
+		rig.process_mode = Node.PROCESS_MODE_DISABLED
+		var rig_cam: Camera3D = rig.find_child("Camera3D", true, false) as Camera3D
+		if rig_cam != null:
+			rig_cam.current = false
 
-	var fill: DirectionalLight3D = DirectionalLight3D.new()
-	fill.rotation_degrees = Vector3(-20.0, 140.0, 0.0)
-	fill.light_energy = 0.28
-	fill.light_color = Color(0.90, 0.94, 1.0)
-	fill.shadow_enabled = false
-	viewport.add_child(fill)
-
-	var camera: Camera3D = Camera3D.new()
-	camera.name = "CharacterCamera"
-	camera.fov = 42.0
-	camera.position = Vector3(0.55, 1.0, 2.95)
-	camera.look_at_from_position(camera.position, Vector3(0.0, 0.78, 0.0), Vector3.UP)
-	camera.current = true
-	viewport.add_child(camera)
+	_church_camera = Camera3D.new()
+	_church_camera.name = "ChurchCamera"
+	_church_camera.fov = 52.0
+	_church_camera.near = 0.1
+	_church_camera.far = 300.0
+	_church_camera.current = true
+	viewport.add_child(_church_camera)
 
 	var avatar: Player3D = Player3D.new()
 	avatar.name = "Avatar"
@@ -2690,189 +2230,68 @@ func _create_character_display() -> SubViewportContainer:
 	avatar.simulate_physics = false
 	avatar.analyze_gait = false
 	viewport.add_child(avatar)
-	avatar.position = Vector3.ZERO
-	# Three-quarter front view facing the learning content, not the camera's back.
-	avatar.rotation.y = atan2(1.0, 0.72)
-	_character_avatar = avatar
+	_church_avatar = avatar
+	_apply_church_composition()
 	if avatar.has_method("play_idle"):
 		avatar.play_idle()
-	_size_character_display(container)
+
+	_church_scene = container
+	_reveal_church_when_ready()
 	return container
 
 
-func _size_character_display(container: SubViewportContainer) -> void:
-	if container == null or _character_viewport == null:
+## Frames the real Church and the selected learner in the open right-hand strip.
+## Recomputed on every rebuild so a resize or orientation change re-fits it.
+func _apply_church_composition() -> void:
+	if _church_camera == null or not is_instance_valid(_church_camera) \
+			or _church_avatar == null or not is_instance_valid(_church_avatar):
 		return
-	var view: Vector2 = _layout_size()
-	var w: float = UIKit.px(104.0)
-	var h: float = UIKit.px(136.0)
-	if view.y <= 680.0:
-		w = UIKit.px(88.0)
-		h = UIKit.px(116.0)
-	if view.y <= 480.0:
-		w = UIKit.px(76.0)
-		h = UIKit.px(100.0)
-	if _portrait():
-		w = UIKit.px(84.0)
-		h = UIKit.px(112.0)
-	container.custom_minimum_size = Vector2(w, h)
-	container.size = Vector2(w, h)
-	# SubViewportContainer.stretch = true owns the SubViewport size; assigning it here
-	# would only raise "can't change the size" warnings. The container size is the
-	# render size, so the avatar stays crisp at every layout.
+	var portrait: bool = _portrait()
+	var cam_offset: Vector3 = CHURCH_CAMERA_OFFSET_PORTRAIT if portrait else CHURCH_CAMERA_OFFSET
+	var pitch: float = CHURCH_CAMERA_PITCH_PORTRAIT if portrait else CHURCH_CAMERA_PITCH_DEGREES
+	var yaw: float = CHURCH_CAMERA_YAW_PORTRAIT if portrait else CHURCH_CAMERA_YAW_DEGREES
+	var avatar_offset: Vector3 = CHURCH_AVATAR_OFFSET_PORTRAIT if portrait else CHURCH_AVATAR_OFFSET
+	_church_camera.position = VillageWorld.SITE_CHURCH + cam_offset
+	_church_camera.rotation_degrees = Vector3(pitch, yaw, 0.0)
+	_church_avatar.position = VillageWorld.SITE_CHURCH + avatar_offset
+	var to_camera: Vector3 = _church_camera.position - _church_avatar.position
+	_church_avatar.rotation.y = atan2(to_camera.x, to_camera.z)
+
+
+func _on_church_idle_tick() -> void:
+	if _church_viewport == null or not is_instance_valid(_church_viewport):
+		return
+	if _church_scene == null or not _church_scene.is_visible_in_tree():
+		_church_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		return
+	_church_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## The hub village builds in slices in windowed play and its static batch is
+## deferred. Wait for both before showing the background, with a bounded budget
+## so a broken build can never leave the activity permanently blank.
+func _reveal_church_when_ready() -> void:
+	var budget: int = 900
+	while is_instance_valid(_church_world) and budget > 0:
+		budget -= 1
+		var ready: bool = true
+		if _church_world.has_method("get_loading_progress"):
+			ready = float(_church_world.call("get_loading_progress")) >= 0.999
+		if ready and _church_world.has_method("is_pending_batch_active") \
+				and bool(_church_world.call("is_pending_batch_active")):
+			ready = false
+		if ready:
+			break
+		await get_tree().process_frame
+	if _church_scene == null or not is_instance_valid(_church_scene):
+		return
+	church_ready = true
+	_church_scene.visible = true
 
 
 # -----------------------------------------------------------------------------
-# Painted backdrop, garden scene and checkpoint marker
+# Checkpoint marker
 # -----------------------------------------------------------------------------
-
-## Storybook church garden painted behind the 3D guide. Everything is pinned to
-## proportions so the scene reads at 1280x720, 854x480 and 600x800 alike.
-class GardenScene extends Control:
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		resized.connect(queue_redraw)
-		queue_redraw()
-
-	func _draw() -> void:
-		var r: Rect2 = Rect2(Vector2.ZERO, size)
-		if r.size.x <= 2.0 or r.size.y <= 2.0:
-			return
-		var w: float = r.size.x
-		var h: float = r.size.y
-
-		# Warm sky wash with a soft sun.
-		draw_rect(r, Color(0.74, 0.92, 1.0))
-		draw_rect(Rect2(0.0, 0.0, w, h * 0.42), Color(0.64, 0.87, 0.99))
-		draw_circle(Vector2(w * 0.16, h * 0.16), minf(w, h) * 0.09,
-			Color(1.0, 0.92, 0.52, 0.95))
-
-		# Distant ridge and meadow.
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(0.0, h * 0.44), Vector2(w * 0.22, h * 0.28),
-			Vector2(w * 0.45, h * 0.42), Vector2(w * 0.68, h * 0.26),
-			Vector2(w, h * 0.40), Vector2(w, h), Vector2(0.0, h),
-		]), Color(0.50, 0.78, 0.44))
-		draw_rect(Rect2(0.0, h * 0.44, w, h * 0.56), Color(0.56, 0.83, 0.42))
-
-		# Winding path to the church door.
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(w * 0.18, h), Vector2(w * 0.36, h),
-			Vector2(w * 0.52, h * 0.56), Vector2(w * 0.62, h * 0.50),
-			Vector2(w * 0.58, h * 0.46), Vector2(w * 0.44, h * 0.54),
-		]), Color(0.90, 0.78, 0.55))
-
-		# Rounded bushes behind the flower beds.
-		for bush: Array in [
-			[Vector2(0.08, 0.72), 0.10], [Vector2(0.26, 0.80), 0.08],
-			[Vector2(0.88, 0.70), 0.11], [Vector2(0.72, 0.82), 0.07],
-		]:
-			var centre: Vector2 = Vector2(w * float(bush[0].x), h * float(bush[0].y))
-			var rad: float = minf(w, h) * float(bush[1])
-			draw_circle(centre, rad, Color(0.30, 0.60, 0.28))
-			draw_circle(centre + Vector2(-rad * 0.7, rad * 0.25), rad * 0.7,
-				Color(0.36, 0.67, 0.32))
-			draw_circle(centre + Vector2(rad * 0.7, rad * 0.22), rad * 0.68,
-				Color(0.33, 0.64, 0.30))
-
-		# Flower beds along the foreground.
-		var petals: Array[Color] = [Color(1.0, 0.52, 0.68), Color(1.0, 0.86, 0.32),
-			Color(0.78, 0.60, 1.0), Color(1.0, 0.62, 0.38)]
-		for i: int in 16:
-			var fx: float = 0.04 + fmod(float(i) * 0.062, 0.93)
-			var fy: float = 0.82 + fmod(float(i) * 0.047, 0.14)
-			var centre: Vector2 = Vector2(w * fx, h * fy)
-			var petal: Color = petals[i % petals.size()]
-			var s: float = maxf(2.0, minf(w, h) * 0.012)
-			draw_line(centre + Vector2(0.0, s), centre + Vector2(0.0, s * 3.2),
-				Color(0.22, 0.48, 0.20), maxf(1.0, s * 0.5))
-			draw_circle(centre + Vector2(-s, 0.0), s, petal)
-			draw_circle(centre + Vector2(s, 0.0), s, petal)
-			draw_circle(centre + Vector2(0.0, -s), s, petal)
-			draw_circle(centre + Vector2(0.0, s), s, petal)
-			draw_circle(centre, s * 0.7, Color(1.0, 0.80, 0.25))
-
-		# Little garden fence along the bottom edge.
-		var rail_y: float = h * 0.92
-		draw_line(Vector2(0.0, rail_y), Vector2(w, rail_y),
-			Color(0.72, 0.52, 0.30), maxf(2.0, h * 0.012))
-		for i: int in 9:
-			var px: float = w * (0.05 + float(i) * 0.112)
-			draw_line(Vector2(px, rail_y - h * 0.05), Vector2(px, rail_y + h * 0.03),
-				Color(0.80, 0.60, 0.36), maxf(2.0, h * 0.014))
-
-
-class Backdrop extends Control:
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		resized.connect(queue_redraw)
-		queue_redraw()
-
-	func _draw() -> void:
-		var r: Rect2 = Rect2(Vector2.ZERO, size)
-		if r.size.x <= 2.0 or r.size.y <= 2.0:
-			return
-		draw_rect(r, Color(0.66, 0.86, 0.99))
-		var horizon: float = r.size.y * 0.50
-		draw_rect(Rect2(0.0, horizon, r.size.x, r.size.y - horizon),
-			Color(0.52, 0.78, 0.40))
-
-		# Warm sun and soft cumulus.
-		var sun_centre: Vector2 = Vector2(r.size.x * 0.84, r.size.y * 0.13)
-		draw_circle(sun_centre, minf(r.size.x, r.size.y) * 0.072,
-			Color(1.0, 0.93, 0.56, 0.95))
-		for cloud: Array in [
-			[Vector2(0.10, 0.12), 0.065], [Vector2(0.18, 0.10), 0.050],
-			[Vector2(0.22, 0.055), 0.040], [Vector2(0.52, 0.08), 0.045],
-			[Vector2(0.58, 0.06), 0.035], [Vector2(0.64, 0.09), 0.030],
-		]:
-			draw_circle(Vector2(r.size.x * float(cloud[0].x),
-				r.size.y * float(cloud[0].y)),
-				minf(r.size.x, r.size.y) * float(cloud[1]),
-				Color(1.0, 1.0, 1.0, 0.72))
-
-		# Layered hills behind the village.
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(0.0, horizon + r.size.y * 0.02),
-			Vector2(r.size.x * 0.18, horizon - r.size.y * 0.10),
-			Vector2(r.size.x * 0.36, horizon + r.size.y * 0.01),
-			Vector2(r.size.x * 0.56, horizon - r.size.y * 0.14),
-			Vector2(r.size.x * 0.78, horizon - r.size.y * 0.02),
-			Vector2(r.size.x, horizon - r.size.y * 0.08),
-			Vector2(r.size.x, r.size.y), Vector2(0.0, r.size.y),
-		]), Color(0.38, 0.67, 0.34))
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(0.0, horizon + r.size.y * 0.10),
-			Vector2(r.size.x * 0.24, horizon - r.size.y * 0.02),
-			Vector2(r.size.x * 0.48, horizon + r.size.y * 0.08),
-			Vector2(r.size.x * 0.72, horizon - r.size.y * 0.01),
-			Vector2(r.size.x, horizon + r.size.y * 0.07),
-			Vector2(r.size.x, r.size.y), Vector2(0.0, r.size.y),
-		]), Color(0.47, 0.75, 0.39))
-
-		# Winding path toward the church.
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(r.size.x * 0.44, r.size.y),
-			Vector2(r.size.x * 0.55, r.size.y),
-			Vector2(r.size.x * 0.60, r.size.y * 0.74),
-			Vector2(r.size.x * 0.72, r.size.y * 0.62),
-			Vector2(r.size.x * 0.66, r.size.y * 0.58),
-			Vector2(r.size.x * 0.53, r.size.y * 0.71),
-		]), Color(0.82, 0.69, 0.46, 0.90))
-
-		# Simple flowers and grass tufts, pinned to proportions so any aspect works.
-		for i: int in 14:
-			var fx: float = fmod(0.07 + float(i) * 0.067, 0.94)
-			var fy: float = 0.62 + fmod(float(i) * 0.083, 0.30)
-			var centre: Vector2 = Vector2(r.size.x * fx, r.size.y * fy)
-			var petal: Color = [Color(1.0, 0.55, 0.70), Color(1.0, 0.87, 0.35),
-				Color(0.82, 0.63, 1.0)][i % 3]
-			draw_line(centre + Vector2(0.0, 4.0), centre + Vector2(0.0, 15.0),
-				Color(0.24, 0.48, 0.22), 2.0)
-			draw_circle(centre + Vector2(-4.0, 0.0), 4.0, petal)
-			draw_circle(centre + Vector2(4.0, 0.0), 4.0, petal)
-			draw_circle(centre + Vector2(0.0, -4.0), 4.0, petal)
-			draw_circle(centre, 2.6, Color(1.0, 0.80, 0.25))
 
 
 class CheckpointDot extends Control:

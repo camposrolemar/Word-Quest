@@ -107,24 +107,48 @@ const DETAIL_VIEWS: Dictionary = {
 	],
 	"libuacan_cold_spring": [
 		{
-			"name": "pool",
-			# The pool is a natural feature with no facade, so the pose that shows it is a raised
-			# three-quarter view from the south-east: down the rock ring and across the water, with
-			# the paved walk on the right and the shelter behind. South rather than north because
-			# the shelter stands 8 m north of the pool and its 3.5 m roof is between a northern eye
-			# and the water. The marker post (x -4.5, z -118) is off this line, so no board covers
-			# the pool.
-			"eye": Vector3(-0.5, 4.2, -130.5),
-			"look": Vector3(-11.0, 0.3, -118.0),
-			"player": Vector3(2.0, 0.0, -132.0),
+			"name": "overview",
+			# High-angle overview showing the whole sloping landform: the raised forest ring
+			# around the lower spring basin, the outflow stream and the access side.
+			"eye": Vector3(4.0, 17.0, -140.0),
+			"look": Vector3(-13.0, 0.0, -118.0),
+			"player": Vector3(2.0, 0.0, -140.0),
 		},
 		{
-			"name": "shelter",
-			# The shelter's own front, from the south-east and at eye height: four floor tiles, four
-			# corner posts and a roof, which is the whole structure and the part that reads wrong if
-			# it is built out of fencing instead of timber.
-			"eye": Vector3(-2.5, 2.4, -103.5),
-			"look": Vector3(-11.0, 1.7, -110.0),
+			"name": "approach",
+			# Player-level approach from elevated ground south-east of the spring, looking down
+			# the slope to the basin.
+			"eye": Vector3(-23.0, 4.2, -108.0),
+			"look": Vector3(-12.0, -0.3, -117.5),
+			"player": Vector3(1.5, 0.0, -101.0),
+		},
+		{
+			"name": "bank",
+			# Side view from the high west forest bank, showing the descending bank and the
+			# basin sitting below the surrounding ground.
+			"eye": Vector3(-33.0, 9.2, -112.5),
+			"look": Vector3(-12.0, -0.6, -118.8),
+			"player": Vector3(2.0, 0.0, -100.0),
+		},
+		{
+			"name": "cave",
+			# Close-up of the submerged rock overhang and dark spring source opening.
+			"eye": Vector3(-10.3, 1.35, -117.2),
+			"look": Vector3(-14.5, -0.45, -121.3),
+			"player": Vector3(2.0, 0.0, -100.0),
+		},
+		{
+			"name": "water",
+			# Water-level view across the shallow turquoise shelf into the dark source water.
+			"eye": Vector3(-7.2, 1.0, -114.8),
+			"look": Vector3(-14.2, -0.45, -120.8),
+			"player": Vector3(2.0, 0.0, -100.0),
+		},
+		{
+			"name": "bridge",
+			# The connected outflow stream and wooden pedestrian bridge below the banks.
+			"eye": Vector3(-11.8, 5.8, -108.2),
+			"look": Vector3(-21.5, 0.5, -116.5),
 			"player": Vector3(2.0, 0.0, -100.0),
 		},
 	],

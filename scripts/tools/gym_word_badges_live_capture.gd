@@ -5,7 +5,7 @@ extends SceneTree
 ## LEARN path with the production buttons and signals, taps badge/speaker/bottom badges,
 ## walks representative items and captures the rendered window at each stop.
 
-const OUT: String = "C:/Users/Rolemar Campos/AppData/Local/Temp/opencode/gym_word_badges_live"
+const OUT: String = "user://captures/gym_word_badges_live"
 const VILLAGE_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 
 var _failures: int = 0

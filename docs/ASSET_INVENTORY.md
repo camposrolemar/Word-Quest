@@ -40,14 +40,14 @@ binding rules, all of which were followed:
 clicking *"No thanks, just take me to the downloads"*. From that page, each free upload is
 resolved through `POST <pack>/file/<upload_id>` to a short-lived signed CDN URL. Paid
 uploads never appear on that page at all, so there is no way for this process to fetch or
-trip over paid content. The throwaway helper is kept outside the repository at
-`C:\dev\wordquest-assets\fetch_itch_free.ps1`.
+trip over paid content. The throwaway helper (`fetch_itch_free.ps1`) is kept outside the repository, in a local
+staging folder that is not part of this project.
 
 ---
 
 ## 2. Download staging area
 
-All 8 archives were downloaded to **`C:\dev\wordquest-assets\`**, deliberately **outside the
+All 8 archives were downloaded to a **local staging folder**, deliberately **outside the
 repository**, so that:
 
 - no third-party pack is redistributed wholesale through this repo,
@@ -155,7 +155,7 @@ normal maps described in §5.1.
 
 Stage 1's **ten** additional village pieces were staged the same way, through a helper extended
 to resolve each `.gltf`'s buffer **and** image URIs
-(`C:\dev\wordquest-assets\stage_village.ps1`, kept outside the repository). Because the kit
+(`stage_village.ps1`, a staging helper kept outside the repository). Because the kit
 shares its 22 textures across every piece, the ten additions needed only **20 new files**
 (10 `.gltf` + 10 `.bin`) and **0.03 MB** of new model data — no texture was copied twice.
 
@@ -269,7 +269,7 @@ below comes from the piece's own filename in the kit, not from a measurement.
 | `prop_border` | `Prop_ExteriorBorder_Straight1` | The straight run of that border | The same | Unplaced — same reason |
 | `prop_support` | `Prop_Support` | A structural prop / brace | An exposed support | Unplaced — nothing built so far needs a visible brace |
 
-**Staging method:** `C:\dev\wordquest-assets\stage_village.ps1`, outside the repository, which
+**Staging method:** `stage_village.ps1`, a staging helper kept outside the repository, which
 resolves each `.gltf`'s buffer and image URIs. The ten pieces added **20 files** and **0.03 MB**;
 the kit's 22 shared textures were not copied a second time (§4).
 
@@ -669,8 +669,8 @@ measured geometry, not a runtime measurement.
 ## 12. Phase 2.7 — Philippine farm free-asset integration (2026-12-08)
 
 Asset-first pass for the farm's coconut row, banana clusters and bamboo clumps. Candidates were
-downloaded to the staging area outside the repository (`C:\dev\wordquest-assets\` for the previously
-staged Quaternius archive; the Vinish GLBs to the session temp dir), measured in-engine (Godot 4.7.2,
+downloaded to a staging area outside the repository (the previously staged Quaternius
+archive; the Vinish GLBs to the session temp dir), measured in-engine (Godot 4.7.2,
 `gl_compatibility`: bounds, triangle counts, surface/material inspection), photographed in a preview
 scene, and only then integrated. Only the files listed as **integrated** were copied into
 `assets/models/nature/`.

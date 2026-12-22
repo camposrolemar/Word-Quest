@@ -8,6 +8,7 @@ extends Control
 ## buttons at 1280x720, 1024x600 and 800x600.
 
 const CHARACTER_SELECT_SCENE: String = "res://scenes/ui/CharacterSelect.tscn"
+const HUB_SCENE: String = "res://scenes/ui/PlayerHub.tscn"
 const SETTINGS_SCENE: String = "res://scenes/ui/SettingsScreen.tscn"
 const BG_PATH: String = "res://assets/art/ui/title_screen_background.png"
 
@@ -34,6 +35,9 @@ var _settings_button: Button = null
 var _sound_button: Button = null
 var _sound_on: bool = true
 var _play_in_flight: bool = false
+## The destination of the in-flight PLAY transition, so one failed transition
+## can never be reported against the other.
+var _play_target_path: String = ""
 var _feedback_label: Label = null
 
 func _ready() -> void:
@@ -51,16 +55,22 @@ func _ready() -> void:
 	if not get_viewport().size_changed.is_connected(_on_resized):
 		get_viewport().size_changed.connect(_on_resized)
 	print("[WQ-PERF] stage=title_ready t_ms=%d" % Time.get_ticks_msec())
-	call_deferred("_prewarm_character_select")
+	call_deferred("_prewarm_play_destination")
 
 
-func _prewarm_character_select() -> void:
+## Registration gate: a learner who has already finished registration goes
+## straight to the hub; only an unregistered one sees the character/name screen.
+func _play_target() -> String:
+	return HUB_SCENE if GameState.has_completed_profile() else CHARACTER_SELECT_SCENE
+
+
+func _prewarm_play_destination() -> void:
 	# Phase 12E: the chained VillageWorld prewarm is gone. On a cold script cache the
 	# second threaded load failed while recompiling Player3D from VillageWorld's Player
 	# node ("Parse Error: Failed ... VillageWorld.tscn:31"), which spammed errors and
 	# still fell back to a direct load. CharacterSelect already starts the same threaded
 	# prewarm from _obtain_village_scene() and waits on it behind its loading card.
-	SceneRouter.prewarm_scene(CHARACTER_SELECT_SCENE)
+	SceneRouter.prewarm_scene(_play_target())
 
 func _install_background() -> void:
 	var tex: Texture2D = load(BG_PATH) as Texture2D
@@ -259,8 +269,9 @@ func _on_play_pressed() -> void:
 		_play_button.disabled = true
 	if _feedback_label != null:
 		_feedback_label.visible = false
-	var ok: bool = SceneRouter.goto_scene_faded(CHARACTER_SELECT_SCENE)
-	print("[WQ-TITLE] PLAY goto result=%s" % str(ok))
+	_play_target_path = _play_target()
+	var ok: bool = SceneRouter.goto_scene_faded(_play_target_path)
+	print("[WQ-TITLE] PLAY goto %s result=%s" % [_play_target_path, str(ok)])
 	if not ok:
 		_play_in_flight = false
 		if _play_button != null:
@@ -270,7 +281,7 @@ func _on_play_pressed() -> void:
 
 
 func _on_scene_change_failed(path: String) -> void:
-	if path != CHARACTER_SELECT_SCENE:
+	if path != _play_target_path:
 		return
 	print("[WQ-TITLE] PLAY transition failed path=%s" % path)
 	_play_in_flight = false

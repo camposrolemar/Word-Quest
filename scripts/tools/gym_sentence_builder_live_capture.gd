@@ -6,7 +6,7 @@ extends SceneTree
 ## representative items, completes twice (practice-again perfect run), and captures
 ## the rendered window at each stop.
 
-const OUT: String = "C:/Users/Rolemar Campos/AppData/Local/Temp/opencode/gym_sentence_builder_live"
+const OUT: String = "user://captures/gym_sentence_builder_live"
 const VILLAGE_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 
 var _failures: int = 0

@@ -70,6 +70,12 @@ func _capture_for(char_id: String) -> void:
 	get_tree().root.add_child(_screen)
 	for _i: int in WARM_UP:
 		await get_tree().process_frame
+	# The full-screen village builds in slices; wait for the real reveal instead
+	# of guessing a frame count.
+	for _i: int in 600:
+		if bool(_sval("church_ready", false)):
+			break
+		await get_tree().process_frame
 
 	# 1. Discussion + numbered instructions + target words.
 	await _shot("%s_01_intro_instructions" % char_id)
@@ -84,16 +90,15 @@ func _capture_for(char_id: String) -> void:
 	# 2. Part 1, item 1: sentence board, three choices, LISTEN/REPLAY.
 	await _shot("%s_02_part1_item1" % char_id)
 
-	# 3. Part 1 correct answer with the left-to-right follow pass in progress.
+	# 3. Part 1 correct answer: the tapped word locks and NEXT appears at once.
 	await _answer_current_correct()
-	await get_tree().create_timer(0.92).timeout
-	await _shot("%s_03_part1_correct_following" % char_id)
-	await _wait_follow_ready()
+	await _settle(10)
+	await _shot("%s_03_part1_correct" % char_id)
 	await _click_next()
 	await _settle(8)
 
 	# 4. Part 1 supportive retry (no point, no star, no advance) on item 2.
-	var wrong: Button = _find_wrong_choice()
+	var wrong: Button = _find_wrong_word_tap()
 	if wrong != null:
 		wrong.pressed.emit()
 		await _settle(8)
@@ -101,14 +106,12 @@ func _capture_for(char_id: String) -> void:
 		await _answer_current_correct()
 	else:
 		_blank += 1
-	await _wait_follow_ready()
 	await _click_next()
 
 	# 5. Part 1, item 10: "We went to the church." with church as the target.
 	await _advance_to(9)
 	await _shot("%s_05_part1_item10" % char_id)
 	await _answer_current_correct()
-	await _wait_follow_ready()
 	await _click_next()
 
 	# 6. Part 2, item 11: five tappable blocks with position badges and arrows.
@@ -184,7 +187,6 @@ func _advance_to(target_index: int) -> void:
 		guard += 1
 		if not bool(_sval("answered", false)):
 			await _answer_current_correct()
-			await _wait_follow_ready()
 		await _click_next()
 		await _settle(6)
 
@@ -199,12 +201,12 @@ func _answer_current_correct() -> void:
 		if block != null:
 			block.pressed.emit()
 		return
-	var btn: Button = _find_choice(str(item.get("target", "")))
+	var btn: Button = _find_word_tap(str(item.get("target", "")))
 	if btn != null:
 		btn.pressed.emit()
 
 
-func _find_wrong_choice() -> Button:
+func _find_wrong_word_tap() -> Button:
 	var idx: int = int(_sval("item_index", 0))
 	var item: Dictionary = _item_at(idx)
 	if item.is_empty():
@@ -212,7 +214,7 @@ func _find_wrong_choice() -> Button:
 	var target: String = str(item.get("target", "")).to_lower()
 	for child: Node in _screen.find_children("*", "Button", true, false):
 		var button: Button = child as Button
-		if button != null and button.name.begins_with("Choice_") \
+		if button != null and button.name.begins_with("WordTap_") \
 				and button.text.to_lower() != target and not button.disabled:
 			return button
 	return null
@@ -228,12 +230,12 @@ func _word_block(position: int) -> Button:
 	return button
 
 
-func _find_choice(word: String) -> Button:
+func _find_word_tap(word: String) -> Button:
 	if _screen == null:
 		return null
 	for child: Node in _screen.find_children("*", "Button", true, false):
 		var button: Button = child as Button
-		if button != null and button.name.begins_with("Choice_") \
+		if button != null and button.name.begins_with("WordTap_") \
 				and button.text.strip_edges().to_lower() == word.strip_edges().to_lower():
 			return button
 	return null
@@ -263,15 +265,6 @@ func _click_comp_next() -> void:
 	if next != null and next.visible:
 		next.pressed.emit()
 		await _settle(8)
-
-
-func _wait_follow_ready() -> void:
-	if str(_sval("phase", "")) != "part1":
-		return
-	for _i: int in 140:
-		if bool(_sval("follow_ready", false)):
-			return
-		await get_tree().create_timer(0.05).timeout
 
 
 func _settle(frames: int) -> void:
@@ -325,6 +318,12 @@ func _capture_intro_only(char_id: String) -> void:
 	_screen = packed.instantiate() as Control
 	get_tree().root.add_child(_screen)
 	for _i: int in WARM_UP:
+		await get_tree().process_frame
+	# The full-screen village builds in slices; wait for the real reveal instead
+	# of guessing a frame count.
+	for _i: int in 600:
+		if bool(_sval("church_ready", false)):
+			break
 		await get_tree().process_frame
 	var sz: Vector2i = get_viewport().get_visible_rect().size
 	await _shot("%s_%dx%d_intro" % [char_id, sz.x, sz.y])

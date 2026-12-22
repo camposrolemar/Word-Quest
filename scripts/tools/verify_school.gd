@@ -39,7 +39,8 @@ func _initialize() -> void:
 	for key in ["A_Building", "B_Building", "C_Building", "D_Building"]:
 		_check(by_name.has(key), "%s present" % key)
 
-	_check_building(by_name.get("A_Building", null), "A_Building", 2, 6, 12, 4, ["GRADE 1", "GRADE 2", "GRADE 3"])
+	_check_building(by_name.get("A_Building", null), "A_Building", 2, 6, 12, 4,
+		["101", "102", "103", "201", "202", "203"])
 	_check_building(by_name.get("B_Building", null), "B_Building", 1, 4, 8, 4, ["CLASSROOM 1", "CLASSROOM 2", "CLASSROOM 3", "CLASSROOM 4"])
 	_check_building(by_name.get("C_Building", null), "C_Building", 1, 1, 8, 4, ["LIBRARY", "COMPUTER LAB", "SCIENCE ROOM", "READING ROOM"])
 	_check_building(by_name.get("D_Building", null), "D_Building", 1, 0, 10, 5, ["PRINCIPAL", "FACULTY ROOM", "CLINIC", "GUIDANCE / RECORDS", "CANTEEN"])

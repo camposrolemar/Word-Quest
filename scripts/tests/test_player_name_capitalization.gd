@@ -48,7 +48,7 @@ func _check_name(name_text: String) -> void:
 	# Character Select restores the saved name verbatim into the input field.
 	await _check_char_select(name_text)
 
-	# 3D Village welcome heading and floating nameplate.
+	# 3D Village floating nameplate.
 	await _check_village(name_text)
 
 	# Reloaded saved profile keeps the exact capitalization.
@@ -84,11 +84,11 @@ func _check_village(name_text: String) -> void:
 	for frame: int in 8:
 		await get_tree().process_frame
 
-	var title: Label = world.find_child("WelcomeTitle", true, false) as Label
-	var expected_welcome: String = "WELCOME, %s!" % name_text
-	_check(title != null and title.text == expected_welcome,
-		"'%s': village welcome reads '%s' (got '%s')" % [
-			name_text, expected_welcome, "null" if title == null else title.text])
+	# The top-centre welcome/branding heading was removed by design; nothing may
+	# bring it back under another name.
+	_check(world.find_child("WelcomeTitle", true, false) == null
+		and world.find_child("BrandLabel", true, false) == null,
+		"'%s': the removed welcome heading stays removed" % name_text)
 
 	var nameplate: Label3D = world.find_child("NameText", true, false) as Label3D
 	_check(nameplate != null and nameplate.text == name_text,

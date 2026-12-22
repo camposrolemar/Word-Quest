@@ -94,7 +94,7 @@ func _test_home_control() -> void:
 		return
 
 	_check(home.is_visible_in_tree(), "HOME is visible on arrival")
-	_check(home.text.strip_edges().to_upper() == "HOME", "HOME carries a readable label")
+	_check(home.text.strip_edges().to_upper() == "BACK", "BACK carries a readable label")
 	_check(home.custom_minimum_size.x >= 87.5 and home.custom_minimum_size.y >= 87.5,
 		"HOME meets the 88 px touch floor (%.0f x %.0f)" % [
 			home.custom_minimum_size.x, home.custom_minimum_size.y,
@@ -108,9 +108,11 @@ func _test_home_control() -> void:
 	_check(home_rect.position.x >= 0.0 and home_rect.position.y >= 0.0
 			and home_rect.end.x <= canvas.x and home_rect.end.y <= canvas.y,
 		"HOME is inside the visible canvas at %s" % str(canvas))
-	_check(home_rect.end.x <= canvas.x - UIKit.safe_inset(canvas.x) + 0.5,
-		"HOME keeps its right edge on the safe inset (right %.1f, limit %.1f)"
-			% [home_rect.end.x, canvas.x - UIKit.safe_inset(canvas.x)])
+	_check(home_rect.position.x <= VillageWorld.HUD_CORNER_MARGIN + 0.5
+			and home_rect.position.y <= VillageWorld.HUD_CORNER_MARGIN + 0.5,
+		"BACK hugs the top-left corner (left %.1f, top %.1f, margin %.1f)"
+			% [home_rect.position.x, home_rect.position.y,
+				VillageWorld.HUD_CORNER_MARGIN])
 	_check(not home_rect.intersects(pad.get_global_rect()), "HOME does not cover the movement pad")
 	_check(not home_rect.intersects(run.get_global_rect()), "HOME does not cover RUN")
 	_check(not home_rect.intersects(prompt.get_global_rect()), "HOME does not cover the interact prompt")
@@ -306,11 +308,17 @@ func _test_overlay_back() -> void:
 ## section A.
 func _test_layout_sizes() -> void:
 	print("")
-	print("== HUD layout at three aspect ratios ==")
+	print("== HUD layout at four aspect ratios ==")
+	# The canvases are the LOGICAL sizes the project's canvas_items + expand stretch
+	# produces for each window: 16:9 windows always map to 1280x720, a 1024x600
+	# window to 1280x750, a 20:9 window to 1600x720 and a 600x800 portrait window
+	# to 1280x1707.
 	var cases: Array[Dictionary] = [
 		{"label": "1280x720 (16:9)", "canvas": Vector2(1280.0, 720.0), "window_height": 720.0},
 		{"label": "854x480 (16:9)", "canvas": Vector2(1280.0, 720.0), "window_height": 480.0},
+		{"label": "1024x600 (16:9.4)", "canvas": Vector2(1280.0, 750.0), "window_height": 600.0},
 		{"label": "1600x720 (20:9)", "canvas": Vector2(1600.0, 720.0), "window_height": 720.0},
+		{"label": "600x800 (portrait)", "canvas": Vector2(1280.0, 1707.0), "window_height": 800.0},
 	]
 	for entry: Dictionary in cases:
 		var label: String = str(entry["label"])
@@ -324,6 +332,8 @@ func _test_layout_sizes() -> void:
 			UIKit.touch_size_for_window_height(float(entry["window_height"])),
 			96.0 * scale
 		)
+		var gap: float = maxf(
+			UIKit.MIN_CLEARANCE, target * UIKit.MIN_CLEARANCE / UIKit.MIN_TOUCH_PHYSICAL)
 		var rects: Dictionary = _hud_rects(canvas, target, scale)
 		var home: Rect2 = rects["home"] as Rect2
 		_check(target >= 87.5 and home.size.y >= 87.5,
@@ -331,10 +341,30 @@ func _test_layout_sizes() -> void:
 		_check(home.position.x >= 0.0 and home.position.y >= 0.0
 				and home.end.x <= canvas.x and home.end.y <= canvas.y,
 			"HOME is inside the canvas at %s" % label)
-		for key: String in ["title", "pad", "run", "enter", "jump", "prompt"]:
+		var corner: float = VillageWorld.HUD_CORNER_MARGIN * scale
+		_check(home.position.x <= corner + 0.5 and home.position.y <= corner + 0.5,
+			"BACK hugs the top-left corner at %s (left %.1f, top %.1f, margin %.1f)"
+				% [label, home.position.x, home.position.y, corner])
+		for key: String in ["pad", "run", "enter", "jump", "prompt", "reset", "cam"]:
 			var other: Rect2 = rects[key] as Rect2
 			_check(not home.intersects(other),
 				"HOME does not overlap %s at %s" % [key, label])
+		var reset: Rect2 = rects["reset"] as Rect2
+		var cam: Rect2 = rects["cam"] as Rect2
+		_check(is_equal_approx(reset.end.x, canvas.x - corner)
+				and is_equal_approx(reset.position.y, corner),
+			"RESET hugs the top-right corner at %s (top %.1f, right margin %.1f)"
+				% [label, reset.position.y, canvas.x - reset.end.x])
+		_check(is_equal_approx(cam.end.x + gap, reset.position.x)
+				and is_equal_approx(cam.position.y, reset.position.y),
+			"1ST PERSON sits immediately left of RESET at %s (top %.1f, gap %.1f)"
+				% [label, cam.position.y, reset.position.x - cam.end.x])
+		_check(not reset.intersects(cam),
+			"RESET and 1ST PERSON do not overlap at %s" % label)
+		for key: String in ["pad", "run", "enter", "jump", "prompt"]:
+			var other: Rect2 = rects[key] as Rect2
+			_check(not reset.intersects(other) and not cam.intersects(other),
+				"RESET / 1ST PERSON do not overlap %s at %s" % [key, label])
 
 
 func _hud_rects(canvas: Vector2, target: float, scale: float) -> Dictionary:
@@ -350,17 +380,27 @@ func _hud_rects(canvas: Vector2, target: float, scale: float) -> Dictionary:
 	# real control at native size in section A.
 	var enter_font_size: float = float(maxi(20, int(round(target * 0.26))))
 	var enter_width: float = maxf(target, 26.0 * enter_font_size * 0.55 + 60.0)
-	var controls_top: float = VillageWorld.HUD_TOP_CONTROLS_TOP * scale
+	var corner: float = VillageWorld.HUD_CORNER_MARGIN * scale
 	# The real button can be wider than its target because "HOME" needs room at the minimum
 	# font. Use the observed ratio as a conservative width; the 1280x720 section measures the
 	# actual control, and the right edge stays on the safe inset in every case.
 	var home_width: float = maxf(target, target * 1.4)
+	# Conservative widths for the top-right group; the live controls are measured
+	# separately in the 1280x720 section and by the corner probe.
+	var reset_width: float = maxf(target, target * 1.1)
+	var cam_width: float = maxf(target, target * 1.15)
 	return {
-		"title": Rect2(
-			0.0,
-			VillageWorld.HUD_TITLE_TOP * scale,
-			canvas.x,
-			(VillageWorld.HUD_TITLE_BOTTOM - VillageWorld.HUD_TITLE_TOP) * scale
+		"reset": Rect2(
+			canvas.x - corner - reset_width,
+			corner,
+			reset_width,
+			target
+		),
+		"cam": Rect2(
+			canvas.x - corner - reset_width - gap - cam_width,
+			corner,
+			cam_width,
+			target
 		),
 		"pad": Rect2(margin_x, canvas.y - margin_y - pad_edge, pad_edge, pad_edge),
 		"run": Rect2(
@@ -388,8 +428,8 @@ func _hud_rects(canvas: Vector2, target: float, scale: float) -> Dictionary:
 			96.0 * scale
 		),
 		"home": Rect2(
-			canvas.x - margin_x - home_width,
-			controls_top + gap,
+			corner,
+			corner,
 			home_width,
 			target
 		),

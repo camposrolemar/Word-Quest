@@ -43,7 +43,7 @@ func _initialize() -> void:
 				["they", "went", "to", "the", "we"]],
 			[["they", "went", "to", "the", "church", "we", "went", "to", "the", "church"],
 				["They", "went", "to", "the", "church", "We", "went", "to", "the", "church"]],
-			[["They", "went", "to", "the", "We", "They", "went", "to", "the", "We",
+			[["They", "went", "to", "the", "They", "They", "went", "to", "the", "We",
 				"to", "They", "went", "the", "We", "to", "They", "went", "the", "We"]],
 		],
 		[[3], [3, 3], [0, 0], [5]]

@@ -11,7 +11,7 @@ extends SceneTree
 ##       --windowed --script res://scripts/tools/road_learn_live_capture.gd -- \
 ##       --test-save-dir=user://__test_saves__/road_learn_live/local
 
-const OUT: String = "C:/Users/Rolemar Campos/AppData/Local/Temp/opencode/road_learn_live"
+const OUT: String = "user://captures/road_learn_live"
 const VILLAGE_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 const TARGETS: Array[String] = ["we", "can", "help", "said", "and"]
 

@@ -10,7 +10,7 @@ extends SceneTree
 ##       --script res://scripts/tools/libuacan_learn_live_capture.gd -- `
 ##       --test-save-dir=user://__test_saves__/libuacan_live_capture/local
 
-const OUT: String = "C:/Users/Rolemar Campos/AppData/Local/Temp/opencode/libuacan_learn_live"
+const OUT: String = "user://captures/libuacan_learn_live"
 const VILLAGE_SCENE: String = "res://scenes/gameplay/VillageWorld.tscn"
 
 var _failures: int = 0

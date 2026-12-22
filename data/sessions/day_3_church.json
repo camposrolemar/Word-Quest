@@ -410,7 +410,7 @@
       "id": "step3",
       "label": "SIMULATE",
       "title": "The Kindness Words at Church",
-      "instructions": "Listen carefully as the app reads, \"They went to the church.\" Look at the sentence and the picture of the church. Tap the word requested by the app: they, went, or to. Listen to the sentence again and follow the words from left to right. Practice recognizing all five target words.",
+      "instructions": "The app reads, \"They went to the church.\" Look at the sentence and the 3D church. Listen carefully and tap the word requested by the app. Then tap the words in order from left to right. Practice recognizing all five target words: they, went, to, the, we.",
       "remember": "Read carefully to understand who the sentence is about and what happened. Always show respect when visiting community places!",
       "parts": [
         {
@@ -546,9 +546,9 @@
           ]
         }
       ],
-      "discussion": "Discuss the church as the story setting and remind learners to be respectful in community places. Read: \"They went to the church.\" Explain that \"they\" names the people and \"went\" tells what they did.",
+      "discussion": "Read: \"They went to the church.\" Ask: Who went to the church? (They) Where did they go? (To the church) Explain that \"they\" names the people and \"went\" tells what they did. Help the learner find all five words: they, went, to, the, we. Remind everyone to show respect in a church and in every community place.",
       "questions": [
-        "Who went?",
+        "Who went to the church?",
         "Where did they go?"
       ]
     },
@@ -621,7 +621,7 @@
                 "the",
                 "we"
               ],
-              "answer": "We"
+              "answer": "They"
             },
             {
               "kind": "fill_blank",

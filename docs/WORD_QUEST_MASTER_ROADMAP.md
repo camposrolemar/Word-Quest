@@ -52,7 +52,7 @@ disagree.
 |---|---|
 | Commit hash | `d41d774e1461260bb3b309214754f37b09f5ed97` (short `d41d774`) |
 | Message | `chore: establish WORD QUEST baseline` |
-| Author / Committer | `Rolemar Campos <camposrolemar3@gmail.com>` |
+| Author / Committer | `<project author>` |
 | Date | Tue Oct 13 05:25:17 2026 +0800 |
 | Files committed | **52** |
 | Insertions | 3045 |
@@ -68,7 +68,7 @@ remain empty at effective, local, and global scope. If a commit is ever needed, 
 identity only:
 
 ```
-git -c user.name="Rolemar Campos" -c user.email="camposrolemar3@gmail.com" commit -m "..."
+git -c user.name="<author>" -c user.email="<author-email>" commit -m "..."
 ```
 
 ### Baseline Git rules
@@ -727,6 +727,6 @@ stop** rather than attempting to repair Git automatically. Never run `git reset 
 ### Revision history
 | Date | Change | Author |
 |---|---|---|
-| 2026-10-13 | Initial creation from the approved master roadmap | Rolemar Campos |
-| 2026-10-13 | Phase 0-7 implementation complete; milestone tracker, deviations, and verification commands updated with actually-executed results | Rolemar Campos |
-| 2026-10-15 | **§1.1 amendment: art direction changed from painterly/semi-realistic to Cartoon 3D, low-poly** on explicit user approval. §1, §9 Phase 4 and §11 deviation #2 updated to match. Zero-cost (CC0/free) asset policy recorded. | Rolemar Campos |
+| 2026-10-13 | Initial creation from the approved master roadmap | <project author> |
+| 2026-10-13 | Phase 0-7 implementation complete; milestone tracker, deviations, and verification commands updated with actually-executed results | <project author> |
+| 2026-10-15 | **§1.1 amendment: art direction changed from painterly/semi-realistic to Cartoon 3D, low-poly** on explicit user approval. §1, §9 Phase 4 and §11 deviation #2 updated to match. Zero-cost (CC0/free) asset policy recorded. | <project author> |
